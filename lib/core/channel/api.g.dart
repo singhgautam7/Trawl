@@ -372,7 +372,11 @@ enum FixAction {
   mergeWhatWeHave,
   useMobileDataOnce,
   resumeAnyway,
-  ignoreSpaceCheck;
+  ignoreSpaceCheck,
+  useOneConnection,
+  saveAsTs,
+  saveTracksSeparately,
+  keepPartial;
 }
 
 /// One row. Everything a list needs, nothing more.

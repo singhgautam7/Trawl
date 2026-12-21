@@ -4,9 +4,10 @@ library;
 const _units = ['B', 'KB', 'MB', 'GB', 'TB'];
 const _bitUnits = ['bit', 'Kbit', 'Mbit', 'Gbit', 'Tbit'];
 
-/// One decimal below 10, none from 10, trailing ".0" dropped.
-String _num(double v) {
-  if (v >= 9.95) return v.round().toString();
+/// Trailing ".0" dropped. As the boards: gigabytes and speeds keep one decimal
+/// up to 100 ("14.2 GB", "10.3 MB/s"), everything else up to 10 ("96 MB").
+String _num(double v, {required bool fine}) {
+  if (v >= (fine ? 99.95 : 9.95)) return v.round().toString();
   final s = v.toStringAsFixed(1);
   return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
 }
@@ -20,9 +21,9 @@ int _unitFor(double v) {
   return u;
 }
 
-String _scaled(double v, List<String> labels, String suffix) {
+String _scaled(double v, List<String> labels, String suffix, {bool speed = false}) {
   final u = _unitFor(v);
-  return '${_num(v / _pow(u))} ${labels[u]}$suffix';
+  return '${_num(v / _pow(u), fine: u >= 3 || (speed && u == 2))} ${labels[u]}$suffix';
 }
 
 double _pow(int u) => u == 0 ? 1 : (1 << (10 * u)).toDouble();
@@ -35,13 +36,13 @@ String formatPair(int done, int total) {
   if (total < 0) return formatBytes(done);
   final u = _unitFor(total.toDouble());
   final d = done < 0 ? 0 : done;
-  return '${_num(d / _pow(u))} of ${_num(total / _pow(u))} ${_units[u]}';
+  return '${_num(d / _pow(u), fine: u >= 3)} of ${_num(total / _pow(u), fine: u >= 3)} ${_units[u]}';
 }
 
 /// "8.4 MB/s", or "67 Mbit/s" when [bits] is on.
 String formatSpeed(int bytesPerSec, {bool bits = false}) {
   final v = bytesPerSec < 0 ? 0 : bytesPerSec;
-  return bits ? _scaled(v * 8.0, _bitUnits, '/s') : _scaled(v.toDouble(), _units, '/s');
+  return bits ? _scaled(v * 8.0, _bitUnits, '/s') : _scaled(v.toDouble(), _units, '/s', speed: true);
 }
 
 /// "4 min left", "50 s left", "1 h 20 min left". Empty when unknown.

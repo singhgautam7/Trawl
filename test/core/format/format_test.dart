@@ -11,6 +11,9 @@ void main() {
     expect(formatBytes((1.5 * kb).round()), '1.5 KB');
     expect(formatBytes(412 * mb), '412 MB');
     expect(formatBytes((5.9 * gb).round()), '5.9 GB');
+    expect(formatBytes((14.2 * gb).round()), '14.2 GB');
+    expect(formatBytes((96.4 * mb).round()), '96 MB');
+    expect(formatSpeed((10.3 * mb).round()), '10.3 MB/s');
     expect(formatBytes(3 * mb + 400 * kb), '3.4 MB');
     expect(formatBytes(999 * kb), '999 KB');
     expect(formatBytes(1023 * kb + 900), '1 MB'); // rounds up to the next unit

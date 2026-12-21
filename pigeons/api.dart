@@ -29,6 +29,7 @@ enum SortBy { newest, oldest, name, size, custom }
 enum FixAction {
   retry, startOver, downloadAgain, keepWaiting, keepOldSaveNew, keepFileAnyway, saveWebPage,
   allowCertOnce, retryMissingPieces, mergeWhatWeHave, useMobileDataOnce, resumeAnyway, ignoreSpaceCheck,
+  useOneConnection, saveAsTs, saveTracksSeparately, keepPartial,
 }
 
 /// One row. Everything a list needs, nothing more.
