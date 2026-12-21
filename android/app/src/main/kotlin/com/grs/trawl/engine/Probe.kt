@@ -84,7 +84,7 @@ class Prober(private val namePicker: NamePicker, private val clock: () -> Long) 
 
             // R-PROBE-8: identity was asked for. A compression that is still there is undone unless the file is itself an archive.
             val ce = r.header("Content-Encoding")?.trim()?.lowercase()
-            val decode = ce in setOf("gzip", "x-gzip", "deflate") && ext !in ARCHIVES && Sniff.ext(sniff) !in setOf("gz", "zip")
+            val decode = ce in setOf("gzip", "x-gzip", "deflate") && ext !in ARCHIVES
             if (decode) resumable = false
 
             // R-PROBE-5.1: a web page where a file was expected.

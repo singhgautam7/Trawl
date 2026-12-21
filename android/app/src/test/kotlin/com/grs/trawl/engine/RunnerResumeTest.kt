@@ -127,7 +127,9 @@ class RunnerResumeTest : RunnerBase() {
 
     @Test fun `TS-38e 416 at the end of an unknown-size file means finished`() {
         val res = srv.add("/eof.bin", Res(1000, contentRangeStar = true))
-        val id = interrupted("/eof.bin", res, cutAt = 1_000_000_000)   // never cut: this run completes
+        settings.set("dl.parts", 1)
+        val id = add("/eof.bin")
+        assertNull(runOnce(id))   // completes once; then the row is rewound
         // Rewind the row as a crash after the last byte would leave it: all bytes saved, part not marked done.
         runBlockingParts(id)
         val full = res.data

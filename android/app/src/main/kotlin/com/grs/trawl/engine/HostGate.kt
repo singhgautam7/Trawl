@@ -4,6 +4,7 @@ import com.grs.trawl.data.HostPolicy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -38,7 +39,7 @@ class HostGate(private val store: EngineStore, private val settings: Settings, p
         fun release() {
             if (!released.compareAndSet(false, true)) return
             if (healthy.get()) s.healthy.decrementAndGet()
-            s.open.value -= 1
+            s.open.update { it - 1 }
         }
     }
 

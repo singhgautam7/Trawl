@@ -105,6 +105,9 @@ class FileServer : Dispatcher() {
                         sink.flush()
                         pos += n
                     }
+                } catch (e: IOException) {
+                    if (e !== cut) throw e
+                    runCatching { sink.flush(); sink.close() }   // a cut: the client sees the connection end early
                 } finally { res.onEnd?.invoke(req) }
             }
         })

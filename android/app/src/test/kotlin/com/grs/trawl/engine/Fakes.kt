@@ -120,6 +120,8 @@ class MemFiles : FileStore {
     @Volatile var failWrite: ((position: Long, total: Long) -> IOException?)? = null
     @Volatile var writtenTotal = 0L
     @Volatile var vanish = false
+    /** A killed process can't flush any more. */
+    @Volatile var frozen = false
 
     fun crash() = works.values.forEach { synchronized(it) { it.data = it.durable.copyOf(); it.len = it.durableLen } }
     fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
@@ -141,7 +143,7 @@ class MemFiles : FileStore {
                     writtenTotal += count
                 }
             }
-            override fun flush() = synchronized(w) { w.durable = w.data.copyOf(); w.durableLen = w.len }
+            override fun flush() = synchronized(w) { if (frozen) return@synchronized; w.durable = w.data.copyOf(); w.durableLen = w.len }
             override fun length() = synchronized(w) { w.len }
             override fun setLength(bytes: Long) = synchronized(w) {
                 if (bytes > free) throw IOException("No space left on device")
