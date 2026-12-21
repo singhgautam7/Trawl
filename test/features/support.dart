@@ -8,11 +8,14 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trawl/app/routes.dart';
 import 'package:trawl/core/channel/api.g.dart';
+import 'package:trawl/core/data/apis.dart';
 import 'package:trawl/core/data/downloads.dart';
 import 'package:trawl/core/motion/motion.dart';
 import 'package:trawl/core/settings/setting_def.dart';
 import 'package:trawl/core/settings/settings_store.dart';
 import 'package:trawl/core/theme/app_theme.dart' hide FileKind;
+
+import 'package:trawl/features/home/home_state.dart' show nowProvider;
 
 import '../fakes/fake_trawl.dart';
 import '../helpers/golden_fonts.dart';
@@ -116,8 +119,8 @@ Future<Widget> screenApp(
 }
 
 /// A 360 dp wide phone, [height] dp tall.
-void usePhone(WidgetTester t, {double height = 780}) {
-  t.view.physicalSize = Size(720, height * 2);
+void usePhone(WidgetTester t, {double height = 780, double width = 360}) {
+  t.view.physicalSize = Size(width * 2, height * 2);
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
 }
@@ -137,13 +140,15 @@ Future<ProviderContainer> pumpScreen(
   Brightness brightness = Brightness.light,
   double textScale = 1,
   double height = 780,
+  double width = 360,
   Map<String, Object> prefs = const {},
   Visited? visited,
+  List<Override> overrides = const [],
 }) async {
   await loadGoldenFonts();
-  usePhone(t, height: height);
+  usePhone(t, height: height, width: width);
   final f = fake ?? FakeTrawl(rows: boardRows(), catalog: catalog);
-  await t.pumpWidget(await screenApp(page, fake: f, brightness: brightness, textScale: textScale, prefs: prefs, visited: visited));
+  await t.pumpWidget(await screenApp(page, fake: f, brightness: brightness, textScale: textScale, prefs: prefs, visited: visited, overrides: overrides));
   await settle(t);
   return ProviderScope.containerOf(t.element(find.byType(MaterialApp)));
 }
@@ -155,13 +160,47 @@ void goldenScreen(
   double height = 780,
   FakeTrawl Function()? fake,
   Map<String, Object> prefs = const {},
+  List<Override> overrides = const [],
   Future<void> Function(WidgetTester t)? before,
 }) {
   for (final b in Brightness.values) {
     testWidgets('$name ${b.name}', (t) async {
-      await pumpScreen(t, page(), fake: fake?.call(), brightness: b, height: height, prefs: prefs);
+      await pumpScreen(t, page(), fake: fake?.call(), brightness: b, height: height, prefs: prefs, overrides: overrides);
       await before?.call(t);
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name.${b.name}.png'));
     });
   }
 }
+
+/// Storage and suggestions the plain fake leaves empty.
+class DataSystem extends FakeSystem {
+  DataSystem(super.t);
+  @override
+  Future<List<KindBytes>> storageUse() async => [
+    KindBytes(kind: FileKind.video, bytes: 6800 * 1024 * 1024, count: 3),
+    KindBytes(kind: FileKind.compressed, bytes: 3100 * 1024 * 1024, count: 2),
+    KindBytes(kind: FileKind.program, bytes: 2400 * 1024 * 1024, count: 1),
+    KindBytes(kind: FileKind.music, bytes: 1100 * 1024 * 1024, count: 4),
+    KindBytes(kind: FileKind.document, bytes: 800 * 1024 * 1024, count: 5),
+  ];
+}
+
+class SuggestBrowser extends FakeBrowser {
+  SuggestBrowser(super.t);
+  @override
+  Future<List<String>> suggestions(String text) async => ['$text download', '$text night'];
+  @override
+  Future<List<Bookmark>> bookmarks(int? folderId, String? search) async => [
+    Bookmark(id: 1, title: 'Open Movie Night: Sintel', isFolder: false, childCount: 0, url: 'https://movies.example.org/sintel'),
+  ];
+}
+
+
+List<Override> homeOverrides(FakeTrawl f) => [
+  nowProvider.overrideWithValue(DateTime(2026, 12, 21, 20, 40)),
+  systemApiProvider.overrideWithValue(DataSystem(f)),
+  browserApiProvider.overrideWithValue(SuggestBrowser(f)),
+];
+
+/// Lets a snack bar finish, so no timer outlives the test.
+Future<void> drainSnack(WidgetTester t) => t.pump(const Duration(seconds: 8));

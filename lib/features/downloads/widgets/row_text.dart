@@ -23,7 +23,11 @@ enum RowButton { none, cancel, pause, resume, startNow, retryNow, retry, fix, op
 FileKind toneKind(DlRow r) {
   if (r.type == DlType.torrent) return FileKind.torrents;
   if (r.type == DlType.hls || r.type == DlType.dash) return FileKind.streams;
-  return switch (r.kind) {
+  return toneOfKind(r.kind);
+}
+
+FileKind toneOfKind(api.FileKind k) {
+  return switch (k) {
     api.FileKind.video => FileKind.videos,
     api.FileKind.music => FileKind.music,
     api.FileKind.photo => FileKind.photos,

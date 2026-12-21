@@ -23,7 +23,7 @@ import '../downloads_state.dart';
 import 'item_sheet.dart';
 import 'row_text.dart';
 
-export 'row_text.dart' show RowButton, RowText, RowTone, barMode, buttonFor, rowSummary, rowText, toneKind;
+export 'row_text.dart' show RowButton, RowText, RowTone, barMode, buttonFor, rowSummary, rowText, toneKind, toneOfKind;
 
 /// One download in a list (board R1): tile, name, bar, words, and one button.
 /// Home and Downloads use it. It selects its own row by id, so a progress event
