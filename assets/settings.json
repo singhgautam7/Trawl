@@ -951,8 +951,8 @@
   "label": "Where to keep work files",
   "type": "choice",
   "sub": "Where unfinished pieces are kept",
-  "page": "Folders, in Space",
-  "group": "Advanced",
+  "page": "Folders",
+  "group": "Space",
   "store": "engine",
   "options": [
    {
@@ -2898,8 +2898,8 @@
   "label": "Theme",
   "type": "choice",
   "sub": "System, Buoy",
-  "page": "Appearance (`ui.theme` on Theme)",
-  "group": "App",
+  "page": "Appearance › Theme",
+  "group": "Mode",
   "store": "ui",
   "options": [
    {
@@ -2952,7 +2952,7 @@
   "label": "Language",
   "type": "choice",
   "sub": "Follows your phone",
-  "page": "Appearance (`ui.theme` on Theme)",
+  "page": "Appearance",
   "group": "App",
   "store": "engine",
   "options": [
@@ -2968,7 +2968,7 @@
   "label": "App icon",
   "type": "choice",
   "sub": "The icon on your home screen",
-  "page": "Appearance (`ui.theme` on Theme)",
+  "page": "Appearance",
   "group": "App",
   "store": "engine",
   "options": [
@@ -2984,7 +2984,7 @@
   "label": "Motion",
   "type": "choice",
   "sub": "How much Trawl moves",
-  "page": "Appearance (`ui.theme` on Theme)",
+  "page": "Appearance",
   "group": "App",
   "store": "ui",
   "default": "auto",
@@ -3262,7 +3262,7 @@
   "label": "Haptic feedback on link capture",
   "type": "toggle",
   "sub": "A light tap when a link is caught",
-  "page": "Appearance (`ui.theme` on Theme)",
+  "page": "Appearance",
   "group": "App",
   "store": "ui",
   "default": true
