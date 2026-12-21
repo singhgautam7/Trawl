@@ -3,6 +3,11 @@
 Owns: `system`, `channel` (not `Api.g.kt`), `TrawlApp.kt`, `MainActivity.kt`, `engine/RoomEngineStore.kt`, `AndroidManifest.xml`, `res/` except `mipmap*`, their tests.
 Read: `specs/engine.md`, `specs/channel-api.md`, `pigeons/api.dart`, study `04` sections 9, 11 and 15, study `03` section 4, study `06` sections E and G, HANDOFF section 10.
 
+0. Engine gaps to close first, each with a test that fails without it:
+   - A kill between `FileStore.finish` and the row update shows E-40 on restart although the file is complete. Save the intent before finishing, and on recovery accept the finished file (MediaStore keeps its uri, SAF may not).
+   - Run the Python server suite (`tool/test-server`) against the engine for the cases its README marks automatable. It was never run.
+   - TS-38 and TS-38b (bad certificates) and E-41 (folder that can't be written by position) have no test.
+   You may edit `engine` for these only.
 1. `RoomEngineStore` implements `EngineStore` over the Room DAOs. Checkpoints are one transaction.
 2. `TrawlApp` (Application) and `Graph`, a plain object holder: settings, database, file store, clients, engine. Lazy, off the main thread, started in `onCreate`. No DI library. Other agents plug in through `Graph`: `registerRunner(type, runner)` and a list of `ChannelModule { fun attach(messenger) ; fun detach() }`.
 3. Channel implementations for `DownloadsApi`, `QueueApi`, `SettingsApi`, `SystemApi` (all but stats extras you can't fill), `VisibilityApi`, `TrawlEvents`. Mapping row to `DlRow` in one file. Progress batching as `channel-api.md`. `EventHub` lets the browser, grabber and speed test publish events.

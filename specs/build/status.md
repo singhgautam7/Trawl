@@ -7,9 +7,9 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 | Dart data layer | | Merged |
 | UI kit | | Merged |
 | Storage | | Merged |
-| HTTP engine | | Running, branch `worktree-agent-a5ff6fef2266a7d5a` |
+| HTTP engine | | Merged, gaps go to `system.md` step 0 |
 | Store documents | | Done |
-| Engine wiring, channel, keep-alive | `system.md` | Waits for storage and engine |
+| Engine wiring, channel, keep-alive | `system.md` | **Next to start** |
 | Streams | `streams.md` | Waits for engine |
 | Browser | `browser.md` | Waits for engine and storage |
 | Home and Downloads list | `ui-downloads.md` A | Merged, see polish list |

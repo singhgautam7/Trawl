@@ -67,7 +67,12 @@ android {
     }
 
     packaging { jniLibs { useLegacyPackaging = true } }
-    testOptions { unitTests { isIncludeAndroidResources = true } }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { it.maxParallelForks = 2 }
+        }
+    }
 }
 
 kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
