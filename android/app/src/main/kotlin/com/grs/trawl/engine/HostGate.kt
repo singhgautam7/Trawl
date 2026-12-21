@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * (kept 6 hours), and the `Retry-After` window. A caller that finds the host full waits; nothing is locked while waiting.
  */
 class HostGate(private val store: EngineStore, private val settings: Settings, private val clock: () -> Long) {
-    private class Slot {
+    internal class Slot {
         val open = MutableStateFlow(0)
         val healthy = AtomicInteger()
         @Volatile var blockedUntil = 0L

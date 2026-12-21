@@ -27,10 +27,12 @@ object StateMachine {
         t(Event.Enqueue, setOf(null), QUEUED),
         t(Event.EnqueueScheduled, setOf(null), SCHEDULED),
         t(Event.ConstraintsFail, setOf(QUEUED, SCHEDULED, WAITING_SLOT, RETRYING, PAUSED), WAITING_NETWORK),
-        t(Event.NoSlot, setOf(QUEUED, WAITING_NETWORK, RETRYING), WAITING_SLOT),
+        // Start now (R-Q-1) bumps a running download to WaitingForSlot, so NoSlot also starts from PROBING and DOWNLOADING.
+        t(Event.NoSlot, setOf(QUEUED, WAITING_NETWORK, RETRYING, PROBING, DOWNLOADING), WAITING_SLOT),
         t(Event.SlotFree, setOf(QUEUED, WAITING_SLOT, WAITING_NETWORK), PROBING, DOWNLOADING),
         t(Event.WindowOpens, setOf(SCHEDULED), QUEUED),
-        t(Event.WindowCloses, setOf(DOWNLOADING, PROBING, RETRYING, WAITING_SLOT), SCHEDULED),
+        // A held download that has not started yet (Queued, WaitingForNetwork) also goes back to Scheduled.
+        t(Event.WindowCloses, setOf(DOWNLOADING, PROBING, RETRYING, WAITING_SLOT, QUEUED, WAITING_NETWORK), SCHEDULED),
         t(Event.ProbeOk, setOf(PROBING), DOWNLOADING),
         t(Event.ProbeHtml, setOf(PROBING), NEEDS_ACTION),
         t(Event.ProbeRejected, setOf(PROBING), NEEDS_ACTION),
@@ -80,4 +82,8 @@ object StateMachine {
 
     fun allowed(from: State?, event: Event, to: State?): Boolean =
         to != null && next(from, event, to) == to
+
+    /** Is there any row of the table that leads from [from] to [to]? The same state is always fine. */
+    fun canGo(from: State?, to: State): Boolean = from == to || table.any { from in it.from && to in it.to && it.event != Event.ProcessDeath && it.event != Event.RecoverPhase } ||
+        (from in setOf(VERIFYING, MERGING) && to in setOf(VERIFYING, MERGING))
 }
