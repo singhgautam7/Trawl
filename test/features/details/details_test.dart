@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:trawl/app/routes.dart';
 import 'package:trawl/core/channel/api.g.dart';
 import 'package:trawl/features/details/details_routes.dart';
