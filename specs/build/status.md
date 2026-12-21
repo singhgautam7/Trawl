@@ -8,7 +8,7 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 | UI kit | | Merged |
 | Storage | | Merged |
 | HTTP engine | | Running, branch `worktree-agent-a5ff6fef2266a7d5a` |
-| Store documents | | Running in the main checkout |
+| Store documents | | Done |
 | Engine wiring, channel, keep-alive | `system.md` | Waits for storage and engine |
 | Streams | `streams.md` | Waits for engine |
 | Browser | `browser.md` | Waits for engine and storage |
@@ -20,4 +20,4 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 | Torrent library size and 16 KB test | | Separate throwaway build |
 | Whole-app test on a device, sizes | | Last |
 
-Needs the owner: the icon export (D9) and the speed test server (D1).
+Needs the owner: the icon export (D9), the speed test server (D1), and a contact address for `PRIVACY_POLICY.md`, which has only a name.

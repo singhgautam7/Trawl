@@ -33,6 +33,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/settings.json
+    - assets/licenses.json
   fonts:
     # Inter variable (wght 400..700, OFL). One file; the weight entries only
     # stop the engine faux-bolding, localeFont() sets the wght axis.
