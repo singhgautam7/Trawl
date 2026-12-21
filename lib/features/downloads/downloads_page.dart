@@ -411,7 +411,9 @@ class _Skeleton extends StatelessWidget {
                 TrawlSkeleton(width: 100, height: 40, borderRadius: 20),
               ]),
             ),
-            const Padding(
+            const SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: NeverScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(TrawlSpace.screenMargin, TrawlSpace.md, TrawlSpace.screenMargin, TrawlSpace.lg),
               child: Row(spacing: TrawlSpace.sm, children: [
                 TrawlSkeleton(width: 110, height: 32, borderRadius: 16),

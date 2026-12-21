@@ -73,6 +73,7 @@ class _FilterSheet extends ConsumerWidget {
               child: AppButton(
                 label: 'Reset',
                 type: AppButtonType.outline,
+                horizontalPadding: TrawlSpace.lg,
                 onPressed: () {
                   notifier.reset();
                   settings.setSetting('ui.sortOrder', 'newest');
@@ -85,6 +86,7 @@ class _FilterSheet extends ConsumerWidget {
               child: AppButton(
                 label: 'Show ${countWord(count, 'download')}',
                 type: AppButtonType.primary,
+                horizontalPadding: TrawlSpace.lg,
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),
