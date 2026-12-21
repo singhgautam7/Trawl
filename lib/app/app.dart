@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/data/downloads.dart';
+import '../core/data/visibility.dart';
 import '../core/motion/motion.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/theme_settings.dart';
@@ -33,7 +35,7 @@ class TrawlApp extends ConsumerStatefulWidget {
   ConsumerState<TrawlApp> createState() => _TrawlAppState();
 }
 
-class _TrawlAppState extends ConsumerState<TrawlApp> {
+class _TrawlAppState extends ConsumerState<TrawlApp> with WidgetsBindingObserver {
   // Stable light and dark ThemeData, rebuilt only when a theme value changes,
   // so a tab switch never rebuilds them.
   ThemeSettings? _cachedSettings;
@@ -42,7 +44,26 @@ class _TrawlAppState extends ConsumerState<TrawlApp> {
   ThemeData? _dark;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    ref.read(foregroundProvider.notifier).state =
+        state == AppLifecycleState.resumed;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    ref.watch(dataLayerProvider);
     final settings = ref.watch(themeSettingsProvider);
     final seed = settings.dynamicColor
         ? ref.watch(wallpaperSeedProvider).valueOrNull

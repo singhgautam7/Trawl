@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
+import 'core/settings/settings_store.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Theme settings come in here as provider overrides, so the first frame is
-  // already the right colour.
-  runApp(const ProviderScope(child: TrawlApp()));
+  final boot = await bootSettings();
+  runApp(ProviderScope(overrides: boot.overrides, child: const TrawlApp()));
 }

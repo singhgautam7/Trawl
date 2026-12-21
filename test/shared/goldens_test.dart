@@ -331,6 +331,7 @@ void main() {
           onAction: () {},
           duration: const Duration(seconds: 1));
       await t.pump(const Duration(milliseconds: 400));
+      await t.pump(const Duration(milliseconds: 400));
     },
     after: (t) => t.pump(const Duration(seconds: 2)),
   );
