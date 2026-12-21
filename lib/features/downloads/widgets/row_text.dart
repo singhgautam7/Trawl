@@ -99,7 +99,13 @@ String _waitWords(DlRow r) {
   return fillMessage(v ?? e.message, r.errorArgs ?? {'size': '${r.totalBytes}'});
 }
 
-String _size(DlRow r, int done) => r.totalBytes < 0 ? '${formatBytes(done)} so far' : formatPair(done, r.totalBytes);
+/// "3.7 of 5.9 GB" when both are in one unit, "640 MB of 2.3 GB" when they are not.
+String _pair(int done, int total) {
+  final a = formatBytes(done), b = formatBytes(total);
+  return a.split(' ').last == b.split(' ').last ? formatPair(done, total) : '$a of $b';
+}
+
+String _size(DlRow r, int done) => r.totalBytes < 0 ? '${formatBytes(done)} so far' : _pair(done, r.totalBytes);
 
 String _percent(int p) => p < 0 ? '' : ' · ${(p / 10).floor()}%';
 
@@ -154,6 +160,6 @@ RowText rowText(DlRow r, DlProgress p, {bool bits = false, String progress = 'bo
 String rowSummary(DlRow r, {bool bits = false}) {
   final base = r.state == DlState.completed
       ? formatBytes(r.totalBytes < 0 ? r.doneBytes : r.totalBytes)
-      : (r.totalBytes < 0 ? formatBytes(r.doneBytes) : formatPair(r.doneBytes, r.totalBytes));
+      : (r.totalBytes < 0 ? formatBytes(r.doneBytes) : _pair(r.doneBytes, r.totalBytes));
   return r.speed > 0 ? '$base · ${formatSpeed(r.speed, bits: bits)}' : base;
 }
