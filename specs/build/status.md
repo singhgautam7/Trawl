@@ -13,7 +13,7 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 | Streams | `streams.md` | Waits for engine |
 | Browser | `browser.md` | Waits for engine and storage |
 | Home and Downloads list | `ui-downloads.md` A | Merged, see polish list |
-| Add, details, fixes, queue, first run | `ui-downloads.md` B | Running |
+| Add, details, fixes, queue, first run | `ui-downloads.md` B | Merged and wired (`lib/app/launch.dart`) |
 | Browser screens | `ui-browser.md` | Waits for UI kit |
 | More and settings screens | `ui-more.md` | Waits for UI kit |
 | Backup, speed test, widgets | `extras.md` | Waits for engine wiring |
@@ -24,12 +24,16 @@ Needs the owner: the icon export (D9), and a public GitHub repo before the Play 
 
 ## Polish list (one motion and polish pass after the screens are in)
 - Row motion from HANDOFF section 9 is missing: new row scales in, finished row leaves, part and merge transitions. Use `lib/core/motion/animated_list.dart`.
-- Selection mode must set `navHiddenProvider`, and the selection bar then sits where the nav pill was.
 - A row's sentence ends with a full stop before the dot: "Waiting for Wi-Fi. · 158 of 880 MB".
 - H2 (Home scrolled) has no real golden.
-- Item menu "Refresh link" should call the refresh sheet of the details feature.
 - Move lists no recent folders: the channel has none. Folder picker only.
-- Home's Torrent shortcut must say "Coming soon" (D7).
+- An `.iso` shows one icon in the list and another on its details page. Use one.
+
+## What the screens expect from Kotlin
+- `pickFolder` returns a pick with an empty uri when Android refuses the folder, null when cancelled.
+- `move(id, '')` means the default folder.
+- `Repair` sends `FixAction.retryMissingPieces`.
+- `LaunchAction.kind` values are handled in `lib/app/launch.dart`. For `browser`, `text` is the address.
 
 ## Budget (Pro plan)
 About one 5-hour window used 9% of the weekly limit on 22 Dec 2026. Order for what is left: engine wiring first (it makes the app work on a phone), then more and settings, streams, browser, extras, whole-app test.

@@ -14,7 +14,7 @@ CustomTransitionPage<T> trawlPage<T>(
     {required Widget child, required GoRouterState state}) {
   return CustomTransitionPage<T>(
     key: state.pageKey,
-    child: child,
+    child: Builder(builder: (context) => Material(color: Theme.of(context).colorScheme.surface, child: child)),
     transitionDuration: TrawlMotion.containerTransform,
     reverseTransitionDuration: TrawlMotion.containerTransform,
     transitionsBuilder: (context, animation, secondary, child) {

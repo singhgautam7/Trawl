@@ -10,4 +10,6 @@ Read: `specs/engine.md`, `specs/channel-api.md`, `pigeons/api.dart`, study `04` 
 5. Schedule: exact alarm when allowed, else WorkManager, else the "Tap to start" notification (table in `engine.md`). Boot, time change and package replaced receivers.
 6. Notifications in Kotlin, working without Flutter: channels, progress (one for all by default, or one each), finished, failed with fix buttons, waiting. Words from `ErrorWords.kt`, which a test compares with `lib/core/errors/error_table.dart`. Respect every `nt.*` setting. Actions go straight to the engine.
 7. Intents: share text, view http(s) links that look like files, `takeLaunchAction` and `LaunchEvent`. No magnet or torrent filters. Label is "Trawl".
+8. Agree with "What the screens expect from Kotlin" in `status.md`.
+
 Done when: the debug APK builds with `flutter build apk --debug --target-platform android-arm64`, unit tests for `system`, `channel` and the store pass, and on emulator (`adb`, install, `am start -a android.intent.action.SEND`) a file from `tool/test-server` downloads to `Download/Trawl` with a notification.

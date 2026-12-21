@@ -9,6 +9,7 @@ import '../core/motion/motion.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/theme_settings.dart';
 import '../shared/widgets/trawl_app_bar.dart';
+import 'launch.dart';
 import 'router.dart';
 
 /// The Floating header choice. Override at boot with the stored value.
@@ -64,6 +65,7 @@ class _TrawlAppState extends ConsumerState<TrawlApp> with WidgetsBindingObserver
   @override
   Widget build(BuildContext context) {
     ref.watch(dataLayerProvider);
+    ref.watch(launchHandlerProvider);
     final settings = ref.watch(themeSettingsProvider);
     final seed = settings.dynamicColor
         ? ref.watch(wallpaperSeedProvider).valueOrNull

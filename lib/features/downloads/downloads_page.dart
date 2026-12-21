@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/nav_shell.dart';
 import '../../app/routes.dart';
 import '../../core/channel/api.g.dart' hide FileKind;
 import '../../core/channel/api.g.dart' as api show FileKind;
@@ -131,6 +132,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   @override
   Widget build(BuildContext context) {
     final selecting = ref.watch(selectingProvider);
+    // The selection bar takes the nav pill's place.
+    ref.listen(selectingProvider, (_, on) => ref.read(navHiddenProvider.notifier).state = on);
     final filter = ref.watch(listFilterProvider);
     final searching = filter.text.trim().isNotEmpty;
     final header = selecting ? _selectHeader() : _normalHeader(filter);

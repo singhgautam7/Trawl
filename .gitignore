@@ -57,3 +57,6 @@ tool/test-server/logs/
 tool/test-server/fixtures/
 
 .claude/worktrees/
+
+# Golden test output
+test/**/failures/

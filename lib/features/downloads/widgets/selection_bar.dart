@@ -1,8 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/breakpoints.dart';
 import '../downloads_commands.dart';
 import '../downloads_state.dart';
 import 'download_sheets.dart';
@@ -47,7 +48,7 @@ class SelectionBar extends ConsumerWidget {
       ),
     );
     return Padding(
-      padding: EdgeInsets.fromLTRB(TrawlSpace.screenMargin, 0, TrawlSpace.screenMargin, navBarBottomPadding(context) - 8),
+      padding: EdgeInsets.fromLTRB(TrawlSpace.screenMargin, 0, TrawlSpace.screenMargin, math.max(TrawlSpace.xl, MediaQuery.paddingOf(context).bottom)),
       child: Material(
         color: cs.surfaceContainer,
         shape: StadiumBorder(side: BorderSide(color: cs.outlineVariant)),

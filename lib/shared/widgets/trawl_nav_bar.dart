@@ -394,6 +394,7 @@ class _PillItemState extends State<_PillItem> {
         onPointerUp: (_) => setState(() => _pressed = false),
         onPointerCancel: (_) => setState(() => _pressed = false),
         child: TrawlInkWell(
+        material: true,
         onTap: widget.onTap,
         onLongPress: widget.onLongPress,
         borderRadius: TrawlShape.fullR,

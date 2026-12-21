@@ -1,0 +1,56 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trawl/app/app.dart';
+import 'package:trawl/app/router.dart';
+import 'package:trawl/core/channel/api.g.dart';
+import 'package:trawl/core/settings/settings_store.dart';
+
+import '../fakes/fake_trawl.dart';
+import '../features/support.dart';
+
+void main() {
+  Future<(FakeTrawl, ProviderContainer)> start(WidgetTester tester, {required bool onboarded}) async {
+    SharedPreferences.setMockInitialValues({'ui.onboarded': onboarded});
+    final prefs = await SharedPreferences.getInstance();
+    final fake = FakeTrawl();
+    final c = ProviderContainer(overrides: [
+      catalogProvider.overrideWithValue(catalog),
+      prefsProvider.overrideWithValue(prefs),
+      ...fake.overrides,
+    ]);
+    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const TrawlApp()));
+    await tester.pump(const Duration(seconds: 1));
+    return (fake, c);
+  }
+
+  String path(ProviderContainer c) => c.read(routerProvider).state.matchedLocation;
+
+  testWidgets('first run comes first and holds a shared link until setup is done', (tester) async {
+    final (fake, c) = await start(tester, onboarded: false);
+    expect(path(c), '/welcome');
+    fake.emit(LaunchEvent(action: LaunchAction(kind: 'queue')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(path(c), '/welcome');
+    await c.read(onboardedProvider.notifier).finish();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(path(c), '/queue');
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a notification tap opens that download', (tester) async {
+    final (fake, c) = await start(tester, onboarded: true);
+    expect(path(c), '/');
+    fake.emit(LaunchEvent(action: LaunchAction(kind: 'download', id: 1)));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(path(c), '/download/1');
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+    await tester.pump(const Duration(seconds: 5));
+  });
+}

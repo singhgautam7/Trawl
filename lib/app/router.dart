@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/settings/settings_store.dart';
 import '../features/about/about_routes.dart';
 import '../features/add/add_entry.dart';
 import '../features/add/add_routes.dart';
@@ -36,6 +37,11 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: Routes.home,
+    // First run comes before anything else. Setup goes home by itself when it is done.
+    redirect: (_, state) {
+      final firstRun = state.matchedLocation == Routes.welcome || state.matchedLocation == Routes.setup;
+      return ref.read(onboardedProvider) || firstRun ? null : Routes.welcome;
+    },
     routes: [
       StatefulShellRoute(
         navigatorContainerBuilder: (context, shell, children) => BranchStack(

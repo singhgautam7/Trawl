@@ -230,7 +230,8 @@ class _BranchStackState extends State<BranchStack> with SingleTickerProviderStat
                 opacity: at == null ? _unseen : 1,
                 child: RepaintBoundary(
                   // A branch not visited yet is empty: its page still has a ground.
-                  child: ColoredBox(
+                  // Material, not a plain colour: pages have no Scaffold and ink needs one.
+                  child: Material(
                     color: Theme.of(context).colorScheme.surface,
                     child: TickerMode(enabled: active, child: widget.children[i]),
                   ),

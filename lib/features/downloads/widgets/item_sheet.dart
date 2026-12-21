@@ -13,7 +13,7 @@ import '../../../shared/widgets/file_type_tile.dart';
 import '../../../shared/widgets/trawl_bottom_sheet.dart';
 import '../../../shared/widgets/trawl_ink_well.dart';
 import '../../../shared/widgets/trawl_list.dart';
-import '../../details/fix_sheet.dart';
+import '../../details/refresh_sheet.dart';
 import '../downloads_commands.dart';
 import 'download_sheets.dart';
 import 'row_text.dart';
@@ -128,13 +128,7 @@ class _ItemSheet extends ConsumerWidget {
   }
 
   /// Expired links open the Fix sheet; other rows open details, where a link can be pasted.
-  void _refresh(BuildContext c, DlRow r) {
-    if (r.state == DlState.needsAction || r.state == DlState.failed) {
-      showFixSheet(c, r.id);
-    } else {
-      c.push(Routes.details(r.id));
-    }
-  }
+  void _refresh(BuildContext c, DlRow r) => showRefreshSheet(c, r.id);
 }
 
 class _ItemRow extends StatelessWidget {
