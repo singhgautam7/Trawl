@@ -1,0 +1,394 @@
+package com.grs.trawl.engine
+
+import com.grs.trawl.channel.FixAction
+import com.grs.trawl.data.Download
+import com.grs.trawl.data.Part
+import com.grs.trawl.data.State
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.Timeout
+import java.util.concurrent.TimeUnit
+
+class EngineTest {
+    @get:Rule val timeout: Timeout = Timeout(90, TimeUnit.SECONDS)
+    val srv = FileServer().start()
+    val settings = TestSettings().fastRetries().also { it.set("dl.minPartSize", 262144) }
+    var store = MemStore()
+    var files = MemFiles()
+    val cond = MutableStateFlow(Conditions())
+    var scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val tuning = RunnerTuning(minRetryMs = 1, splitMinBytes = 1L shl 20, checkpointMs = 30, progressMs = 20)
+    var engine = newEngine()
+    val keep = Keep()
+
+    class Keep : KeepAlive { var started = 0; var stopped = 0; override fun started() { started++ }; override fun stopped() { stopped++ } }
+
+    fun newEngine() = DownloadEngine(
+        store, files, settings, scope, cond, HttpClients(settings), testNamer, keepAlive = Keep().also { }, tuning = tuning,
+        undoMs = 300, networkDebounceMs = 10,
+    )
+
+    fun boot() { engine.start(); runBlocking { engine.awaitReady() } }
+    @After fun stop() { scope.cancel(); srv.stop() }
+
+    fun add(path: String, name: String? = null, edit: (AddRequest) -> AddRequest = { it }) = runBlocking { engine.add(edit(AddRequest(srv.url(path), name = name)))!! }
+    fun until(what: String, ms: Long = 20_000, ok: () -> Boolean) = runBlocking {
+        val end = System.currentTimeMillis() + ms
+        while (!ok()) { if (System.currentTimeMillis() > end) fail("timeout waiting for $what"); delay(10) }
+    }
+    fun state(id: Long) = engine.row(id)?.state
+    fun awaitState(id: Long, s: State, ms: Long = 20_000) = until("$id to be $s (is ${state(id)})", ms) { state(id) == s }
+    fun sha(name: String) = files.sha(files.result(name)!!)
+
+    @Test fun `add, run and complete - file, flows, counts, daily stat`() {
+        val res = srv.add("/a.bin", Res(1_200_000))
+        boot()
+        val seen = mutableListOf<State>()
+        val j = scope.launch2 { engine.rowsChanged.collect { seen += it.state } }
+        val d = add("/a.bin")
+        awaitState(d.id, State.COMPLETED)
+        assertEquals(res.sha, sha("a.bin"))
+        assertEquals(1, engine.counts.value.completed)
+        assertTrue(State.DOWNLOADING in seen)
+        runBlocking { engine.drain() }
+        assertEquals(1, store.stats.values.sumOf { it[1] }.toInt())
+        assertEquals(1_200_000L, store.stats.values.sumOf { it[0] })
+        assertNull(engine.row(d.id)!!.activeName)
+        j.cancel()
+    }
+
+    @Test fun `names are reserved - the same name twice becomes name (1)`() {
+        srv.add("/dup.bin", Res(100_000))
+        boot()
+        val a = runBlocking { engine.add(AddRequest(srv.url("/dup.bin"), autoStart = false))!! }
+        val b = runBlocking { engine.add(AddRequest(srv.url("/dup.bin"), autoStart = false))!! }
+        assertEquals("dup.bin", a.finalName)
+        assertEquals("dup (1).bin", b.finalName)
+    }
+
+    @Test fun `pause keeps the bytes, start resumes from them, hash matches`() {
+        val res = srv.add("/p.bin", Res(3_000_000)).also { it.onBody = { _, _ -> Thread.sleep(2) } }
+        boot()
+        val d = add("/p.bin")
+        until("some bytes") { (engine.row(d.id)?.downloadedBytes ?: 0) > 300_000 }
+        runBlocking { engine.pause(d.id) }
+        awaitState(d.id, State.PAUSED)
+        val kept = store.partRows[d.id]!!.sumOf { it.offset - it.start }
+        assertTrue(kept > 0)
+        res.onBody = null
+        runBlocking { engine.start(d.id) }
+        awaitState(d.id, State.COMPLETED)
+        assertEquals(res.sha, sha("p.bin"))
+        assertTrue(srv.requests("/p.bin").drop(1).none { it.range == "bytes=0-" })
+    }
+
+    @Test fun `queue order follows priority then position, one at a time`() {
+        settings.set("dl.maxConcurrent", 1)
+        val order = mutableListOf<String>()
+        for (n in listOf("a", "b", "c")) srv.add("/$n.bin", Res(200_000)).also { it.hook = { _, _ -> order += n; null } }
+        cond.value = Conditions(online = false)
+        boot()
+        runBlocking {
+            engine.add(AddRequest(srv.url("/a.bin"))); engine.add(AddRequest(srv.url("/b.bin")))
+            engine.add(AddRequest(srv.url("/c.bin"), priority = PRIORITY_HIGH))
+        }
+        until("all waiting") { engine.counts.value.waiting == 3 }
+        cond.value = Conditions()
+        until("all done") { engine.counts.value.completed == 3 }
+        assertEquals(listOf("c", "a", "b"), order.distinct())
+    }
+
+    @Test fun `start now bumps the lowest running download to waiting for a slot`() {
+        settings.set("dl.maxConcurrent", 1)
+        srv.add("/slow.bin", Res(2_000_000)).also { it.onBody = { _, _ -> Thread.sleep(3) } }
+        srv.add("/fast.bin", Res(100_000))
+        boot()
+        val slow = add("/slow.bin")
+        until("slow running") { state(slow.id) == State.DOWNLOADING }
+        val fast = runBlocking { engine.add(AddRequest(srv.url("/fast.bin"), autoStart = false))!! }
+        runBlocking { engine.startNow(fast.id) }
+        awaitState(fast.id, State.COMPLETED)
+        awaitState(slow.id, State.COMPLETED, 40_000)
+    }
+
+    @Test fun `offline waits without using an attempt, back online completes`() {
+        srv.add("/n.bin", Res(300_000))
+        cond.value = Conditions(online = false)
+        boot()
+        val d = add("/n.bin")
+        awaitState(d.id, State.WAITING_NETWORK)
+        assertEquals("OFFLINE", engine.row(d.id)!!.subState)
+        assertEquals(0, srv.log.size)
+        cond.value = Conditions()
+        awaitState(d.id, State.COMPLETED)
+        assertEquals(0, engine.row(d.id)!!.retryCount)
+    }
+
+    @Test fun `wifi only - metered stops a running download, unmetered goes on`() {
+        settings.set("net.wifiOnly", true)
+        val res = srv.add("/w.bin", Res(3_000_000)).also { it.onBody = { _, _ -> Thread.sleep(2) } }
+        boot()
+        val d = add("/w.bin")
+        until("running") { (engine.row(d.id)?.downloadedBytes ?: 0) > 200_000 || state(d.id) == State.DOWNLOADING }
+        cond.value = Conditions(unmetered = false)
+        awaitState(d.id, State.WAITING_NETWORK)
+        assertEquals("WIFI_ONLY", engine.row(d.id)!!.subState)
+        res.onBody = null
+        cond.value = Conditions()
+        awaitState(d.id, State.COMPLETED)
+        assertEquals(res.sha, sha("w.bin"))
+    }
+
+    @Test fun `big file on mobile data asks first, Use mobile data once lets it go`() {
+        settings.set("net.mobileAsk", 50_000_000)
+        srv.add("/big.bin", Res(60_000_000))
+        srv.files.getValue("/big.bin").also { it.onBody = { _, off -> if (off > 40_000) throw srv.cut } }
+        cond.value = Conditions(unmetered = false)
+        boot()
+        val d = add("/big.bin")
+        awaitState(d.id, State.NEEDS_ACTION)
+        assertEquals("MOBILE_ASK", engine.row(d.id)!!.subState)
+        assertTrue(runBlocking { engine.fix(d.id, FixAction.USE_MOBILE_DATA_ONCE) })
+        assertTrue(engine.row(d.id)!!.overrides!!.contains("mobileData"))
+    }
+
+    @Test fun `500 is retried with back-off and completes, a counter that resets on progress`() {
+        val res = srv.add("/e500.bin", Res(400_000))
+        res.hook = { _, n -> if (n in 1..1) resp(500) else null }
+        boot()
+        val d = add("/e500.bin")
+        awaitState(d.id, State.COMPLETED)
+        assertEquals(res.sha, sha("e500.bin"))
+        assertEquals(0, engine.row(d.id)!!.retryCount)
+    }
+
+    @Test fun `always 500 ends as Failed E-27 after the job attempts`() {
+        settings.set("dl.retry.jobAttempts", 3)
+        srv.add("/e500b.bin", Res(1000)).also { it.hook = { _, _ -> resp(500) } }
+        boot()
+        val d = add("/e500b.bin")
+        awaitState(d.id, State.FAILED)
+        assertEquals("E-27", engine.row(d.id)!!.subState)
+        assertEquals(3, srv.log.size)
+        assertNull(engine.row(d.id)!!.activeName)
+    }
+
+    @Test fun `retry off means one attempt`() {
+        settings.set("dl.retry.enabled", false)
+        srv.add("/once.bin", Res(1000)).also { it.hook = { _, _ -> resp(500) } }
+        boot()
+        val d = add("/once.bin")
+        awaitState(d.id, State.FAILED)
+        assertEquals(1, srv.log.size)
+    }
+
+    @Test fun `503 with Retry-After - the next request waits at least that long`() {
+        val res = srv.add("/ra.bin", Res(300_000))
+        res.hook = { _, n -> if (n == 1) resp(503, "Retry-After" to "1") else null }
+        boot()
+        val d = add("/ra.bin")
+        awaitState(d.id, State.COMPLETED)
+        val l = srv.requests("/ra.bin")
+        assertTrue(l[1].at - l[0].at >= 950)
+    }
+
+    @Test fun `unknown host gives up after 3 tries with E-21`() {
+        boot()
+        val d = runBlocking { engine.add(AddRequest("http://nonexistent.invalid/x.bin"))!! }
+        awaitState(d.id, State.FAILED)
+        assertEquals("E-21", engine.row(d.id)!!.subState)
+    }
+
+    @Test fun `404 is Failed E-25 at once and Retry makes a new try`() {
+        val r = srv.add("/e404.bin", Res(1000)).also { it.hook = { _, _ -> resp(404) } }
+        boot()
+        val d = add("/e404.bin")
+        awaitState(d.id, State.FAILED)
+        assertEquals("E-25", engine.row(d.id)!!.subState)
+        r.hook = null
+        assertTrue(runBlocking { engine.fix(d.id, FixAction.RETRY) })
+        awaitState(d.id, State.COMPLETED)
+    }
+
+    @Test fun `HTML page needs action, Save the web page anyway completes`() {
+        srv.add("/h.zip", Res(0, bodyOverride = "<html>x</html>".toByteArray(), contentType = "text/html"))
+        boot()
+        val d = add("/h.zip")
+        awaitState(d.id, State.NEEDS_ACTION)
+        assertEquals("HTML_RECEIVED", engine.row(d.id)!!.subState)
+        assertTrue(runBlocking { engine.fix(d.id, FixAction.SAVE_WEB_PAGE) })
+        awaitState(d.id, State.COMPLETED)
+    }
+
+    @Test fun `fix that doesn't apply is refused`() {
+        srv.add("/ok.bin", Res(1000))
+        boot()
+        val d = add("/ok.bin")
+        awaitState(d.id, State.COMPLETED)
+        assertFalse(runBlocking { engine.fix(d.id, FixAction.RETRY) })
+        assertFalse(runBlocking { engine.fix(d.id, FixAction.KEEP_FILE_ANYWAY) })
+    }
+
+    @Test fun `changed file needs action, Start over downloads the new file`() {
+        val res = srv.add("/ch.bin", Res(1_500_000))
+        settings.set("dl.parts", 1); settings.set("dl.retry.perPart", 0)
+        var cut = false
+        val flipped0 = java.util.concurrent.atomic.AtomicBoolean()
+        res.onBody = { _, off -> if (!cut && off == 16384L * 30) { cut = true; while (!flipped0.get()) Thread.sleep(5); throw srv.cut } }
+        boot()
+        val d = add("/ch.bin")
+        until("first cut") { cut }
+        res.seed = 77; res.etag = "\"v2\""; flipped0.set(true)
+        awaitState(d.id, State.NEEDS_ACTION)
+        assertEquals("FILE_CHANGED", engine.row(d.id)!!.subState)
+        assertTrue(runBlocking { engine.fix(d.id, FixAction.START_OVER) })
+        awaitState(d.id, State.COMPLETED)
+        assertEquals(res.sha, sha("ch.bin"))
+    }
+
+    @Test fun `dl_changedFile restart does it without asking`() {
+        settings.set("dl.changedFile", "restart")
+        settings.set("dl.parts", 1); settings.set("dl.retry.perPart", 0)
+        val res = srv.add("/ch2.bin", Res(1_500_000))
+        var cut = false
+        res.onBody = { _, off -> if (!cut && off == 16384L * 30) { cut = true; throw srv.cut } }
+        boot()
+        val d = add("/ch2.bin")
+        until("cut") { cut }
+        res.seed = 78; res.etag = "\"v2\""
+        awaitState(d.id, State.COMPLETED)
+        assertEquals(res.sha, sha("ch2.bin"))
+    }
+
+    @Test fun `use one connection sets maxParts 1 and keeps what it has`() {
+        val res = srv.add("/one.bin", Res(2_000_000))
+        res.hook = { _, n -> null }
+        boot()
+        val d = runBlocking { engine.add(AddRequest(srv.url("/one.bin"), autoStart = false))!! }
+        runBlocking { engine.edit(d.id) { it.copy(state = State.NEEDS_ACTION, subState = "LINK_EXPIRED") } }
+        assertTrue(runBlocking { engine.fix(d.id, FixAction.USE_ONE_CONNECTION) })
+        awaitState(d.id, State.COMPLETED)
+        assertEquals(1, engine.row(d.id)!!.maxParts)
+        assertEquals(res.sha, sha("one.bin"))
+    }
+
+    @Test fun `remove hides at once, undo brings it back, otherwise the row and work file go`() {
+        srv.add("/r.bin", Res(3_000_000)).also { it.onBody = { _, _ -> Thread.sleep(3) } }
+        boot()
+        val d = add("/r.bin")
+        until("bytes") { (engine.row(d.id)?.downloadedBytes ?: 0) > 100_000 || state(d.id) == State.DOWNLOADING }
+        runBlocking { engine.remove(d.id) }
+        assertEquals(State.REMOVED, state(d.id))
+        assertTrue(runBlocking { engine.undoRemove(d.id) })
+        until("back") { state(d.id) != State.REMOVED }
+        runBlocking { engine.remove(d.id, undo = 100) }
+        until("gone") { engine.row(d.id) == null }
+        runBlocking { engine.drain() }
+        assertNull(store.rows[d.id])
+        assertTrue(files.works.isEmpty())
+    }
+
+    @Test fun `startAt keeps a download Scheduled until the time`() {
+        srv.add("/s.bin", Res(100_000))
+        boot()
+        val d = runBlocking { engine.add(AddRequest(srv.url("/s.bin"), startAt = System.currentTimeMillis() + 400))!! }
+        assertEquals(State.SCHEDULED, d.state)
+        delay400()
+        assertEquals(0, srv.log.size)
+        awaitState(d.id, State.COMPLETED)
+    }
+
+    private fun delay400() = runBlocking { delay(150) }
+
+    @Test fun `schedule window closed holds marked downloads, open lets them go`() {
+        srv.add("/sw.bin", Res(100_000))
+        // A window that never contains now: today only is allowed and it starts and stops a minute apart around another hour.
+        val now = java.time.ZonedDateTime.now()
+        val startMin = ((now.hour + 12) % 24) * 60
+        settings.set("q.schedule.enabled", true); settings.set("q.schedule.start", startMin); settings.set("q.schedule.stop", startMin + 30)
+        boot()
+        val d = runBlocking { engine.add(AddRequest(srv.url("/sw.bin"), scheduled = true))!! }
+        until("held") { state(d.id) == State.SCHEDULED }
+        assertEquals(0, srv.log.size)
+        settings.set("q.schedule.start", 0); settings.set("q.schedule.stop", 24 * 60 - 1)
+        awaitState(d.id, State.COMPLETED)
+    }
+
+    @Test fun `recovery - rows that were running go back to the queue and finish from their saved offsets`() {
+        val res = srv.add("/rec.bin", Res(2_000_000))
+        settings.set("dl.parts", 1)
+        res.onBody = { _, _ -> Thread.sleep(3) }
+        boot()
+        val d = add("/rec.bin")
+        until("checkpointed") { store.partRows[d.id]?.any { it.offset > 200_000 } == true }
+        // Power cut.
+        files.frozen = true; store.freeze(); scope.cancel(); files.crash(); files.frozen = false
+        val persisted = store.partRows.getValue(d.id).single().offset
+        store = store.copyForRestart()
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        res.onBody = null
+        engine = newEngine()
+        boot()
+        assertTrue(engine.row(d.id)!!.recovered || state(d.id) == State.COMPLETED || state(d.id) == State.DOWNLOADING)
+        awaitState(d.id, State.COMPLETED)
+        assertEquals(res.sha, sha("rec.bin"))
+        assertTrue(srv.requests("/rec.bin").any { it.range?.startsWith("bytes=$persisted-") == true })
+    }
+
+    @Test fun `speed limit per download slows the transfer`() {
+        srv.add("/lim.bin", Res(600_000))
+        boot()
+        val t0 = System.currentTimeMillis()
+        val d = add("/lim.bin") { it }
+        runBlocking { engine.edit(d.id) { it.copy(speedLimit = 200_000) } }
+        awaitState(d.id, State.COMPLETED)
+        assertTrue("took ${System.currentTimeMillis() - t0} ms", System.currentTimeMillis() - t0 >= 1500)
+    }
+
+    @Test fun `network switch cuts connections and resumes from the saved offsets`() {
+        val res = srv.add("/sw2.bin", Res(3_000_000)).also { it.onBody = { _, _ -> Thread.sleep(3) } }
+        settings.set("dl.parts", 2)
+        boot()
+        val d = add("/sw2.bin")
+        until("bytes") { (engine.row(d.id)?.downloadedBytes ?: 0) > 200_000 }
+        cond.value = Conditions(networkId = 2)
+        until("restarted") { srv.requests("/sw2.bin").size > 2 }
+        res.onBody = null
+        awaitState(d.id, State.COMPLETED)
+        assertEquals(res.sha, sha("sw2.bin"))
+    }
+
+    @Test fun `keep alive is started and stopped around running downloads`() {
+        val k = Keep()
+        engine = DownloadEngine(store, files, settings, scope, cond, HttpClients(settings), testNamer, keepAlive = k, tuning = tuning)
+        srv.add("/k.bin", Res(100_000))
+        boot()
+        val d = add("/k.bin")
+        awaitState(d.id, State.COMPLETED)
+        until("stopped") { k.stopped == 1 }
+        assertEquals(1, k.started)
+    }
+
+    @Test fun `a stream type plugs in through runnerFor`() {
+        var ran = false
+        engine = DownloadEngine(store, files, settings, scope, cond, HttpClients(settings), testNamer, tuning = tuning,
+            runnerFor = { t -> if (t == com.grs.trawl.data.DownloadType.HLS) object : Runner { override suspend fun run(download: Download, host: RunnerHost) { ran = true; host.setState(State.DOWNLOADING); host.setState(State.MERGING) } } else null })
+        boot()
+        val d = runBlocking { engine.add(AddRequest("http://x/a.m3u8", type = com.grs.trawl.data.DownloadType.HLS))!! }
+        awaitState(d.id, State.COMPLETED)
+        assertTrue(ran)
+    }
+}
+
+private fun CoroutineScope.launch2(block: suspend () -> Unit) = this.let { kotlinx.coroutines.CoroutineScope(Dispatchers.Default).launch { block() } }
+

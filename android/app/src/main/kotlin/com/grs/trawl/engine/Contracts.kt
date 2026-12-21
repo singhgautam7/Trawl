@@ -72,4 +72,16 @@ interface RunnerHost {
     fun progress(live: Live)
     /** Waits until [bytes] may be read, for the global and per-download speed limits. */
     suspend fun throttle(downloadId: Long, bytes: Int)
+
+    // ── Added by the HTTP engine (both have a default so other implementers keep compiling) ──
+
+    /**
+     * Saves the row as it is now (with [downloadedBytes]) together with [parts], in one transaction, and returns when it is written.
+     * The caller has already flushed the file (study 04 R-FILE-4). Changing `finalName` through [update]
+     * while `fileUri` is still null moves the name reservation and `tempName` with it.
+     */
+    suspend fun checkpoint(parts: List<com.grs.trawl.data.Part>, downloadedBytes: Long) {}
+
+    /** A short message for the person, an error id from the catalogue (for example E-10 when a site limit was learned). */
+    fun note(errorId: String, args: Map<String, String> = emptyMap()) {}
 }
