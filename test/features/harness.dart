@@ -95,6 +95,7 @@ Future<Rig> rig(
   double textScale = 1,
   Size size = const Size(360, 780),
   Map<String, Object> prefsValues = const {},
+  List<Override> overrides = const [],
 }) async {
   await loadGoldenFonts();
   await _loadMono();
@@ -123,6 +124,7 @@ Future<Rig> rig(
       prefsProvider.overrideWithValue(prefs),
       ...f.overrides,
       if (downloads != null) downloadsApiProvider.overrideWithValue(downloads),
+      ...overrides,
     ],
     child: Consumer(
       builder: (context, ref, _) {
