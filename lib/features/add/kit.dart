@@ -63,9 +63,12 @@ Page<T> sheetPage<T>(BuildContext context, GoRouterState state, Widget sheet) =>
   barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.32),
   transitionDuration: TrawlMotion.sheet,
   reverseTransitionDuration: TrawlMotion.sheet,
-  child: SafeArea(
-    bottom: false,
-    child: Align(alignment: Alignment.bottomCenter, child: sheet),
+  child: Material(
+    type: MaterialType.transparency,
+    child: SafeArea(
+      bottom: false,
+      child: Align(alignment: Alignment.bottomCenter, child: sheet),
+    ),
   ),
   transitionsBuilder: (context, a, _, child) => SlideTransition(
     position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: TrawlMotion.decelerate)),
@@ -121,10 +124,19 @@ Widget stackedButtons(List<(String, VoidCallback?)> items, {bool tonal = false})
 
 /// Sheet with a title, an optional line under it and a body, as the boards draw it.
 class KitSheet extends StatelessWidget {
-  const KitSheet({super.key, required this.title, this.description, this.leading, required this.child, this.actions});
+  const KitSheet({
+    super.key,
+    required this.title,
+    this.description,
+    this.leading,
+    this.headerAction,
+    required this.child,
+    this.actions,
+  });
   final String title;
   final String? description;
   final Widget? leading;
+  final Widget? headerAction;
   final Widget child;
   final Widget? actions;
 
@@ -133,6 +145,7 @@ class KitSheet extends StatelessWidget {
     title: title,
     description: description,
     leadingIcon: leading,
+    headerAction: headerAction,
     actions: actions,
     child: child,
   );
@@ -274,7 +287,14 @@ class _KitFieldState extends State<KitField> {
                     onChanged: widget.onChanged,
                     style: style,
                     cursorColor: cs.primary,
-                    decoration: InputDecoration.collapsed(
+                    decoration: InputDecoration(
+                      // The theme's field borders and padding are for stand-alone fields.
+                      isCollapsed: true,
+                      contentPadding: EdgeInsets.zero,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
                       hintText: widget.hint,
                       hintStyle: style.copyWith(color: cs.onSurfaceVariant),
                     ),
@@ -337,3 +357,34 @@ void showAddedSnack(NavigatorState root, DownloadsApi api, List<int> ids, {Strin
     onAction: () => api.remove(ids, true),
   );
 }
+
+/// A checkbox with a label on one 48 dp line, as the sheets draw it.
+class KitCheck extends StatelessWidget {
+  const KitCheck({super.key, required this.value, required this.label, required this.onChanged});
+  final bool value;
+  final String label;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: InkWell(
+      borderRadius: TrawlShape.mediumR,
+      onTap: () => onChanged(!value),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: TrawlSpace.tapTarget),
+        child: Row(
+          spacing: TrawlSpace.md,
+          children: [
+            ExcludeSemantics(child: Checkbox(value: value, onChanged: (v) => onChanged(v ?? false))),
+            Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyMedium)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// A folder path that may break after each slash, so "Download/Trawl/Compressed" wraps
+/// at a slash instead of cutting a name.
+String softPath(String path) => path.replaceAll('/', '/\u200b');

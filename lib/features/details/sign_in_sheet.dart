@@ -47,7 +47,6 @@ class _SignInSheetState extends ConsumerState<SignInSheet> {
   Widget build(BuildContext context) {
     final row = ref.watch(rowProvider(widget.id));
     final host = row?.host ?? '';
-    final tt = Theme.of(context).textTheme;
     return KitSheet(
       title: errorFor('E-08').message,
       description: host,
@@ -69,14 +68,7 @@ class _SignInSheetState extends ConsumerState<SignInSheet> {
         children: [
           KitField(label: 'User name', controller: _user, autofocus: true, onChanged: (_) => setState(() {})),
           KitField(label: 'Password', controller: _pass, obscure: true),
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            dense: true,
-            value: _save,
-            onChanged: (v) => setState(() => _save = v ?? false),
-            title: Text('Save for $host', style: tt.bodyMedium),
-          ),
+          KitCheck(value: _save, label: 'Save for $host', onChanged: (v) => setState(() => _save = v)),
         ],
       ),
     );
