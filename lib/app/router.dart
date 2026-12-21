@@ -2,21 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/theme/app_theme.dart';
-import '../core/utils/breakpoints.dart';
-import '../shared/widgets/trawl_app_bar.dart';
+import '../features/about/about_routes.dart';
+import '../features/add/add_entry.dart';
+import '../features/add/add_routes.dart';
+import '../features/analytics/analytics_routes.dart';
+import '../features/backup/backup_routes.dart';
+import '../features/browser/browser_routes.dart';
+import '../features/details/details_routes.dart';
+import '../features/downloads/downloads_page.dart';
+import '../features/downloads/downloads_routes.dart';
+import '../features/grabber/grabber_routes.dart';
+import '../features/home/home_page.dart';
+import '../features/more/more_page.dart';
+import '../features/onboarding/onboarding_routes.dart';
+import '../features/permissions/permissions_routes.dart';
+import '../features/queue/queue_routes.dart';
+import '../features/settings/settings_routes.dart';
+import '../features/speedtest/speedtest_routes.dart';
 import 'nav_shell.dart';
-
-abstract final class Routes {
-  static const home = '/';
-  static const downloads = '/downloads';
-  static const more = '/more';
-}
-
-/// What the round Add button does. Overridden by the Add feature; the shell
-/// only calls it.
-final addPressedProvider =
-    Provider<void Function(BuildContext context)>((ref) => (_) {});
+import 'routes.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
@@ -42,14 +46,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => NavShell(
           index: shell.currentIndex,
           onSelect: (i) => onTabSelected(shell, i),
-          onAdd: () => ref.read(addPressedProvider)(context),
+          onAdd: () => openAdd(rootNavigatorKey.currentContext ?? context),
           child: shell,
         ),
         branches: [
-          for (final (i, (path, title)) in [
-            (Routes.home, 'Home'),
-            (Routes.downloads, 'Downloads'),
-            (Routes.more, 'More'),
+          for (final (i, (path, Widget page)) in [
+            (Routes.home, const HomePage()),
+            (Routes.downloads, const DownloadsPage()),
+            (Routes.more, const MorePage()),
           ].indexed)
             StatefulShellBranch(
               preload: i > 0,
@@ -57,7 +61,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(
                   path: path,
                   builder: (context, state) {
-                    final page = PlaceholderPage(title: title);
                     final delay = _warmDelays[i];
                     return delay == null
                         ? page
@@ -68,28 +71,19 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
         ],
       ),
+      ...aboutRoutes,
+      ...addRoutes,
+      ...analyticsRoutes,
+      ...backupRoutes,
+      ...browserRoutes,
+      ...detailsRoutes,
+      ...downloadsRoutes,
+      ...grabberRoutes,
+      ...onboardingRoutes,
+      ...permissionsRoutes,
+      ...queueRoutes,
+      ...settingsRoutes,
+      ...speedtestRoutes,
     ],
   );
 });
-
-/// A branch page until its feature lands: the common header over a list that
-/// ends with [navBarBottomPadding].
-class PlaceholderPage extends StatelessWidget {
-  const PlaceholderPage({super.key, required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return TrawlHeaderPage(
-      header: TrawlAppBar(title: title),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(TrawlSpace.screenMargin, 0,
-            TrawlSpace.screenMargin, navBarBottomPadding(context)),
-        children: [
-          TrawlHeaderPage.gap(),
-          Text(title, style: Theme.of(context).textTheme.bodyMedium),
-        ],
-      ),
-    );
-  }
-}
