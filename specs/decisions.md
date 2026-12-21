@@ -21,5 +21,5 @@ Newest first. "User" means decided in chat; "Plan" means a recommendation the us
 | D13 | No freezed, json_serializable or flutter_launcher_icons | Plan | |
 | D14 | No MKV choice in `st.container` | Plan | Media3 has no MKV writer |
 | D16 | **Speed test uses Cloudflare**, `speed.cloudflare.com` | User left the choice to Claude | 22 Dec 2026. It is the default address of Cloudflare's own MIT-licensed client. No key, no results sent. fast.com has no public API, and Ookla's licence is for personal use only. Cloudflare publishes no terms for use without a token, and its token version is in private beta, so the address stays one constant and a refusal ends in a clear failure |
-| D17 | Contact is singhgautam.dev@gmail.com. No website for now | User | 22 Dec 2026. Google Play still needs a public address for the privacy policy |
+| D17 | Contact is singhgautam.dev@gmail.com. No website for now. The privacy policy link is `PRIVACY_POLICY.md` in the GitHub repo | User | 22 Dec 2026. The repo must be public by the time the app is submitted |
 | D15 | Study contradictions settled as in `plan.md` §9 | Plan | |

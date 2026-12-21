@@ -64,7 +64,7 @@ First release. Fast, resumable downloads, a built-in browser that finds files on
 
 - App category: Tools. Free, no in-app purchases, no ads.
 - Tags (pick up to five that Play offers): Download manager, File manager, Browsers, Utilities, Productivity.
-- Contact email: singhgautam.dev@gmail.com. Website: none for now. Privacy policy URL: the hosted copy of `PRIVACY_POLICY.md`, still needed before release (D17).
+- Contact email: singhgautam.dev@gmail.com. Website: none for now. Privacy policy URL: `PRIVACY_POLICY.md` in the public GitHub repo (D17).
 
 ## Screenshots
 

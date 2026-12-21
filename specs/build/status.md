@@ -20,4 +20,4 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 | Torrent library size and 16 KB test | | Separate throwaway build |
 | Whole-app test on a device, sizes | | Last |
 
-Needs the owner: the icon export (D9), and a public page for the privacy policy before the Play release (D17).
+Needs the owner: the icon export (D9), and a public GitHub repo before the Play release, for the privacy policy link (D17).
