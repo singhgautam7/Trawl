@@ -33,3 +33,28 @@ flutter:
   uses-material-design: true
   assets:
     - assets/settings.json
+  fonts:
+    # Inter variable (wght 400..700, OFL). One file; the weight entries only
+    # stop the engine faux-bolding, localeFont() sets the wght axis.
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/InterVariable.ttf
+          weight: 400
+        - asset: assets/fonts/InterVariable.ttf
+          weight: 500
+        - asset: assets/fonts/InterVariable.ttf
+          weight: 600
+        - asset: assets/fonts/InterVariable.ttf
+          weight: 700
+    # Used once, in About. OFL, see assets/fonts/InstrumentSerif-OFL.txt.
+    - family: InstrumentSerif
+      fonts:
+        - asset: assets/fonts/InstrumentSerif-Italic.ttf
+          style: italic
+    # Links, hashes and addresses. OFL, see assets/fonts/JetBrainsMono-OFL.txt.
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/JetBrainsMono-SemiBold.ttf
+          weight: 600
