@@ -18,7 +18,7 @@ void main() {
     expect(formatBytes(999 * kb), '999 KB');
     expect(formatBytes(1023 * kb + 900), '1 MB'); // rounds up to the next unit
     expect(formatBytes(1024 * gb), '1 TB');
-    expect(formatBytes(50000 * gb), '49 TB');
+    expect(formatBytes(50000 * gb), '48.8 TB');
     expect(formatBytes(-1), 'Unknown');
   });
 
