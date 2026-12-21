@@ -64,7 +64,7 @@ First release. Fast, resumable downloads, a built-in browser that finds files on
 
 - App category: Tools. Free, no in-app purchases, no ads.
 - Tags (pick up to five that Play offers): Download manager, File manager, Browsers, Utilities, Productivity.
-- Contact email and website: owner to fill in. Privacy policy URL: the hosted copy of `PRIVACY_POLICY.md`.
+- Contact email: singhgautam.dev@gmail.com. Website: none for now. Privacy policy URL: the hosted copy of `PRIVACY_POLICY.md`, still needed before release (D17).
 
 ## Screenshots
 
@@ -95,6 +95,6 @@ Source: [Data safety help](https://support.google.com/googleplay/android-develop
 
 Open points before release:
 
-- The speed test server is not chosen. Read that service's terms first. If it keeps anything from the phone (for example the network address), answer this form again and update the privacy policy.
+- The speed test uses Cloudflare (D16). Trawl sends no results, but Cloudflare sees the network address, as any website does. Check the data safety form wording against this before release.
 - Block list addresses and Google Safe Browsing (through WebView) are fetched by the phone. Neither sends data to the developer, so the answer stays No.
 - Do not ship any SDK that sends data off the phone without re-answering this form.

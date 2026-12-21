@@ -6,7 +6,7 @@ Newest first. "User" means decided in chat; "Plan" means a recommendation the us
 
 | # | Decision | By | Notes |
 |---|---|---|---|
-| D1 | **Speed test ships**, as designed (M10 to M14 and the Home shortcut) | User | The server is still open. The address is one constant, `SpeedTestConfig`. It must be confirmed, with its terms and the data safety form, before release |
+| D1 | **Speed test ships**, as designed (M10 to M14 and the Home shortcut) | User | Server: see D16 |
 | D2 | **Kuber is the reference for common components and motion**: buttons, headers, theme, snack bars, sheets, lists, chips, menus | User | Overrides `kuber-patterns.md` wherever it took Mull's version. Mull is used only for what Kuber lacks: `BranchStack`, `WarmTab`, page slide |
 | D3 | **Motion setting as in Kuber**: Auto, Expressive, Subtle, Off | User | Replaces the design's Reduce animations switch and polish prompt B2. The phone's Remove animations always wins. Key stays `ui.reduceMotion`, stored as a choice |
 | D4 | **Theme changer exactly as in Kuber**: mode, Expressive colours, Pure black, all families, wallpaper card, preview | User | Buoy is added first and is the default. Wallpaper colours are off by default, as in Kuber. No Pro locks |
@@ -20,4 +20,6 @@ Newest first. "User" means decided in chat; "Plan" means a recommendation the us
 | D12 | Ask once, on first opening the browser, to download a block list | Plan | |
 | D13 | No freezed, json_serializable or flutter_launcher_icons | Plan | |
 | D14 | No MKV choice in `st.container` | Plan | Media3 has no MKV writer |
+| D16 | **Speed test uses Cloudflare**, `speed.cloudflare.com` | User left the choice to Claude | 22 Dec 2026. It is the default address of Cloudflare's own MIT-licensed client. No key, no results sent. fast.com has no public API, and Ookla's licence is for personal use only. Cloudflare publishes no terms for use without a token, and its token version is in private beta, so the address stays one constant and a refusal ends in a clear failure |
+| D17 | Contact is singhgautam.dev@gmail.com. No website for now | User | 22 Dec 2026. Google Play still needs a public address for the privacy policy |
 | D15 | Study contradictions settled as in `plan.md` §9 | Plan | |

@@ -40,7 +40,7 @@ Trawl uses the `INTERNET` permission, because downloading needs it. The app conn
 - Block list addresses, if you turn on blocking and choose to download a block list.
 - The DNS service you have chosen, if you turn on private DNS.
 - Google Safe Browsing, through Android WebView, while the Safe Browsing setting is on. This is part of Android, not of Trawl.
-- The speed test server, only when you run a speed test: [speed test service, to be confirmed].
+- Cloudflare's speed test servers (`speed.cloudflare.com`), only when you run a speed test. Trawl does not send them your results.
 
 Nothing is sent to us. We run no server. The sites and services above receive what any web request contains, such as your network address, and they have their own privacy policies.
 
@@ -100,6 +100,7 @@ We may update this Privacy Policy in the future. Any changes will be reflected i
 
 If you have any questions, you can contact:
 Gautam Rajeev Singh
+singhgautam.dev@gmail.com
 
 ---
 
