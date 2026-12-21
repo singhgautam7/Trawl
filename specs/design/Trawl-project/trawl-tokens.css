@@ -1,0 +1,56 @@
+/* Trawl theme family "Buoy". Generated with Kuber's MullFamily.palette():
+   neutralHue 55, neutralChroma 1.3, primaryHue 50, primaryLightness 0.56 (guarded to 0.545),
+   primaryChroma 0.15, primaryContainerChroma 0.05.
+   --k-* use the same role names as Kuber. --t-* are Trawl content colours, not theme roles. */
+[data-mode="light"]{
+--k-primary:#B24F00;--k-on-primary:#FFFFFF;--k-primary-container:#FFDCC8;--k-on-primary-container:#7B1A00;--k-inverse-primary:#E89362;
+--k-secondary:#923100;--k-on-secondary:#FFFFFF;--k-secondary-container:#FFDCC8;--k-on-secondary-container:#7B1A00;
+--k-error:#BD413F;--k-on-error:#FFFFFF;--k-error-container:#FFE7E4;--k-on-error-container:#A92227;
+--k-warning:#945A00;--k-warning-container:#FDE3C6;--k-on-warning-container:#693200;
+--k-surface:#FFF8F4;--k-surface-container-lowest:#FFFFFF;--k-surface-container-low:#FCF2EC;--k-surface-container:#FAEDE5;--k-surface-container-high:#F4E4DA;--k-surface-container-highest:#ECDBD0;
+--k-on-surface:#1F130A;--k-on-surface-variant:#6F6055;--k-outline:#938278;--k-outline-variant:#E4D2C6;--k-inverse-surface:#24170F;--k-inverse-on-surface:#F8F4F2;
+--k-viz-1:#FFCF8F;--k-viz-2:#FFB272;--k-viz-3:#F18848;--k-viz-4:#BA5702;--k-viz-5:#8F2E00;
+--t-merging:#4E57A9;--t-merging-container:#E6E6FF;--t-on-merging-container:#293284;
+--t-completed:#446813;--t-completed-container:#DFEEC6;--t-on-completed-container:#274300;
+--t-videos:#6D3BD7;--t-videos-bg:#EEE4FF;--t-videos-viz:#8C5DF7;--t-music:#B4136D;--t-music-bg:#FFE0E9;--t-music-viz:#DC3A8C;
+--t-photos:#006591;--t-photos-bg:#D4EBFF;--t-photos-viz:#0084BC;--t-documents:#005AC2;--t-documents-bg:#E0E8FF;--t-documents-viz:#2E78EC;
+--t-compressed:#855300;--t-compressed-bg:#FFE4C7;--t-compressed-viz:#AE6E00;--t-programs:#006B5F;--t-programs-bg:#CAF0E8;--t-programs-viz:#008C7D;
+--t-subtitles:#575E6F;--t-subtitles-bg:#E1E8FC;--t-subtitles-viz:#757C8E;--t-torrents:#416900;--t-torrents-bg:#DFEEC6;--t-torrents-viz:#568A00;
+--t-others:#655E4C;--t-others-bg:#F2E7D1;--t-others-viz:#837B69;--t-streams:#494BD6;--t-streams-bg:#E8E6FF;--t-streams-viz:#686BF6;
+--k-float-shadow:0 1px 2px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.10);
+}
+[data-mode="dark"]{
+--k-primary:#E89362;--k-on-primary:#0D0805;--k-primary-container:#3E200D;--k-on-primary-container:#FED4BE;--k-inverse-primary:#AD4A00;
+--k-secondary:#FBBE9D;--k-on-secondary:#0D0805;--k-secondary-container:#3E200D;--k-on-secondary-container:#FED4BE;
+--k-error:#F07F77;--k-on-error:#0D0805;--k-error-container:#391917;--k-on-error-container:#FFA8A0;
+--k-warning:#E8A95C;--k-warning-container:#442E11;--k-on-warning-container:#F8D8B4;
+--k-surface:#1D1510;--k-surface-container-lowest:#140E0A;--k-surface-container-low:#241B16;--k-surface-container:#2A211B;--k-surface-container-high:#362B24;--k-surface-container-highest:#3E322C;
+--k-on-surface:#F5F1EE;--k-on-surface-variant:#ADA29C;--k-outline:#887E78;--k-outline-variant:#463A33;--k-inverse-surface:#EEE6E1;--k-inverse-on-surface:#1F130A;
+--k-viz-1:#530600;--k-viz-2:#722700;--k-viz-3:#9F501C;--k-viz-4:#D48050;--k-viz-5:#FFAC7B;
+--t-merging:#BDC2FF;--t-merging-container:#3F4154;--t-on-merging-container:#DFE0FF;
+--t-completed:#A9D473;--t-completed-container:#3C452F;--t-on-completed-container:#D9E8C0;
+--t-videos:#D0BCFF;--t-videos-bg:#453F53;--t-videos-viz:#C6AFFF;--t-music:#FFB0CD;--t-music-bg:#553B44;--t-music-viz:#FF9EC4;
+--t-photos:#89CEFF;--t-photos-bg:#334451;--t-photos-viz:#6AC4FF;--t-documents:#ADC6FF;--t-documents-bg:#3A4254;--t-documents-viz:#9CBBFF;
+--t-compressed:#FFB95F;--t-compressed-bg:#523F27;--t-compressed-viz:#FFA92A;--t-programs:#4FDBC8;--t-programs-bg:#2E4742;--t-programs-viz:#41D0BD;
+--t-subtitles:#BFC6DA;--t-subtitles-bg:#3B4252;--t-subtitles-viz:#B4BBCF;--t-torrents:#91DB2A;--t-torrents-bg:#3C452F;--t-torrents-viz:#87CF1B;
+--t-others:#D0C6B0;--t-others-bg:#484232;--t-others-viz:#C4BBA6;--t-streams:#C0C1FF;--t-streams-bg:#404054;--t-streams-viz:#B3B5FF;
+--k-float-shadow:0 1px 2px rgba(0,0,0,.40),0 4px 16px rgba(0,0,0,.50);
+}
+/* Incognito: browser only, the same in light and dark. Dark roles with cool neutrals. */
+[data-mode="incognito"]{
+--k-primary:#E89362;--k-on-primary:#0D0805;--k-primary-container:#3E200D;--k-on-primary-container:#FED4BE;--k-inverse-primary:#AD4A00;
+--k-secondary:#FBBE9D;--k-on-secondary:#0D0805;--k-secondary-container:#3E200D;--k-on-secondary-container:#FED4BE;
+--k-error:#F07F77;--k-on-error:#0D0805;--k-error-container:#391917;--k-on-error-container:#FFA8A0;
+--k-warning:#E8A95C;--k-warning-container:#442E11;--k-on-warning-container:#F8D8B4;
+--k-surface:#13121D;--k-surface-container-lowest:#0B0B15;--k-surface-container-low:#181823;--k-surface-container:#1E1E29;--k-surface-container-high:#292935;--k-surface-container-highest:#31313E;
+--k-on-surface:#F0F0F3;--k-on-surface-variant:#A3A4AC;--k-outline:#7F7F87;--k-outline-variant:#3C3C48;--k-inverse-surface:#EEE6E1;--k-inverse-on-surface:#1F130A;
+--k-viz-1:#530600;--k-viz-2:#722700;--k-viz-3:#9F501C;--k-viz-4:#D48050;--k-viz-5:#FFAC7B;
+--t-merging:#BDC2FF;--t-merging-container:#3F4154;--t-on-merging-container:#DFE0FF;
+--t-completed:#A9D473;--t-completed-container:#3C452F;--t-on-completed-container:#D9E8C0;
+--t-videos:#D0BCFF;--t-videos-bg:#453F53;--t-videos-viz:#C6AFFF;--t-music:#FFB0CD;--t-music-bg:#553B44;--t-music-viz:#FF9EC4;
+--t-photos:#89CEFF;--t-photos-bg:#334451;--t-photos-viz:#6AC4FF;--t-documents:#ADC6FF;--t-documents-bg:#3A4254;--t-documents-viz:#9CBBFF;
+--t-compressed:#FFB95F;--t-compressed-bg:#523F27;--t-compressed-viz:#FFA92A;--t-programs:#4FDBC8;--t-programs-bg:#2E4742;--t-programs-viz:#41D0BD;
+--t-subtitles:#BFC6DA;--t-subtitles-bg:#3B4252;--t-subtitles-viz:#B4BBCF;--t-torrents:#91DB2A;--t-torrents-bg:#3C452F;--t-torrents-viz:#87CF1B;
+--t-others:#D0C6B0;--t-others-bg:#484232;--t-others-viz:#C4BBA6;--t-streams:#C0C1FF;--t-streams-bg:#404054;--t-streams-viz:#B3B5FF;
+--k-float-shadow:0 1px 2px rgba(0,0,0,.40),0 4px 16px rgba(0,0,0,.50);
+}

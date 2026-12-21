@@ -1,0 +1,3508 @@
+[
+ {
+  "key": "dl.maxConcurrent",
+  "label": "Simultaneous downloads",
+  "type": "slider",
+  "page": "Downloads",
+  "group": "General",
+  "store": "engine",
+  "default": 3,
+  "min": 1,
+  "max": 20,
+  "step": 1,
+  "unit": ""
+ },
+ {
+  "key": "dl.parts",
+  "label": "Connections per download",
+  "type": "slider",
+  "page": "Downloads",
+  "group": "General",
+  "store": "engine",
+  "default": 8,
+  "min": 1,
+  "max": 32,
+  "step": 1,
+  "unit": ""
+ },
+ {
+  "key": "dl.minPartSize",
+  "label": "Smallest part",
+  "type": "choice",
+  "sub": "Smaller files are not split",
+  "page": "Downloads › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "options": [
+   {
+    "v": 262144,
+    "l": "256 KiB"
+   },
+   {
+    "v": 524288,
+    "l": "512 KiB"
+   },
+   {
+    "v": 1048576,
+    "l": "1 MiB"
+   },
+   {
+    "v": 2097152,
+    "l": "2 MiB"
+   },
+   {
+    "v": 4194304,
+    "l": "4 MiB"
+   }
+  ],
+  "default": 524288
+ },
+ {
+  "key": "dl.dynamicSplit",
+  "label": "Split the slowest part when one finishes",
+  "type": "toggle",
+  "sub": "Keeps every connection busy to the end",
+  "page": "Downloads › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "dl.preallocate",
+  "label": "Reserve full file size first",
+  "type": "toggle",
+  "sub": "Finds out early if space is short",
+  "page": "Downloads › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "dl.partSuffix",
+  "label": "Name unfinished files .trawlpart",
+  "type": "toggle",
+  "sub": "So half a file never looks finished",
+  "page": "Downloads › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "dl.autoReduceParts",
+  "label": "Lower connections if the server refuses",
+  "type": "toggle",
+  "sub": "Remembers what each site allows",
+  "page": "Downloads › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "dl.nonResumable",
+  "label": "If a download cannot resume",
+  "type": "choice",
+  "sub": "After a pause or a dropped connection",
+  "page": "Downloads › After a download",
+  "group": "When something changes",
+  "store": "engine",
+  "options": [
+   {
+    "v": "ask",
+    "l": "Ask"
+   },
+   {
+    "v": "restart",
+    "l": "Restart from zero"
+   },
+   {
+    "v": "never",
+    "l": "Never restart"
+   }
+  ],
+  "default": "ask"
+ },
+ {
+  "key": "dl.changedFile",
+  "label": "If the file changed on the server",
+  "type": "choice",
+  "sub": "When it no longer matches your copy",
+  "page": "Downloads › After a download",
+  "group": "When something changes",
+  "store": "engine",
+  "options": [
+   {
+    "v": "ask",
+    "l": "Ask"
+   },
+   {
+    "v": "restart",
+    "l": "Restart from zero"
+   },
+   {
+    "v": "keepBoth",
+    "l": "Keep old copy and save new as a new file"
+   }
+  ],
+  "default": "ask"
+ },
+ {
+  "key": "dl.verifyChecksum",
+  "label": "Verify checksum when the site gives one",
+  "type": "toggle",
+  "sub": "Checks the file once it finishes",
+  "page": "Downloads",
+  "group": "General",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "dl.speedLimit",
+  "label": "Speed limit",
+  "type": "number",
+  "sub": "One cap for all downloads",
+  "page": "Downloads",
+  "group": "General",
+  "store": "engine",
+  "default": 0,
+  "min": 0,
+  "max": 1073741824,
+  "step": 1,
+  "unit": "bytesPerSec",
+  "presets": [
+   0,
+   262144,
+   524288,
+   1048576,
+   2097152,
+   5242880,
+   10485760
+  ]
+ },
+ {
+  "key": "dl.duplicateUrl",
+  "label": "If the link is already in the list",
+  "type": "choice",
+  "sub": "When you add the same link twice",
+  "page": "Downloads",
+  "group": "Adding",
+  "store": "engine",
+  "options": [
+   {
+    "v": "ask",
+    "l": "Ask"
+   },
+   {
+    "v": "add",
+    "l": "Add anyway"
+   },
+   {
+    "v": "open",
+    "l": "Open the existing one"
+   }
+  ],
+  "default": "ask"
+ },
+ {
+  "key": "dl.skipEditor",
+  "label": "Add without showing the editor",
+  "type": "toggle",
+  "sub": "New links go straight to the queue",
+  "page": "Downloads",
+  "group": "Adding",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "dl.autoStart",
+  "label": "Start right after adding",
+  "type": "toggle",
+  "sub": "Off adds new downloads paused",
+  "page": "Downloads",
+  "group": "Adding",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "dl.removeWhenDone",
+  "label": "Remove from list when finished",
+  "type": "toggle",
+  "sub": "The file stays on your phone",
+  "page": "Downloads › After a download",
+  "group": "Finished",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "dl.cleanupDays",
+  "label": "Clean up finished entries after",
+  "type": "number",
+  "sub": "Clears old entries, never files",
+  "page": "Downloads › After a download",
+  "group": "Finished",
+  "store": "engine",
+  "default": 0,
+  "min": 0,
+  "max": 365,
+  "step": 1,
+  "unit": "days",
+  "presets": [
+   0,
+   1,
+   7,
+   30,
+   90
+  ]
+ },
+ {
+  "key": "dl.cleanupFailed",
+  "label": "Also clean up failed entries",
+  "type": "toggle",
+  "sub": "Clears failed entries as well",
+  "page": "Downloads › After a download",
+  "group": "Finished",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "dl.retry.enabled",
+  "label": "Retry failed downloads automatically",
+  "type": "toggle",
+  "sub": "Turns the whole group on or off",
+  "page": "Downloads › Retries",
+  "group": "Retries",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "dl.retry.perPart",
+  "label": "Quick retries per connection",
+  "type": "number",
+  "sub": "Before the whole download retries",
+  "page": "Downloads › Retries",
+  "group": "Retries",
+  "store": "engine",
+  "default": 5,
+  "min": 0,
+  "max": 20,
+  "step": 1,
+  "unit": ""
+ },
+ {
+  "key": "dl.retry.baseDelay",
+  "label": "First wait before retrying",
+  "type": "number",
+  "sub": "Doubles after each try",
+  "page": "Downloads › Retries",
+  "group": "Retries",
+  "store": "engine",
+  "default": 2000,
+  "min": 1000,
+  "max": 60000,
+  "step": 1000,
+  "unit": "ms"
+ },
+ {
+  "key": "dl.retry.maxDelay",
+  "label": "Longest wait between retries",
+  "type": "number",
+  "sub": "The wait never goes above this",
+  "page": "Downloads › Retries",
+  "group": "Retries",
+  "store": "engine",
+  "default": 60000,
+  "min": 10000,
+  "max": 600000,
+  "step": 10000,
+  "unit": "ms"
+ },
+ {
+  "key": "dl.retry.jobAttempts",
+  "label": "Retries without progress",
+  "type": "number",
+  "sub": "Starts again when data arrives",
+  "page": "Downloads › Retries",
+  "group": "Retries",
+  "store": "engine",
+  "default": 12,
+  "min": 1,
+  "max": 100,
+  "step": 1,
+  "unit": ""
+ },
+ {
+  "key": "dl.retry.giveUpAfter",
+  "label": "Give up after no progress for",
+  "type": "choice",
+  "sub": "Time without a single byte",
+  "page": "Downloads › Retries",
+  "group": "Retries",
+  "store": "engine",
+  "options": [
+   {
+    "v": 300000,
+    "l": "5 min"
+   },
+   {
+    "v": 900000,
+    "l": "15 min"
+   },
+   {
+    "v": 1800000,
+    "l": "30 min"
+   },
+   {
+    "v": 3600000,
+    "l": "1 h"
+   },
+   {
+    "v": 21600000,
+    "l": "6 h"
+   },
+   {
+    "v": 86400000,
+    "l": "24 h"
+   },
+   {
+    "v": 0,
+    "l": "Never"
+   }
+  ],
+  "default": 1800000
+ },
+ {
+  "key": "dl.retry.waitForNetwork",
+  "label": "Resume when the network returns",
+  "type": "toggle",
+  "sub": "Being offline never uses up a try",
+  "page": "Downloads › Retries",
+  "group": "Retries",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "dl.retry.hardErrors",
+  "label": "Retry even when the server says No (403, 404, 410)",
+  "type": "toggle",
+  "sub": "Uses more battery and data",
+  "page": "Downloads › Retries",
+  "group": "Retries",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "q.addPosition",
+  "label": "New downloads go",
+  "type": "choice",
+  "sub": "Where new downloads join the queue",
+  "page": "Queue and schedule",
+  "group": "Queue",
+  "store": "engine",
+  "options": [
+   {
+    "v": "end",
+    "l": "To the end"
+   },
+   {
+    "v": "top",
+    "l": "To the top"
+   }
+  ],
+  "default": "end"
+ },
+ {
+  "key": "q.hostLimit",
+  "label": "Max connections to one site",
+  "type": "number",
+  "sub": "Across all your downloads",
+  "page": "Queue and schedule › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": 16,
+  "min": 1,
+  "max": 64,
+  "step": 1,
+  "unit": ""
+ },
+ {
+  "key": "q.finishAction",
+  "label": "When everything is done",
+  "type": "choice",
+  "sub": "What Trawl does when it's all done",
+  "page": "Queue and schedule",
+  "group": "Queue",
+  "store": "engine",
+  "options": [
+   {
+    "v": "nothing",
+    "l": "Do nothing"
+   },
+   {
+    "v": "close",
+    "l": "Close Trawl if it is in the background"
+   }
+  ],
+  "default": "nothing"
+ },
+ {
+  "key": "q.schedule.enabled",
+  "label": "Scheduler",
+  "type": "toggle",
+  "sub": "Runs downloads in a daily window",
+  "page": "Queue and schedule › Schedule",
+  "group": "Schedule",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "q.schedule.start",
+  "label": "Start time",
+  "type": "time",
+  "sub": "When the queue starts",
+  "page": "Queue and schedule › Schedule",
+  "group": "Schedule",
+  "store": "engine",
+  "default": 120
+ },
+ {
+  "key": "q.schedule.stop",
+  "label": "Stop time",
+  "type": "time",
+  "sub": "When the queue pauses",
+  "page": "Queue and schedule › Schedule",
+  "group": "Schedule",
+  "store": "engine",
+  "default": 360
+ },
+ {
+  "key": "q.schedule.days",
+  "label": "Days",
+  "type": "multi",
+  "sub": "Days the schedule runs",
+  "page": "Queue and schedule › Schedule",
+  "group": "Schedule",
+  "store": "engine",
+  "options": [
+   {
+    "v": 1,
+    "l": "Monday"
+   },
+   {
+    "v": 2,
+    "l": "Tuesday"
+   },
+   {
+    "v": 3,
+    "l": "Wednesday"
+   },
+   {
+    "v": 4,
+    "l": "Thursday"
+   },
+   {
+    "v": 5,
+    "l": "Friday"
+   },
+   {
+    "v": 6,
+    "l": "Saturday"
+   },
+   {
+    "v": 7,
+    "l": "Sunday"
+   }
+  ],
+  "default": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ {
+  "key": "q.schedule.onlyMarked",
+  "label": "Only run marked downloads",
+  "type": "toggle",
+  "sub": "Off runs the whole queue",
+  "page": "Queue and schedule › Schedule",
+  "group": "Schedule",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "q.schedule.autoMark",
+  "label": "Mark new downloads for the schedule",
+  "type": "toggle",
+  "sub": "New downloads join the schedule",
+  "page": "Queue and schedule › Schedule",
+  "group": "Schedule",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "q.schedule.wifiOnly",
+  "label": "Wi-Fi only in the window",
+  "type": "toggle",
+  "sub": "For scheduled downloads",
+  "page": "Queue and schedule › Schedule",
+  "group": "Schedule",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "q.schedule.exact",
+  "label": "Start at the exact minute",
+  "type": "toggle",
+  "sub": "Needs Android's alarm permission",
+  "page": "Queue and schedule › Schedule",
+  "group": "Schedule",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "net.wifiOnly",
+  "label": "Download on Wi-Fi only",
+  "type": "toggle",
+  "sub": "Waits for Wi-Fi, never fails",
+  "page": "Network",
+  "group": "Mobile data",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "net.roaming",
+  "label": "Allow while roaming",
+  "type": "toggle",
+  "sub": "Uses mobile data abroad",
+  "page": "Network",
+  "group": "Mobile data",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "net.mobileAsk",
+  "label": "Ask before big downloads on mobile data",
+  "type": "choice",
+  "sub": "Before large files on mobile data",
+  "page": "Network",
+  "group": "Mobile data",
+  "store": "engine",
+  "options": [
+   {
+    "v": 0,
+    "l": "Never ask"
+   },
+   {
+    "v": 52428800,
+    "l": "Above 50 MB"
+   },
+   {
+    "v": 209715200,
+    "l": "Above 200 MB"
+   },
+   {
+    "v": 1073741824,
+    "l": "Above 1 GB"
+   }
+  ],
+  "default": 0
+ },
+ {
+  "key": "net.connectTimeout",
+  "label": "Connect timeout",
+  "type": "number",
+  "sub": "Time to reach a site",
+  "page": "Network › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": 20000,
+  "min": 5000,
+  "max": 120000,
+  "step": 5000,
+  "unit": "ms"
+ },
+ {
+  "key": "net.readTimeout",
+  "label": "Stall timeout",
+  "type": "number",
+  "sub": "Silence before reconnecting",
+  "page": "Network › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": 30000,
+  "min": 10000,
+  "max": 300000,
+  "step": 10000,
+  "unit": "ms"
+ },
+ {
+  "key": "net.userAgent",
+  "label": "Browser identity for downloads",
+  "type": "choice",
+  "sub": "What sites think Trawl is",
+  "page": "Network › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "options": [
+   {
+    "v": "default",
+    "l": "Default (Trawl)"
+   },
+   {
+    "v": "mobile",
+    "l": "Mobile Chrome"
+   },
+   {
+    "v": "desktop",
+    "l": "Desktop Chrome"
+   },
+   {
+    "v": "custom",
+    "l": "Custom"
+   }
+  ],
+  "default": "default"
+ },
+ {
+  "key": "net.userAgentCustom",
+  "label": "Custom identity string",
+  "type": "text",
+  "sub": "Your own identity text",
+  "page": "Network › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": "",
+  "maxLength": 256
+ },
+ {
+  "key": "net.redirectDowngrade",
+  "label": "Redirect from HTTPS to HTTP",
+  "type": "choice",
+  "sub": "When a secure link turns insecure",
+  "page": "Network › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "options": [
+   {
+    "v": "ask",
+    "l": "Ask"
+   },
+   {
+    "v": "block",
+    "l": "Block"
+   },
+   {
+    "v": "allow",
+    "l": "Allow"
+   }
+  ],
+  "default": "ask"
+ },
+ {
+  "key": "net.proxy.enabled",
+  "label": "Use a proxy",
+  "type": "toggle",
+  "sub": "Sends downloads through a proxy",
+  "page": "Network › Proxy",
+  "group": "Proxy",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "net.proxy.type",
+  "label": "Proxy type",
+  "type": "choice",
+  "sub": "HTTP or SOCKS5",
+  "page": "Network › Proxy",
+  "group": "Proxy",
+  "store": "engine",
+  "options": [
+   {
+    "v": "http",
+    "l": "HTTP"
+   },
+   {
+    "v": "socks5",
+    "l": "SOCKS5"
+   }
+  ],
+  "default": "http"
+ },
+ {
+  "key": "net.proxy.host",
+  "label": "Host",
+  "type": "text",
+  "sub": "Address of the proxy",
+  "page": "Network › Proxy",
+  "group": "Proxy",
+  "store": "engine",
+  "default": ""
+ },
+ {
+  "key": "net.proxy.port",
+  "label": "Port",
+  "type": "number",
+  "sub": "Port of the proxy",
+  "page": "Network › Proxy",
+  "group": "Proxy",
+  "store": "engine",
+  "default": 0,
+  "min": 0,
+  "max": 65535,
+  "step": 1,
+  "unit": ""
+ },
+ {
+  "key": "net.proxy.user",
+  "label": "User name",
+  "type": "text",
+  "sub": "Only if the proxy asks",
+  "page": "Network › Proxy",
+  "group": "Proxy",
+  "store": "engine",
+  "default": ""
+ },
+ {
+  "key": "net.proxy.password",
+  "label": "Password",
+  "type": "text",
+  "sub": "Stored encrypted on this phone",
+  "page": "Network › Proxy",
+  "group": "Proxy",
+  "store": "engine",
+  "default": "",
+  "secret": true
+ },
+ {
+  "key": "net.dns.mode",
+  "label": "DNS",
+  "type": "choice",
+  "sub": "System",
+  "page": "Network › DNS",
+  "group": "DNS",
+  "store": "engine",
+  "options": [
+   {
+    "v": "system",
+    "l": "System"
+   },
+   {
+    "v": "cloudflare",
+    "l": "Cloudflare"
+   },
+   {
+    "v": "google",
+    "l": "Google"
+   },
+   {
+    "v": "quad9",
+    "l": "Quad9"
+   },
+   {
+    "v": "custom",
+    "l": "Custom"
+   }
+  ],
+  "default": "system"
+ },
+ {
+  "key": "net.dns.customUrl",
+  "label": "DoH URL",
+  "type": "text",
+  "sub": "For your own DNS over HTTPS",
+  "page": "Network › DNS",
+  "group": "DNS",
+  "store": "engine",
+  "default": ""
+ },
+ {
+  "key": "net.dataLimit.enabled",
+  "label": "Daily data limit",
+  "type": "toggle",
+  "sub": "Stops for the day at your limit",
+  "page": "Network",
+  "group": "Daily limit",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "net.dataLimit.amount",
+  "label": "Limit per day",
+  "type": "number",
+  "sub": "Starts again after midnight",
+  "page": "Network",
+  "group": "Daily limit",
+  "store": "engine",
+  "default": 2147483648,
+  "min": 104857600,
+  "max": 107374182400,
+  "step": 1048576,
+  "unit": "bytes",
+  "presets": [
+   524288000,
+   1073741824,
+   2147483648,
+   5368709120,
+   10737418240,
+   21474836480
+  ]
+ },
+ {
+  "key": "net.dataLimit.scope",
+  "label": "Count",
+  "type": "choice",
+  "sub": "Trawl's data, or the whole phone's",
+  "page": "Network",
+  "group": "Daily limit",
+  "store": "engine",
+  "options": [
+   {
+    "v": "trawl",
+    "l": "Trawl only"
+   },
+   {
+    "v": "device",
+    "l": "Whole phone"
+   }
+  ],
+  "default": "trawl"
+ },
+ {
+  "key": "fs.defaultFolder",
+  "label": "Download folder",
+  "type": "folder",
+  "sub": "Where finished files go",
+  "page": "Folders",
+  "group": "Save to",
+  "store": "engine",
+  "default": ""
+ },
+ {
+  "key": "fs.useTypeFolders",
+  "label": "Sort into folders by type",
+  "type": "toggle",
+  "sub": "Videos, Music, Documents and more",
+  "page": "Folders",
+  "group": "Save to",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "fs.typeFolder.*",
+  "label": "Folder for each type",
+  "type": "folder",
+  "sub": "A folder of its own for each type",
+  "page": "Folders",
+  "group": "Save to",
+  "store": "engine",
+  "default": ""
+ },
+ {
+  "key": "fs.typeMap",
+  "label": "Edit file types",
+  "type": "screen",
+  "sub": "Which extensions count as what",
+  "page": "Folders",
+  "group": "Save to",
+  "store": "engine"
+ },
+ {
+  "key": "fs.duplicate",
+  "label": "If a file with the same name exists",
+  "type": "choice",
+  "sub": "Keep both, replace, or skip",
+  "page": "Folders",
+  "group": "Names",
+  "store": "engine",
+  "options": [
+   {
+    "v": "ask",
+    "l": "Ask"
+   },
+   {
+    "v": "number",
+    "l": "Add a number"
+   },
+   {
+    "v": "replace",
+    "l": "Replace"
+   },
+   {
+    "v": "skip",
+    "l": "Skip"
+   }
+  ],
+  "default": "ask"
+ },
+ {
+  "key": "fs.keepEmoji",
+  "label": "Keep emoji and non-Latin names",
+  "type": "toggle",
+  "sub": "Off changes names to plain letters",
+  "page": "Folders",
+  "group": "Names",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "fs.tempLocation",
+  "label": "Where to keep work files",
+  "type": "choice",
+  "sub": "Where unfinished pieces are kept",
+  "page": "Folders, in Space",
+  "group": "Advanced",
+  "store": "engine",
+  "options": [
+   {
+    "v": "automatic",
+    "l": "Automatic"
+   },
+   {
+    "v": "target",
+    "l": "Next to the file"
+   },
+   {
+    "v": "phone",
+    "l": "Phone storage"
+   }
+  ],
+  "default": "automatic"
+ },
+ {
+  "key": "fs.lowSpace",
+  "label": "Keep this much free",
+  "type": "choice",
+  "sub": "Pauses before your phone fills up",
+  "page": "Folders",
+  "group": "Space",
+  "store": "engine",
+  "options": [
+   {
+    "v": 0,
+    "l": "Off"
+   },
+   {
+    "v": 52428800,
+    "l": "50 MB"
+   },
+   {
+    "v": 209715200,
+    "l": "200 MB"
+   },
+   {
+    "v": 524288000,
+    "l": "500 MB"
+   },
+   {
+    "v": 1073741824,
+    "l": "1 GB"
+   },
+   {
+    "v": 2147483648,
+    "l": "2 GB"
+   }
+  ],
+  "default": 209715200
+ },
+ {
+  "key": "fs.mediaLibrary",
+  "label": "Gallery and Music",
+  "type": "choice",
+  "sub": "Whether gallery apps see your files",
+  "page": "Folders › After a download",
+  "group": "After a download",
+  "store": "engine",
+  "options": [
+   {
+    "v": "show",
+    "l": "Show finished media"
+   },
+   {
+    "v": "hide",
+    "l": "Hide downloads"
+   }
+  ],
+  "default": "show"
+ },
+ {
+  "key": "fs.moveOnFinish.enabled",
+  "label": "Move finished files to another folder",
+  "type": "toggle",
+  "sub": "Moves each file once it's done",
+  "page": "Folders › After a download",
+  "group": "After a download",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "fs.moveOnFinish.target",
+  "label": "Move to",
+  "type": "folder",
+  "sub": "Where finished files are moved",
+  "page": "Folders › After a download",
+  "group": "After a download",
+  "store": "engine",
+  "default": ""
+ },
+ {
+  "key": "fs.moveOnFinish.torrents",
+  "label": "Also move torrents",
+  "type": "toggle",
+  "sub": "After sharing has stopped",
+  "page": "Folders › After a download",
+  "group": "After a download",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "fs.deleteFile",
+  "label": "When removing an entry, also delete the file",
+  "type": "choice",
+  "sub": "Ask, keep, or delete the file too",
+  "page": "Folders › After a download",
+  "group": "After a download",
+  "store": "engine",
+  "options": [
+   {
+    "v": "ask",
+    "l": "Ask"
+   },
+   {
+    "v": "never",
+    "l": "Never"
+   },
+   {
+    "v": "always",
+    "l": "Always"
+   }
+  ],
+  "default": "ask"
+ },
+ {
+  "key": "fs.importExportLinks",
+  "label": "Import or export links",
+  "type": "action",
+  "sub": "A text file, one link per line",
+  "page": "Folders",
+  "group": "Links",
+  "store": "engine"
+ },
+ {
+  "key": "fs.storageInfo",
+  "label": "Storage and cache",
+  "type": "screen",
+  "sub": "What uses space, and clean up",
+  "page": "Folders",
+  "group": "Space",
+  "store": "engine"
+ },
+ {
+  "key": "st.quality",
+  "label": "Preferred quality",
+  "type": "choice",
+  "sub": "Picked without asking each time",
+  "page": "Downloads › Streams",
+  "group": "Streams",
+  "store": "engine",
+  "options": [
+   {
+    "v": "ask",
+    "l": "Ask each time"
+   },
+   {
+    "v": "highest",
+    "l": "Highest"
+   },
+   {
+    "v": "1080",
+    "l": "1080p"
+   },
+   {
+    "v": "720",
+    "l": "720p"
+   },
+   {
+    "v": "480",
+    "l": "480p"
+   },
+   {
+    "v": "360",
+    "l": "360p"
+   },
+   {
+    "v": "lowest",
+    "l": "Lowest"
+   }
+  ],
+  "default": "ask"
+ },
+ {
+  "key": "st.audioLang",
+  "label": "Audio language",
+  "type": "choice",
+  "sub": "When a video has several",
+  "page": "Downloads › Streams",
+  "group": "Streams",
+  "store": "engine",
+  "options": [
+   {
+    "v": "device",
+    "l": "Phone’s language"
+   },
+   {
+    "v": "original",
+    "l": "Original"
+   },
+   {
+    "v": "ask",
+    "l": "Ask"
+   }
+  ],
+  "default": "device"
+ },
+ {
+  "key": "st.subtitles",
+  "label": "Subtitles",
+  "type": "choice",
+  "sub": "Which languages to save",
+  "page": "Downloads › Streams",
+  "group": "Streams",
+  "store": "engine",
+  "options": [
+   {
+    "v": "none",
+    "l": "None"
+   },
+   {
+    "v": "device",
+    "l": "Phone’s language"
+   },
+   {
+    "v": "all",
+    "l": "All"
+   }
+  ],
+  "default": "device"
+ },
+ {
+  "key": "st.subtitlesNextToVideo",
+  "label": "Save subtitles beside the video",
+  "type": "toggle",
+  "sub": "Off uses the Subtitles folder",
+  "page": "Downloads › Streams",
+  "group": "Streams",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "st.container",
+  "label": "Save video as",
+  "type": "choice",
+  "sub": "The file a stream becomes",
+  "page": "Downloads › Streams",
+  "group": "Streams",
+  "store": "engine",
+  "options": [
+   {
+    "v": "mp4",
+    "l": "MP4"
+   },
+   {
+    "v": "ts",
+    "l": "Keep as is (.ts)"
+   }
+  ],
+  "default": "mp4"
+ },
+ {
+  "key": "st.tsFallback",
+  "label": "Keep .ts if conversion fails",
+  "type": "toggle",
+  "sub": "Never lose a finished download",
+  "page": "Downloads › Streams",
+  "group": "Streams",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "st.parallel",
+  "label": "Segments at once",
+  "type": "slider",
+  "page": "Downloads › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": 6,
+  "min": 1,
+  "max": 16,
+  "step": 1,
+  "unit": ""
+ },
+ {
+  "key": "st.missingSegment",
+  "label": "If a segment is missing",
+  "type": "choice",
+  "sub": "When a piece can't be fetched",
+  "page": "Downloads › Streams",
+  "group": "Streams",
+  "store": "engine",
+  "options": [
+   {
+    "v": "ask",
+    "l": "Ask"
+   },
+   {
+    "v": "stop",
+    "l": "Stop with an error"
+   },
+   {
+    "v": "skip",
+    "l": "Skip and warn"
+   }
+  ],
+  "default": "ask"
+ },
+ {
+  "key": "st.keepSegments",
+  "label": "Keep segment files after merging",
+  "type": "toggle",
+  "sub": "Lets you join them again later",
+  "page": "Downloads › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "nt.enabled",
+  "label": "Show notifications",
+  "type": "toggle",
+  "sub": "Progress, results and errors",
+  "page": "Notifications",
+  "group": "Progress",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "nt.style",
+  "label": "Progress notifications",
+  "type": "choice",
+  "sub": "One summary, or one each",
+  "page": "Notifications",
+  "group": "Progress",
+  "store": "engine",
+  "options": [
+   {
+    "v": "combined",
+    "l": "One for all"
+   },
+   {
+    "v": "each",
+    "l": "One per download"
+   }
+  ],
+  "default": "combined"
+ },
+ {
+  "key": "nt.detail",
+  "label": "Show counts in the combined one",
+  "type": "toggle",
+  "sub": "Active, queued and finished",
+  "page": "Notifications",
+  "group": "Progress",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "nt.actions",
+  "label": "Pause and Stop buttons",
+  "type": "toggle",
+  "sub": "Control downloads from the notification",
+  "page": "Notifications",
+  "group": "Progress",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "nt.hideWhenScreenOff",
+  "label": "Hide per-download progress when screen is off",
+  "type": "toggle",
+  "sub": "Updates only the summary",
+  "page": "Notifications",
+  "group": "Progress",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "nt.lockScreen",
+  "label": "On the lock screen",
+  "type": "choice",
+  "sub": "What others can see",
+  "page": "Notifications",
+  "group": "Privacy and sound",
+  "store": "engine",
+  "options": [
+   {
+    "v": "show",
+    "l": "Show everything"
+   },
+   {
+    "v": "hideNames",
+    "l": "Hide file names"
+   },
+   {
+    "v": "hideAll",
+    "l": "Hide all"
+   }
+  ],
+  "default": "hideNames"
+ },
+ {
+  "key": "nt.clearFinished",
+  "label": "Clear finished notifications",
+  "type": "choice",
+  "sub": "When finished ones go away",
+  "page": "Notifications",
+  "group": "Results",
+  "store": "engine",
+  "options": [
+   {
+    "v": "keep",
+    "l": "Keep"
+   },
+   {
+    "v": "hour",
+    "l": "After 1 hour"
+   },
+   {
+    "v": "opened",
+    "l": "When opened"
+   },
+   {
+    "v": "now",
+    "l": "Immediately"
+   }
+  ],
+  "default": "keep"
+ },
+ {
+  "key": "nt.allDone",
+  "label": "Notify when the whole queue is done",
+  "type": "toggle",
+  "sub": "One message when nothing is left",
+  "page": "Notifications",
+  "group": "Results",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "nt.messages",
+  "label": "In-app messages",
+  "type": "choice",
+  "sub": "Short messages inside Trawl",
+  "page": "Notifications",
+  "group": "Results",
+  "store": "engine",
+  "options": [
+   {
+    "v": "all",
+    "l": "All"
+   },
+   {
+    "v": "main",
+    "l": "Errors and completions"
+   },
+   {
+    "v": "errors",
+    "l": "Errors only"
+   },
+   {
+    "v": "none",
+    "l": "None"
+   }
+  ],
+  "default": "main"
+ },
+ {
+  "key": "nt.channelSettings",
+  "label": "Sound and vibration",
+  "type": "action",
+  "sub": "Opens Android's settings for Trawl",
+  "page": "Notifications",
+  "group": "Privacy and sound",
+  "store": "engine"
+ },
+ {
+  "key": "ov.enabled",
+  "label": "Floating progress window",
+  "type": "toggle",
+  "sub": "Sits on top of other apps",
+  "page": "Notifications › Floating window",
+  "group": "Floating window",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "ov.combine",
+  "label": "Combine into one window",
+  "type": "toggle",
+  "sub": "All downloads in one window",
+  "page": "Notifications › Floating window",
+  "group": "Floating window",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "ov.info",
+  "label": "Show",
+  "type": "multi",
+  "page": "Notifications › Floating window",
+  "group": "Floating window",
+  "store": "engine",
+  "options": [
+   {
+    "v": "name",
+    "l": "Name"
+   },
+   {
+    "v": "progress",
+    "l": "Progress"
+   },
+   {
+    "v": "speed",
+    "l": "Speed"
+   },
+   {
+    "v": "eta",
+    "l": "Time left"
+   },
+   {
+    "v": "size",
+    "l": "Size"
+   }
+  ],
+  "default": [
+   "name",
+   "progress",
+   "speed",
+   "eta"
+  ]
+ },
+ {
+  "key": "ov.size",
+  "label": "Size",
+  "type": "choice",
+  "sub": "How big the window is",
+  "page": "Notifications › Floating window",
+  "group": "Floating window",
+  "store": "engine",
+  "options": [
+   {
+    "v": "small",
+    "l": "Small"
+   },
+   {
+    "v": "medium",
+    "l": "Medium"
+   },
+   {
+    "v": "large",
+    "l": "Large"
+   }
+  ],
+  "default": "medium"
+ },
+ {
+  "key": "ov.opacity",
+  "label": "Opacity",
+  "type": "slider",
+  "page": "Notifications › Floating window",
+  "group": "Floating window",
+  "store": "engine",
+  "default": 80,
+  "min": 30,
+  "max": 100,
+  "step": 5,
+  "unit": "%"
+ },
+ {
+  "key": "br.homepage",
+  "label": "Homepage",
+  "type": "choice",
+  "sub": "What a new tab opens",
+  "page": "Browser › Search and start",
+  "group": "Search and start",
+  "store": "engine",
+  "options": [
+   {
+    "v": "start",
+    "l": "Start page"
+   },
+   {
+    "v": "blank",
+    "l": "Blank"
+   },
+   {
+    "v": "bookmarks",
+    "l": "Bookmarks"
+   },
+   {
+    "v": "custom",
+    "l": "Custom address"
+   }
+  ],
+  "default": "start"
+ },
+ {
+  "key": "br.homepageUrl",
+  "label": "Homepage address",
+  "type": "text",
+  "sub": "For a homepage of your own",
+  "page": "Browser › Search and start",
+  "group": "Search and start",
+  "store": "engine",
+  "default": ""
+ },
+ {
+  "key": "br.searchEngine",
+  "label": "Search engine",
+  "type": "choice",
+  "sub": "For normal and private tabs",
+  "page": "Browser › Search and start",
+  "group": "Search and start",
+  "store": "engine",
+  "options": [
+   {
+    "v": "google",
+    "l": "Google"
+   },
+   {
+    "v": "bing",
+    "l": "Bing"
+   },
+   {
+    "v": "duckduckgo",
+    "l": "DuckDuckGo"
+   },
+   {
+    "v": "brave",
+    "l": "Brave Search"
+   },
+   {
+    "v": "yandex",
+    "l": "Yandex"
+   },
+   {
+    "v": "baidu",
+    "l": "Baidu"
+   },
+   {
+    "v": "startpage",
+    "l": "Startpage"
+   },
+   {
+    "v": "custom",
+    "l": "Custom"
+   }
+  ],
+  "default": "google"
+ },
+ {
+  "key": "br.searchCustom",
+  "label": "Custom search URL",
+  "type": "text",
+  "sub": "Use %s for the search words",
+  "page": "Browser › Search and start",
+  "group": "Search and start",
+  "store": "engine",
+  "default": ""
+ },
+ {
+  "key": "br.suggestions",
+  "label": "Search suggestions",
+  "type": "choice",
+  "sub": "Never sent from private tabs",
+  "page": "Browser › Search and start",
+  "group": "Search and start",
+  "store": "engine",
+  "options": [
+   {
+    "v": "engine",
+    "l": "Same as search engine"
+   },
+   {
+    "v": "off",
+    "l": "Off"
+   }
+  ],
+  "default": "engine"
+ },
+ {
+  "key": "br.userAgent",
+  "label": "Site identity",
+  "type": "choice",
+  "sub": "Phone or computer version of sites",
+  "page": "Browser › Pages and video",
+  "group": "Pages",
+  "store": "engine",
+  "options": [
+   {
+    "v": "mobile",
+    "l": "Mobile"
+   },
+   {
+    "v": "desktop",
+    "l": "Desktop"
+   },
+   {
+    "v": "custom",
+    "l": "Custom"
+   }
+  ],
+  "default": "mobile"
+ },
+ {
+  "key": "br.userAgentCustom",
+  "label": "Custom site identity",
+  "type": "text",
+  "sub": "Your own identity text",
+  "page": "Browser › Pages and video",
+  "group": "Pages",
+  "store": "engine",
+  "default": "",
+  "maxLength": 256
+ },
+ {
+  "key": "br.restoreTabs",
+  "label": "Restore tabs on start",
+  "type": "toggle",
+  "sub": "Private tabs never come back",
+  "page": "Browser › Tabs",
+  "group": "Tabs",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "br.newTabs",
+  "label": "Open links in new tabs",
+  "type": "choice",
+  "page": "Browser › Tabs",
+  "group": "Tabs",
+  "store": "engine",
+  "options": [
+   {
+    "v": "front",
+    "l": "In front"
+   },
+   {
+    "v": "back",
+    "l": "In the background"
+   },
+   {
+    "v": "ask",
+    "l": "Ask"
+   }
+  ],
+  "default": "front"
+ },
+ {
+  "key": "br.backNoHistory",
+  "label": "Back with no history",
+  "type": "choice",
+  "sub": "What Back does on a first page",
+  "page": "Browser › Tabs",
+  "group": "Tabs",
+  "store": "engine",
+  "options": [
+   {
+    "v": "close",
+    "l": "Close tab"
+   },
+   {
+    "v": "nothing",
+    "l": "Do nothing"
+   },
+   {
+    "v": "downloads",
+    "l": "Go to downloads"
+   }
+  ],
+  "default": "close"
+ },
+ {
+  "key": "br.incognitoDefault",
+  "label": "Open private tabs by default",
+  "type": "toggle",
+  "sub": "New tabs keep no history",
+  "page": "Browser › Tabs",
+  "group": "Tabs",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "br.addressBottom",
+  "label": "Address bar at bottom",
+  "type": "toggle",
+  "sub": "Easier to reach with one hand",
+  "page": "Browser › Tabs",
+  "group": "Tabs",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "br.swipeTabs",
+  "label": "Swipe address bar to switch tabs",
+  "type": "toggle",
+  "sub": "Swipe the bar left or right",
+  "page": "Browser › Tabs",
+  "group": "Tabs",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "br.pullRefresh",
+  "label": "Pull to refresh",
+  "type": "toggle",
+  "sub": "Pull a page down to reload",
+  "page": "Browser › Tabs",
+  "group": "Tabs",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "br.darkMode",
+  "label": "Dark pages",
+  "type": "choice",
+  "sub": "Darkens sites with no dark theme",
+  "page": "Browser › Pages and video",
+  "group": "Pages",
+  "store": "engine",
+  "options": [
+   {
+    "v": "app",
+    "l": "Follow app theme"
+   },
+   {
+    "v": "on",
+    "l": "Always on"
+   },
+   {
+    "v": "off",
+    "l": "Always off"
+   }
+  ],
+  "default": "app"
+ },
+ {
+  "key": "br.textSize",
+  "label": "Page text size",
+  "type": "slider",
+  "page": "Browser › Pages and video",
+  "group": "Pages",
+  "store": "engine",
+  "default": 100,
+  "min": 50,
+  "max": 200,
+  "step": 10,
+  "unit": "%"
+ },
+ {
+  "key": "br.forceZoom",
+  "label": "Allow zoom on every page",
+  "type": "toggle",
+  "sub": "Even where a site blocks it",
+  "page": "Browser › Pages and video",
+  "group": "Pages",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "br.fullscreen",
+  "label": "Hide status bar and toolbar while scrolling",
+  "type": "toggle",
+  "sub": "More room while you scroll",
+  "page": "Browser › Tabs",
+  "group": "Tabs",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "br.javascript",
+  "label": "JavaScript",
+  "type": "toggle",
+  "sub": "Most sites need it",
+  "page": "Browser › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "br.blockImages",
+  "label": "Block images",
+  "type": "toggle",
+  "sub": "Pages load with less data",
+  "page": "Browser › Pages and video",
+  "group": "Pages",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "br.safeBrowsing",
+  "label": "Safe Browsing warnings",
+  "type": "toggle",
+  "sub": "May send addresses to Google",
+  "page": "Browser › Privacy",
+  "group": "Privacy",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "br.cookies",
+  "label": "Accept cookies",
+  "type": "toggle",
+  "sub": "Keeps you signed in to sites",
+  "page": "Browser › Privacy",
+  "group": "Privacy",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "br.thirdPartyCookies",
+  "label": "Block third-party cookies",
+  "type": "toggle",
+  "sub": "From sites you're not visiting",
+  "page": "Browser › Privacy",
+  "group": "Privacy",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "br.signals",
+  "label": "Send privacy signals",
+  "type": "multi",
+  "sub": "Do Not Track and Save-Data",
+  "page": "Browser › Privacy",
+  "group": "Privacy",
+  "store": "engine",
+  "options": [
+   {
+    "v": "doNotTrack",
+    "l": "Do Not Track"
+   },
+   {
+    "v": "saveData",
+    "l": "Save-Data"
+   }
+  ],
+  "default": []
+ },
+ {
+  "key": "br.stripHeaders",
+  "label": "Remove identifying headers",
+  "type": "toggle",
+  "sub": "Hides which app you're using",
+  "page": "Browser › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "br.clearOnExit",
+  "label": "Clear when leaving the browser",
+  "type": "multi",
+  "sub": "Choose what is wiped",
+  "page": "Browser › Privacy",
+  "group": "Privacy",
+  "store": "engine",
+  "options": [
+   {
+    "v": "cache",
+    "l": "cache"
+   },
+   {
+    "v": "history",
+    "l": "history"
+   },
+   {
+    "v": "cookies",
+    "l": "cookies"
+   },
+   {
+    "v": "siteData",
+    "l": "site data"
+   }
+  ],
+  "default": []
+ },
+ {
+  "key": "br.clearNow",
+  "label": "Clear browsing data now",
+  "type": "action",
+  "sub": "History, cookies, cache, site data",
+  "page": "Browser › Privacy",
+  "group": "Privacy",
+  "store": "engine"
+ },
+ {
+  "key": "br.privateSecure",
+  "label": "Block screenshots in private tabs",
+  "type": "toggle",
+  "sub": "Hides them in recent apps too",
+  "page": "Browser › Privacy",
+  "group": "Privacy",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "br.perm",
+  "label": "Camera, microphone and location requests",
+  "type": "choice",
+  "sub": "Private tabs always block",
+  "page": "Browser › Sites",
+  "group": "Sites",
+  "store": "engine",
+  "options": [
+   {
+    "v": "ask",
+    "l": "Ask"
+   },
+   {
+    "v": "block",
+    "l": "Block all"
+   }
+  ],
+  "default": "ask"
+ },
+ {
+  "key": "br.popups",
+  "label": "Pop-ups and new windows",
+  "type": "choice",
+  "sub": "Shows a small bar instead",
+  "page": "Browser › Sites",
+  "group": "Sites",
+  "store": "engine",
+  "options": [
+   {
+    "v": "block",
+    "l": "Block and show a bar"
+   },
+   {
+    "v": "ask",
+    "l": "Ask"
+   },
+   {
+    "v": "allow",
+    "l": "Allow"
+   }
+  ],
+  "default": "block"
+ },
+ {
+  "key": "br.externalApps",
+  "label": "Links that open other apps",
+  "type": "choice",
+  "sub": "When a page opens another app",
+  "page": "Browser › Sites",
+  "group": "Sites",
+  "store": "engine",
+  "options": [
+   {
+    "v": "ask",
+    "l": "Ask"
+   },
+   {
+    "v": "block",
+    "l": "Block"
+   },
+   {
+    "v": "allow",
+    "l": "Allow"
+   }
+  ],
+  "default": "ask"
+ },
+ {
+  "key": "br.siteSettings",
+  "label": "Site settings",
+  "type": "screen",
+  "sub": "Your choices for each site",
+  "page": "Browser › Sites",
+  "group": "Sites",
+  "store": "engine"
+ },
+ {
+  "key": "br.interceptDownloads",
+  "label": "Hand site downloads to Trawl",
+  "type": "toggle",
+  "sub": "Trawl takes over file downloads",
+  "page": "Browser › Finding files",
+  "group": "Finding files",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "br.skipEditorFor",
+  "label": "Skip the editor for",
+  "type": "multi",
+  "sub": "Which taps add without asking",
+  "page": "Browser › Finding files",
+  "group": "Finding files",
+  "store": "engine",
+  "options": [
+   {
+    "v": "item",
+    "l": "Tapping a found file"
+   },
+   {
+    "v": "button",
+    "l": "Download button in found files"
+   },
+   {
+    "v": "image",
+    "l": "Long press on an image"
+   },
+   {
+    "v": "site",
+    "l": "Downloads a site starts"
+   }
+  ],
+  "default": []
+ },
+ {
+  "key": "br.closeTabAfterCapture",
+  "label": "Close the tab after a download starts",
+  "type": "toggle",
+  "sub": "Tidies up as you go",
+  "page": "Browser › Finding files",
+  "group": "Finding files",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "br.mediaTitleAsName",
+  "label": "Use page title as name for audio and video",
+  "type": "toggle",
+  "sub": "Better than video(1).mp4",
+  "page": "Browser › Finding files",
+  "group": "Finding files",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "br.media.detect",
+  "label": "Detect media on pages",
+  "type": "toggle",
+  "sub": "Videos, audio, streams and files",
+  "page": "Browser › Finding files",
+  "group": "Finding files",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "br.media.extraTypes",
+  "label": "Extra file types to catch",
+  "type": "text",
+  "sub": "Extensions, with commas between",
+  "page": "Browser › Finding files",
+  "group": "Finding files",
+  "store": "engine",
+  "default": ""
+ },
+ {
+  "key": "br.media.minSize",
+  "label": "Ignore detected files smaller than",
+  "type": "choice",
+  "sub": "Hides tiny files and trackers",
+  "page": "Browser › Finding files",
+  "group": "Finding files",
+  "store": "engine",
+  "options": [
+   {
+    "v": 0,
+    "l": "Off"
+   },
+   {
+    "v": 51200,
+    "l": "50 KB"
+   },
+   {
+    "v": 102400,
+    "l": "100 KB"
+   },
+   {
+    "v": 512000,
+    "l": "500 KB"
+   },
+   {
+    "v": 1048576,
+    "l": "1 MB"
+   }
+  ],
+  "default": 102400
+ },
+ {
+  "key": "br.media.badge",
+  "label": "Show a detected-media badge",
+  "type": "toggle",
+  "sub": "A count on the download button",
+  "page": "Browser › Finding files",
+  "group": "Finding files",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "br.media.sheetAuto",
+  "label": "Open the media list automatically",
+  "type": "toggle",
+  "sub": "As soon as something is found",
+  "page": "Browser › Finding files",
+  "group": "Finding files",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "br.bm.foldersFirst",
+  "label": "Folders first",
+  "type": "toggle",
+  "sub": "Folders above single bookmarks",
+  "page": "Browser › Bookmarks",
+  "group": "Bookmarks",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "br.bm.importExport",
+  "label": "Import and export bookmarks",
+  "type": "action",
+  "sub": "An HTML bookmarks file",
+  "page": "Browser › Bookmarks",
+  "group": "Bookmarks",
+  "store": "engine"
+ },
+ {
+  "key": "br.bm.deleteAll",
+  "label": "Delete all bookmarks",
+  "type": "action",
+  "sub": "Asks before it deletes",
+  "page": "Browser › Bookmarks",
+  "group": "Bookmarks",
+  "store": "engine"
+ },
+ {
+  "key": "ad.enabled",
+  "label": "Block ads and trackers",
+  "type": "toggle",
+  "sub": "In the browser, not in downloads",
+  "page": "Ad blocking",
+  "group": "Blocking",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "ad.lists",
+  "label": "Block lists",
+  "type": "multi",
+  "sub": "Sites that are blocked",
+  "page": "Ad blocking",
+  "group": "Blocking",
+  "store": "engine",
+  "options": [],
+  "default": []
+ },
+ {
+  "key": "ad.custom",
+  "label": "My rules",
+  "type": "text",
+  "sub": "Block or allow sites yourself",
+  "page": "Ad blocking",
+  "group": "Blocking",
+  "store": "engine",
+  "default": ""
+ },
+ {
+  "key": "ad.showCount",
+  "label": "Show blocked count in the page menu",
+  "type": "toggle",
+  "sub": "A number in the page tools",
+  "page": "Ad blocking",
+  "group": "Blocking",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "ad.filterLists",
+  "label": "Use filter lists (EasyList style)",
+  "type": "toggle",
+  "sub": "Blocks more, by address pattern",
+  "page": "Ad blocking",
+  "group": "Filter lists",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "ad.cosmetic",
+  "label": "Hide page elements",
+  "type": "toggle",
+  "sub": "Removes the empty ad spaces",
+  "page": "Ad blocking",
+  "group": "Filter lists",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "ad.autoUpdate",
+  "label": "Update lists automatically",
+  "type": "toggle",
+  "sub": "On Wi-Fi only",
+  "page": "Ad blocking",
+  "group": "Updates",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "ad.updateEvery",
+  "label": "Update every",
+  "type": "choice",
+  "sub": "How often lists refresh",
+  "page": "Ad blocking",
+  "group": "Updates",
+  "store": "engine",
+  "options": [
+   {
+    "v": 1,
+    "l": "1 day"
+   },
+   {
+    "v": 3,
+    "l": "3 days"
+   },
+   {
+    "v": 7,
+    "l": "7 days"
+   },
+   {
+    "v": 14,
+    "l": "14 days"
+   },
+   {
+    "v": 30,
+    "l": "30 days"
+   }
+  ],
+  "default": 7
+ },
+ {
+  "key": "ad.updateNow",
+  "label": "Update now",
+  "type": "action",
+  "sub": "Last updated 18 Dec",
+  "page": "Ad blocking",
+  "group": "Updates",
+  "store": "engine"
+ },
+ {
+  "key": "tr.enabled",
+  "label": "Torrent support",
+  "type": "toggle",
+  "sub": "Off stops Trawl opening magnet links",
+  "page": "Torrents",
+  "group": "General",
+  "store": "engine",
+  "default": true,
+  "soon": true
+ },
+ {
+  "key": "tr.port",
+  "label": "Listening port",
+  "type": "number",
+  "sub": "Random at each start, or your own",
+  "page": "Torrents › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": 0,
+  "soon": true,
+  "min": 0,
+  "max": 65535,
+  "step": 1,
+  "unit": ""
+ },
+ {
+  "key": "tr.announceAll",
+  "label": "Contact all trackers",
+  "type": "toggle",
+  "sub": "Not just the first that answers",
+  "page": "Torrents › Trackers",
+  "group": "Trackers",
+  "store": "engine",
+  "default": true,
+  "soon": true
+ },
+ {
+  "key": "tr.trackerListUrl",
+  "label": "Tracker list URL",
+  "type": "text",
+  "sub": "A web list, fetched weekly",
+  "page": "Torrents › Trackers",
+  "group": "Trackers",
+  "store": "engine",
+  "default": "",
+  "soon": true
+ },
+ {
+  "key": "tr.defaultTrackers",
+  "label": "Extra trackers",
+  "type": "text",
+  "sub": "Added to every new torrent",
+  "page": "Torrents › Trackers",
+  "group": "Trackers",
+  "store": "engine",
+  "default": "",
+  "soon": true
+ },
+ {
+  "key": "tr.metadataFirst",
+  "label": "Fetch magnet metadata before listing",
+  "type": "toggle",
+  "sub": "Shows the files before you start",
+  "page": "Torrents",
+  "group": "General",
+  "store": "engine",
+  "default": true,
+  "soon": true
+ },
+ {
+  "key": "tr.mergeTrackers",
+  "label": "Merge trackers on duplicates",
+  "type": "toggle",
+  "sub": "Never for private torrents",
+  "page": "Torrents › Trackers",
+  "group": "Trackers",
+  "store": "engine",
+  "default": false,
+  "soon": true
+ },
+ {
+  "key": "tr.showPeers",
+  "label": "Show peer list",
+  "type": "toggle",
+  "sub": "Who you are connected to",
+  "page": "Torrents",
+  "group": "General",
+  "store": "engine",
+  "default": false,
+  "soon": true
+ },
+ {
+  "key": "tr.verifyHttps",
+  "label": "Check HTTPS tracker certificates",
+  "type": "toggle",
+  "sub": "Turn off only for broken trackers",
+  "page": "Torrents › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": true,
+  "soon": true
+ },
+ {
+  "key": "tr.discovery",
+  "label": "Find peers with",
+  "type": "multi",
+  "sub": "Six ways to find other people",
+  "page": "Torrents › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "options": [
+   {
+    "v": "dht",
+    "l": "DHT"
+   },
+   {
+    "v": "lsd",
+    "l": "Local discovery"
+   },
+   {
+    "v": "pex",
+    "l": "Peer exchange"
+   },
+   {
+    "v": "upnp",
+    "l": "UPnP"
+   },
+   {
+    "v": "natpmp",
+    "l": "NAT-PMP"
+   },
+   {
+    "v": "utp",
+    "l": "uTP"
+   }
+  ],
+  "default": [
+   "dht",
+   "lsd",
+   "pex",
+   "upnp",
+   "natpmp",
+   "utp"
+  ],
+  "soon": true
+ },
+ {
+  "key": "tr.sequential",
+  "label": "Download in order by default",
+  "type": "toggle",
+  "sub": "For watching while it downloads",
+  "page": "Torrents",
+  "group": "General",
+  "store": "engine",
+  "default": false,
+  "soon": true
+ },
+ {
+  "key": "tr.firstLast",
+  "label": "Fetch first and last pieces first",
+  "type": "toggle",
+  "sub": "Helps players open the file early",
+  "page": "Torrents › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": false,
+  "soon": true
+ },
+ {
+  "key": "tr.seed",
+  "label": "Keep sharing after finishing",
+  "type": "toggle",
+  "sub": "Seed until a limit is met",
+  "page": "Torrents › Sharing",
+  "group": "Sharing",
+  "store": "engine",
+  "default": false,
+  "soon": true
+ },
+ {
+  "key": "tr.seedRatio",
+  "label": "Stop sharing at ratio",
+  "type": "number",
+  "sub": "Shared compared with downloaded",
+  "page": "Torrents › Sharing",
+  "group": "Sharing",
+  "store": "engine",
+  "default": 1.0,
+  "soon": true,
+  "min": 0,
+  "max": 20,
+  "step": 0.1,
+  "unit": ""
+ },
+ {
+  "key": "tr.seedMinutes",
+  "label": "Stop sharing after",
+  "type": "number",
+  "sub": "Whichever limit comes first",
+  "page": "Torrents › Sharing",
+  "group": "Sharing",
+  "store": "engine",
+  "default": 120,
+  "soon": true,
+  "min": 0,
+  "max": 10080,
+  "step": 10,
+  "unit": "min"
+ },
+ {
+  "key": "tr.seedWifiOnly",
+  "label": "Seed on Wi-Fi only",
+  "type": "toggle",
+  "sub": "Never shares on mobile data",
+  "page": "Torrents › Sharing",
+  "group": "Sharing",
+  "store": "engine",
+  "default": true,
+  "soon": true
+ },
+ {
+  "key": "tr.seedCharging",
+  "label": "Seed only while charging",
+  "type": "toggle",
+  "sub": "Saves battery",
+  "page": "Torrents › Sharing",
+  "group": "Sharing",
+  "store": "engine",
+  "default": false,
+  "soon": true
+ },
+ {
+  "key": "tr.maxActiveSeeds",
+  "label": "Torrents sharing at once",
+  "type": "number",
+  "sub": "The rest wait their turn",
+  "page": "Torrents › Sharing",
+  "group": "Sharing",
+  "store": "engine",
+  "default": 2,
+  "soon": true,
+  "min": 0,
+  "max": 10,
+  "step": 1,
+  "unit": ""
+ },
+ {
+  "key": "tr.encryption",
+  "label": "Encryption",
+  "type": "choice",
+  "sub": "Prefer, require, or off",
+  "page": "Torrents › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "options": [
+   {
+    "v": "prefer",
+    "l": "Prefer"
+   },
+   {
+    "v": "require",
+    "l": "Require"
+   },
+   {
+    "v": "off",
+    "l": "Off"
+   }
+  ],
+  "default": "prefer",
+  "soon": true
+ },
+ {
+  "key": "tr.maxConnections",
+  "label": "Connections, total",
+  "type": "number",
+  "sub": "Across all torrents",
+  "page": "Torrents › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": 200,
+  "soon": true,
+  "min": 20,
+  "max": 1000,
+  "step": 10,
+  "unit": ""
+ },
+ {
+  "key": "tr.maxPerTorrent",
+  "label": "Connections per torrent",
+  "type": "number",
+  "sub": "For each torrent",
+  "page": "Torrents › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": 60,
+  "soon": true,
+  "min": 10,
+  "max": 500,
+  "step": 10,
+  "unit": ""
+ },
+ {
+  "key": "tr.uploadLimit",
+  "label": "Upload speed limit",
+  "type": "number",
+  "sub": "Torrents only",
+  "page": "Torrents › Sharing",
+  "group": "Sharing",
+  "store": "engine",
+  "default": 0,
+  "soon": true,
+  "min": 0,
+  "max": 1073741824,
+  "step": 1,
+  "unit": "bytesPerSec",
+  "presets": [
+   0,
+   65536,
+   262144,
+   1048576,
+   5242880
+  ]
+ },
+ {
+  "key": "tr.ipFilterFile",
+  "label": "IP block list file",
+  "type": "folder",
+  "sub": "A .dat or .p2p file",
+  "page": "Torrents › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": "",
+  "soon": true
+ },
+ {
+  "key": "au.clip.enabled",
+  "label": "Offer to download copied links",
+  "type": "toggle",
+  "sub": "Checked once when Trawl opens",
+  "page": "Link capture",
+  "group": "Copied links",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "au.clip.persistent",
+  "label": "Keep a \"paste link\" notification",
+  "type": "toggle",
+  "page": "Link capture",
+  "group": "Copied links",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "au.clip.allUrls",
+  "label": "Offer every web address",
+  "type": "toggle",
+  "sub": "Pages as well as files",
+  "page": "Link capture",
+  "group": "Copied links",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "au.clip.exclude",
+  "label": "Ignore these extensions",
+  "type": "text",
+  "sub": "With commas, no dots",
+  "page": "Link capture",
+  "group": "Copied links",
+  "store": "engine",
+  "default": ""
+ },
+ {
+  "key": "au.handleLinks",
+  "label": "Handle download links from other apps",
+  "type": "toggle",
+  "sub": "Shows Trawl under Open with",
+  "page": "Link capture",
+  "group": "Links from other apps",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "au.handleBrowser",
+  "label": "Offer Trawl browser for web pages",
+  "type": "toggle",
+  "sub": "Shows Trawl for page links",
+  "page": "Link capture",
+  "group": "Links from other apps",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "au.pageToBrowser",
+  "label": "Open pages in the Trawl browser",
+  "type": "toggle",
+  "sub": "Instead of the add sheet",
+  "page": "Link capture",
+  "group": "Links from other apps",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "au.tiles",
+  "label": "Quick Settings tiles",
+  "type": "action",
+  "sub": "Start or pause all, new download",
+  "page": "Link capture",
+  "group": "Automation",
+  "store": "engine"
+ },
+ {
+  "key": "au.shortcuts",
+  "label": "Home screen shortcuts",
+  "type": "action",
+  "sub": "New download, browser, private tab",
+  "page": "Link capture",
+  "group": "Automation",
+  "store": "engine"
+ },
+ {
+  "key": "au.intents",
+  "label": "Allow other apps to control Trawl",
+  "type": "toggle",
+  "sub": "For Tasker and similar apps",
+  "page": "Link capture",
+  "group": "Automation",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "au.intentToken",
+  "label": "Access token",
+  "type": "action",
+  "sub": "Other apps must send this",
+  "page": "Link capture",
+  "group": "Automation",
+  "store": "engine"
+ },
+ {
+  "key": "bg.keepAwake",
+  "label": "Keep CPU and Wi-Fi awake while downloading",
+  "type": "toggle",
+  "sub": "Only while data is moving",
+  "page": "Queue and schedule › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": true
+ },
+ {
+  "key": "bg.batteryStop",
+  "label": "Pause when battery is below",
+  "type": "choice",
+  "page": "Queue and schedule › Battery and background",
+  "group": "Battery and background",
+  "store": "engine",
+  "default": 0,
+  "options": [
+   {
+    "v": 0,
+    "l": "Off"
+   },
+   {
+    "v": 5,
+    "l": "5%"
+   },
+   {
+    "v": 10,
+    "l": "10%"
+   },
+   {
+    "v": 15,
+    "l": "15%"
+   },
+   {
+    "v": 20,
+    "l": "20%"
+   },
+   {
+    "v": 25,
+    "l": "25%"
+   },
+   {
+    "v": 30,
+    "l": "30%"
+   },
+   {
+    "v": 35,
+    "l": "35%"
+   },
+   {
+    "v": 40,
+    "l": "40%"
+   },
+   {
+    "v": 45,
+    "l": "45%"
+   },
+   {
+    "v": 50,
+    "l": "50%"
+   },
+   {
+    "v": 55,
+    "l": "55%"
+   },
+   {
+    "v": 60,
+    "l": "60%"
+   },
+   {
+    "v": 65,
+    "l": "65%"
+   },
+   {
+    "v": 70,
+    "l": "70%"
+   },
+   {
+    "v": 75,
+    "l": "75%"
+   },
+   {
+    "v": 80,
+    "l": "80%"
+   }
+  ]
+ },
+ {
+  "key": "bg.saverPause",
+  "label": "Pause in Battery Saver",
+  "type": "toggle",
+  "sub": "Carries on when it's off",
+  "page": "Queue and schedule › Battery and background",
+  "group": "Battery and background",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "bg.chargingOnly",
+  "label": "Only download while charging",
+  "type": "toggle",
+  "sub": "Waits for the charger",
+  "page": "Queue and schedule › Battery and background",
+  "group": "Battery and background",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "bg.resumeAfterReboot",
+  "label": "After a restart",
+  "type": "choice",
+  "sub": "When your phone restarts",
+  "page": "Queue and schedule › Battery and background",
+  "group": "Battery and background",
+  "store": "engine",
+  "options": [
+   {
+    "v": "remind",
+    "l": "Remind me"
+   },
+   {
+    "v": "scheduled",
+    "l": "Only scheduled"
+   },
+   {
+    "v": "nothing",
+    "l": "Do nothing"
+   }
+  ],
+  "default": "remind"
+ },
+ {
+  "key": "bg.batteryHelp",
+  "label": "Fix background downloading",
+  "type": "screen",
+  "sub": "If Android stops your downloads",
+  "page": "Queue and schedule › Battery and background",
+  "group": "Battery and background",
+  "store": "engine"
+ },
+ {
+  "key": "bg.screenOn",
+  "label": "Keep the screen on in the app",
+  "type": "toggle",
+  "sub": "While Trawl is open",
+  "page": "Queue and schedule › Advanced",
+  "group": "Advanced",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "ui.theme",
+  "label": "Theme",
+  "type": "choice",
+  "sub": "System, Buoy",
+  "page": "Appearance (`ui.theme` on Theme)",
+  "group": "App",
+  "store": "ui",
+  "options": [
+   {
+    "v": "system",
+    "l": "System"
+   },
+   {
+    "v": "light",
+    "l": "Light"
+   },
+   {
+    "v": "dark",
+    "l": "Dark"
+   }
+  ],
+  "default": "system"
+ },
+ {
+  "key": "ui.dynamicColor",
+  "label": "Colours from wallpaper",
+  "type": "toggle",
+  "sub": "Android 12 and later",
+  "page": "Appearance › Theme",
+  "group": "Colour",
+  "store": "ui",
+  "default": false
+ },
+ {
+  "key": "ui.black",
+  "label": "Pure black in dark theme",
+  "type": "toggle",
+  "sub": "Saves battery on OLED screens",
+  "page": "Appearance › Theme",
+  "group": "Colour",
+  "store": "ui",
+  "default": false
+ },
+ {
+  "key": "ui.accent",
+  "label": "Theme family",
+  "type": "choice",
+  "page": "Appearance › Theme",
+  "group": "Colour",
+  "store": "ui",
+  "options": [],
+  "default": "buoy"
+ },
+ {
+  "key": "ui.language",
+  "label": "Language",
+  "type": "choice",
+  "sub": "Follows your phone",
+  "page": "Appearance (`ui.theme` on Theme)",
+  "group": "App",
+  "store": "engine",
+  "options": [
+   {
+    "v": "system",
+    "l": "System"
+   }
+  ],
+  "default": "system"
+ },
+ {
+  "key": "ui.icon",
+  "label": "App icon",
+  "type": "choice",
+  "sub": "The icon on your home screen",
+  "page": "Appearance (`ui.theme` on Theme)",
+  "group": "App",
+  "store": "engine",
+  "options": [
+   {
+    "v": "default",
+    "l": "Default"
+   }
+  ],
+  "default": "default"
+ },
+ {
+  "key": "ui.reduceMotion",
+  "label": "Motion",
+  "type": "choice",
+  "sub": "How much Trawl moves",
+  "page": "Appearance (`ui.theme` on Theme)",
+  "group": "App",
+  "store": "ui",
+  "default": "auto",
+  "options": [
+   {
+    "v": "auto",
+    "l": "Auto"
+   },
+   {
+    "v": "expressive",
+    "l": "Expressive"
+   },
+   {
+    "v": "subtle",
+    "l": "Subtle"
+   },
+   {
+    "v": "off",
+    "l": "Off"
+   }
+  ]
+ },
+ {
+  "key": "ui.speedUnit",
+  "label": "Speed unit",
+  "type": "choice",
+  "sub": "MB/s or Mbit/s",
+  "page": "Appearance › Downloads list",
+  "group": "List",
+  "store": "engine",
+  "options": [
+   {
+    "v": "bytes",
+    "l": "Bytes per second"
+   },
+   {
+    "v": "bits",
+    "l": "Bits per second"
+   }
+  ],
+  "default": "bytes"
+ },
+ {
+  "key": "ui.progressText",
+  "label": "Progress text",
+  "type": "choice",
+  "sub": "What rows show while downloading",
+  "page": "Appearance › Downloads list",
+  "group": "List",
+  "store": "ui",
+  "options": [
+   {
+    "v": "both",
+    "l": "Percent and size"
+   },
+   {
+    "v": "size",
+    "l": "Size only"
+   },
+   {
+    "v": "percent",
+    "l": "Percent only"
+   }
+  ],
+  "default": "both"
+ },
+ {
+  "key": "ui.showParts",
+  "label": "Show connection map in details",
+  "type": "toggle",
+  "sub": "How each part is doing",
+  "page": "Appearance › Downloads list",
+  "group": "List",
+  "store": "ui",
+  "default": true
+ },
+ {
+  "key": "ui.density",
+  "label": "List density",
+  "type": "choice",
+  "sub": "Roomy or tight rows",
+  "page": "Appearance › Downloads list",
+  "group": "List",
+  "store": "ui",
+  "options": [
+   {
+    "v": "comfortable",
+    "l": "Comfortable"
+   },
+   {
+    "v": "compact",
+    "l": "Compact"
+   }
+  ],
+  "default": "comfortable"
+ },
+ {
+  "key": "ui.nameLines",
+  "label": "File name lines",
+  "type": "choice",
+  "sub": "How much of a long name shows",
+  "page": "Appearance › Downloads list",
+  "group": "List",
+  "store": "ui",
+  "options": [
+   {
+    "v": 1,
+    "l": "1"
+   },
+   {
+    "v": 2,
+    "l": "2"
+   },
+   {
+    "v": 3,
+    "l": "3"
+   }
+  ],
+  "default": 2
+ },
+ {
+  "key": "ui.listTabs",
+  "label": "List tabs (counts always shown)",
+  "type": "multi",
+  "sub": "Which tabs Downloads has",
+  "page": "Appearance › Downloads list",
+  "group": "List",
+  "store": "ui",
+  "options": [
+   {
+    "v": "all",
+    "l": "All"
+   },
+   {
+    "v": "downloading",
+    "l": "Downloading"
+   },
+   {
+    "v": "queued",
+    "l": "Queued"
+   },
+   {
+    "v": "paused",
+    "l": "Paused"
+   },
+   {
+    "v": "finished",
+    "l": "Downloaded"
+   },
+   {
+    "v": "failed",
+    "l": "Failed"
+   },
+   {
+    "v": "scheduled",
+    "l": "Scheduled"
+   },
+   {
+    "v": "missing",
+    "l": "Missing file"
+   }
+  ],
+  "default": [
+   "all",
+   "downloading",
+   "queued",
+   "finished",
+   "failed"
+  ]
+ },
+ {
+  "key": "ui.listFilters",
+  "label": "Filters in the list menu",
+  "type": "multi",
+  "sub": "Chips above the list",
+  "page": "Appearance › Downloads list",
+  "group": "List",
+  "store": "ui",
+  "options": [
+   {
+    "v": "type",
+    "l": "File type"
+   },
+   {
+    "v": "time",
+    "l": "Time"
+   }
+  ],
+  "default": [
+   "type"
+  ]
+ },
+ {
+  "key": "ui.sortOrder",
+  "label": "Sort by",
+  "type": "choice",
+  "sub": "Also in the Downloads filter",
+  "page": "Appearance › Downloads list",
+  "group": "List",
+  "store": "ui",
+  "options": [
+   {
+    "v": "newest",
+    "l": "Newest first"
+   },
+   {
+    "v": "oldest",
+    "l": "Oldest first"
+   },
+   {
+    "v": "name",
+    "l": "Name"
+   },
+   {
+    "v": "size",
+    "l": "Size"
+   },
+   {
+    "v": "custom",
+    "l": "Custom"
+   }
+  ],
+  "default": "newest"
+ },
+ {
+  "key": "ui.groupBy",
+  "label": "Group by",
+  "type": "choice",
+  "sub": "Also in the Downloads filter",
+  "page": "Appearance › Downloads list",
+  "group": "List",
+  "store": "ui",
+  "options": [
+   {
+    "v": "none",
+    "l": "None"
+   },
+   {
+    "v": "type",
+    "l": "Type"
+   },
+   {
+    "v": "date",
+    "l": "Date"
+   }
+  ],
+  "default": "none"
+ },
+ {
+  "key": "ui.fabLayout",
+  "label": "Main button layout",
+  "type": "choice",
+  "sub": "What the round button offers",
+  "page": "Appearance › Downloads list",
+  "group": "List",
+  "store": "ui",
+  "options": [
+   {
+    "v": "add",
+    "l": "Add only"
+   },
+   {
+    "v": "both",
+    "l": "Add and Browser"
+   },
+   {
+    "v": "swapped",
+    "l": "Browser and Add"
+   }
+  ],
+  "default": "add"
+ },
+ {
+  "key": "ui.haptics",
+  "label": "Haptic feedback on link capture",
+  "type": "toggle",
+  "sub": "A light tap when a link is caught",
+  "page": "Appearance (`ui.theme` on Theme)",
+  "group": "App",
+  "store": "ui",
+  "default": true
+ },
+ {
+  "key": "bk.export",
+  "label": "Back up now",
+  "type": "action",
+  "page": "Backup",
+  "group": "Backup",
+  "store": "engine"
+ },
+ {
+  "key": "bk.import",
+  "label": "Restore",
+  "type": "action",
+  "page": "Backup",
+  "group": "Backup",
+  "store": "engine"
+ },
+ {
+  "key": "bk.include",
+  "label": "What to include",
+  "type": "multi",
+  "page": "Backup",
+  "group": "Backup",
+  "store": "engine",
+  "options": [
+   {
+    "v": "settings",
+    "l": "Settings"
+   },
+   {
+    "v": "downloads",
+    "l": "Download list"
+   },
+   {
+    "v": "bookmarks",
+    "l": "Bookmarks"
+   },
+   {
+    "v": "history",
+    "l": "History"
+   },
+   {
+    "v": "sites",
+    "l": "Site settings"
+   },
+   {
+    "v": "adRules",
+    "l": "My ad rules"
+   },
+   {
+    "v": "schedule",
+    "l": "Schedule"
+   },
+   {
+    "v": "signins",
+    "l": "Sign-ins"
+   }
+  ],
+  "default": [
+   "settings",
+   "downloads",
+   "bookmarks",
+   "history",
+   "sites",
+   "adRules",
+   "schedule"
+  ]
+ },
+ {
+  "key": "bk.encrypt",
+  "label": "Protect with a password",
+  "type": "toggle",
+  "sub": "There is no way to recover it",
+  "page": "Backup",
+  "group": "Backup",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "bk.auto",
+  "label": "Automatic backup",
+  "type": "toggle",
+  "sub": "A copy every week",
+  "page": "Backup",
+  "group": "Backup",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "bk.autoFolder",
+  "label": "Backup folder",
+  "type": "folder",
+  "page": "Backup",
+  "group": "Backup",
+  "store": "engine",
+  "default": ""
+ },
+ {
+  "key": "bk.keep",
+  "label": "Backups to keep",
+  "type": "number",
+  "page": "Backup",
+  "group": "Backup",
+  "store": "engine",
+  "default": 5,
+  "min": 1,
+  "max": 30,
+  "step": 1,
+  "unit": ""
+ },
+ {
+  "key": "bk.import1dm",
+  "label": "Import from 1DM",
+  "type": "action",
+  "page": "Backup",
+  "group": "Backup",
+  "store": "engine"
+ },
+ {
+  "key": "pv.diagLog",
+  "label": "Keep a download log",
+  "type": "toggle",
+  "sub": "Has links in it, stays on this phone",
+  "page": "Advanced",
+  "group": "Diagnostics",
+  "store": "engine",
+  "default": false
+ },
+ {
+  "key": "pv.diagShare",
+  "label": "Share the log",
+  "type": "action",
+  "sub": "Tokens and cookies are removed first",
+  "page": "Advanced",
+  "group": "Diagnostics",
+  "store": "engine"
+ },
+ {
+  "key": "pv.resetTips",
+  "label": "Show tips again",
+  "type": "action",
+  "sub": "Brings back hints you closed",
+  "page": "Advanced",
+  "group": "Reset",
+  "store": "engine"
+ },
+ {
+  "key": "pv.resetSettings",
+  "label": "Reset all settings",
+  "type": "action",
+  "sub": "Your downloads stay",
+  "page": "Advanced",
+  "group": "Reset",
+  "store": "engine"
+ },
+ {
+  "key": "ab.version",
+  "label": "Version and build",
+  "type": "action",
+  "page": "About",
+  "group": "About",
+  "store": "engine"
+ },
+ {
+  "key": "ab.licenses",
+  "label": "Open-source licences",
+  "type": "screen",
+  "page": "About",
+  "group": "About",
+  "store": "engine"
+ },
+ {
+  "key": "ab.help",
+  "label": "Help and FAQ",
+  "type": "screen",
+  "page": "About",
+  "group": "About",
+  "store": "engine"
+ },
+ {
+  "key": "ab.privacy",
+  "label": "Privacy policy",
+  "type": "action",
+  "page": "About",
+  "group": "About",
+  "store": "engine"
+ },
+ {
+  "key": "ab.feedback",
+  "label": "Send feedback",
+  "type": "action",
+  "page": "About",
+  "group": "About",
+  "store": "engine"
+ },
+ {
+  "key": "ui.expressive",
+  "label": "Expressive colours",
+  "sub": "Tints the background with the accent",
+  "type": "toggle",
+  "default": true,
+  "page": "Appearance › Theme",
+  "group": "Colour",
+  "store": "ui"
+ },
+ {
+  "key": "ui.floatingHeader",
+  "label": "Floating header",
+  "sub": "Stays on screen as you scroll",
+  "type": "toggle",
+  "default": true,
+  "page": "Appearance › Header",
+  "group": "Header",
+  "store": "ui"
+ },
+ {
+  "key": "ui.showPill",
+  "label": "Show the pill",
+  "sub": "When the header comes back",
+  "type": "choice",
+  "default": "always",
+  "options": [
+   {
+    "v": "always",
+    "l": "Always"
+   },
+   {
+    "v": "scrollUp",
+    "l": "Scroll up"
+   },
+   {
+    "v": "onStop",
+    "l": "On stop"
+   }
+  ],
+  "page": "Appearance › Header",
+  "group": "Header",
+  "store": "ui"
+ }
+]

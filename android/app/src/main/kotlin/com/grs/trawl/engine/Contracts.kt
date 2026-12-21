@@ -1,0 +1,75 @@
+package com.grs.trawl.engine
+
+import com.grs.trawl.data.Download
+import java.io.Closeable
+import java.io.IOException
+
+/** A problem from the study's error catalogue. [id] is `E-03` and so on; [args] fill the message. */
+class TrawlError(val id: String, val args: Map<String, String> = emptyMap(), val httpCode: Int? = null, cause: Throwable? = null) :
+    IOException(id, cause)
+
+/** An open work file. Writes to different places may run at the same time. */
+interface WorkFile : Closeable {
+    val uri: String
+    fun writeAt(position: Long, buffer: ByteArray, count: Int)
+    /** Makes everything written so far safe on disk. */
+    fun flush()
+    fun length(): Long
+    fun setLength(bytes: Long)
+    fun readAt(position: Long, buffer: ByteArray): Int
+}
+
+data class SavedFile(val uri: String, val name: String)
+
+/** Everything that touches storage. Failures are [TrawlError]: E-03 full, E-04 FAT32, E-14 folder lost, E-60 other. */
+interface FileStore {
+    /** Creates the work file, or opens it again when [Download.fileUri] is set. E-40 when it has gone. */
+    fun openWork(download: Download): WorkFile
+    /** Gives the finished file its real name and makes it visible. Never overwrites unless [replace]. */
+    fun finish(download: Download, replace: Boolean): SavedFile
+    /** Copies a file from the app's private folder to its place, for merged streams. */
+    fun import(source: java.io.File, download: Download, replace: Boolean): SavedFile
+    fun delete(uri: String): Boolean
+    fun exists(uri: String): Boolean
+    fun rename(uri: String, name: String): SavedFile
+    fun move(uri: String, toFolder: String): SavedFile
+    /** A name free in the folder and not in [taken]: `name (1).ext`. */
+    fun freeName(folderUri: String, name: String, taken: Set<String>): String
+    fun freeBytes(folderUri: String): Long
+    /** Throws E-14, E-04 or E-03 when [bytes] can't be saved there. */
+    fun checkRoom(folderUri: String, bytes: Long)
+    /** The folder for a file type, following `fs.*`. */
+    fun folderFor(kind: String): String
+    fun label(folderUri: String): String
+}
+
+/** Reads settings by key. Defaults come from assets/settings.json. */
+interface Settings {
+    fun bool(key: String): Boolean
+    fun long(key: String): Long
+    fun int(key: String): Int = long(key).toInt()
+    fun string(key: String): String
+    fun list(key: String): List<String>
+    val changes: kotlinx.coroutines.flow.Flow<String>
+}
+
+/** Live numbers for a running download. Never saved. */
+data class Live(val id: Long, val doneBytes: Long, val speed: Long, val etaSec: Long, val permille: Int)
+
+/** Runs one download from start to end. HTTP and stream runners implement it. */
+interface Runner {
+    /**
+     * Returns when every byte is saved and the file is in place. Throws [TrawlError] when it can't go on,
+     * and CancellationException when stopped, after saving a checkpoint.
+     */
+    suspend fun run(download: Download, host: RunnerHost)
+}
+
+/** What the engine offers a [Runner]. */
+interface RunnerHost {
+    suspend fun update(change: (Download) -> Download): Download
+    suspend fun setState(state: com.grs.trawl.data.State, subState: String? = null)
+    fun progress(live: Live)
+    /** Waits until [bytes] may be read, for the global and per-download speed limits. */
+    suspend fun throttle(downloadId: Long, bytes: Int)
+}

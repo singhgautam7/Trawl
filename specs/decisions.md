@@ -1,0 +1,23 @@
+# Decisions
+
+Newest first. "User" means decided in chat; "Plan" means a recommendation the user accepted.
+
+## 21 Dec 2026
+
+| # | Decision | By | Notes |
+|---|---|---|---|
+| D1 | **Speed test ships**, as designed (M10 to M14 and the Home shortcut) | User | The server is still open. The address is one constant, `SpeedTestConfig`. It must be confirmed, with its terms and the data safety form, before release |
+| D2 | **Kuber is the reference for common components and motion**: buttons, headers, theme, snack bars, sheets, lists, chips, menus | User | Overrides `kuber-patterns.md` wherever it took Mull's version. Mull is used only for what Kuber lacks: `BranchStack`, `WarmTab`, page slide |
+| D3 | **Motion setting as in Kuber**: Auto, Expressive, Subtle, Off | User | Replaces the design's Reduce animations switch and polish prompt B2. The phone's Remove animations always wins. Key stays `ui.reduceMotion`, stored as a choice |
+| D4 | **Theme changer exactly as in Kuber**: mode, Expressive colours, Pure black, all families, wallpaper card, preview | User | Buoy is added first and is the default. Wallpaper colours are off by default, as in Kuber. No Pro locks |
+| D5 | **Ask for notifications and unrestricted battery**, saying they are used only for downloads | User | First run, turning on the scheduler, and Permissions. Opens Android's battery page. The `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` pop-up stays unused: the kickoff prompt rules it out and Play restricts it |
+| D6 | **Build and test as a whole**, without stopping after each phase | User | Replaces the per-phase stop in the kickoff prompt |
+| D7 | **Torrents are "Coming soon" in the app** | User | The library is still tested for size and 16 KB pages in a separate build. It is not in the release APK, and Trawl doesn't claim magnet or `.torrent` links until torrents ship |
+| D8 | Size is managed later. Code quality and speed come first | User | Sizes are still reported |
+| D9 | Icon B1 with a placeholder until the export arrives | Plan | Blocks release |
+| D10 | Screens without a board are built from existing components | Plan | The hide-element picker and wide-screen layouts wait for drawings |
+| D11 | 223 settings rows: no "later" rows, no crash reports | Plan | Torrent rows are listed but disabled under the "Coming soon" note |
+| D12 | Ask once, on first opening the browser, to download a block list | Plan | |
+| D13 | No freezed, json_serializable or flutter_launcher_icons | Plan | |
+| D14 | No MKV choice in `st.container` | Plan | Media3 has no MKV writer |
+| D15 | Study contradictions settled as in `plan.md` §9 | Plan | |

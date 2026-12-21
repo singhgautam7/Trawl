@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trawl colour board</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B24F00}a:hover{color:#7B1A00}
+.r{border-collapse:separate;border-spacing:0;overflow:clip}
+.r th,.r td{padding:9px 12px 9px 0;border-bottom:1px solid #E4D2C6;text-align:left;font-size:13px;line-height:18px;font-weight:400;vertical-align:middle}
+.r thead th{font-weight:600;font-size:12px;color:#6F6055}
+.r tbody th{font-weight:600}
+.r tbody tr:last-child td,.r tbody tr:last-child th{border-bottom:0}
+.r code{font:500 12px/18px 'JetBrains Mono',monospace}
+.r i{display:inline-block;width:18px;height:18px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(31,19,10,.14);vertical-align:-4px;margin-right:8px}
+</style>
+</helmet>
+<div style="width: 1280px; min-height: 1760px; box-sizing: border-box; padding: 56px; background: #FFF8F4; color: #1F130A; font-family: Inter, system-ui, sans-serif; font-feature-settings: 'tnum' 1; display: flex; flex-direction: column; gap: 48px">
+
+<div style="display: flex; gap: 32px; align-items: stretch">
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 24px">
+<h1 style="margin: 0; font-size: 57px; line-height: 64px; font-weight: 700; letter-spacing: -1px">Buoy</h1>
+<p style="margin: 0; max-width: 400px; font-size: 16px; line-height: 24px; color: #6F6055">The orange of a net float. Every role comes from Kuber’s own palette code.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: 720px">
+<div style="height: 168px; box-sizing: border-box; padding: 16px; border-radius: 20px; background: #682C00; color: #FFFFFF; display: flex; flex-direction: column; justify-content: flex-end"><span style="font-size: 14px; line-height: 20px; font-weight: 600">Icon dark stroke</span><span style="font: 500 12px/18px 'JetBrains Mono', monospace">#682C00</span></div>
+<div style="height: 168px; box-sizing: border-box; padding: 16px; border-radius: 20px; background: #D56405; color: #1F130A; display: flex; flex-direction: column; justify-content: flex-end"><span style="font-size: 14px; line-height: 20px; font-weight: 600">Icon mid stroke</span><span style="font: 500 12px/18px 'JetBrains Mono', monospace">#D56405</span></div>
+<div style="height: 168px; box-sizing: border-box; padding: 16px; border-radius: 20px; background: #FFE2CE; color: #1F130A; display: flex; flex-direction: column; justify-content: flex-end"><span style="font-size: 14px; line-height: 20px; font-weight: 600">Icon tint</span><span style="font: 500 12px/18px 'JetBrains Mono', monospace">#FFE2CE</span></div>
+<div style="height: 168px; box-sizing: border-box; padding: 16px; border-radius: 20px; background: #211209; color: #FFFFFF; display: flex; flex-direction: column; justify-content: flex-end"><span style="font-size: 14px; line-height: 20px; font-weight: 600">Splash, dark</span><span style="font: 500 12px/18px 'JetBrains Mono', monospace">#211209</span></div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.2px">Beside its nearest siblings, 48 dp</h2>
+<div style="display: flex; gap: 40px; align-items: center">
+<div style="display: flex; gap: 12px; align-items: center"><svg width="48" height="48" viewBox="18 18 72 72" role="img" aria-label="Headshorts icon" style="border-radius: 14px"><rect width="108" height="108" fill="#FFDDD9"></rect><g fill="none" stroke-width="9" stroke-linecap="round"><path d="M36 54V74" stroke="#791A18"></path><path d="M36 65H54M54 54V74" stroke="#D3453D"></path><path d="M54 40.5A13.5 13.5 0 0 1 67.5 54M54 27A27 27 0 0 1 81 54" stroke="#791A18"></path></g></svg><span style="font-size: 14px; line-height: 20px"><b style="font-weight: 600">Headshorts</b><br>hue 27</span></div>
+<div style="display: flex; gap: 12px; align-items: center"><svg width="48" height="48" viewBox="18 18 72 72" role="img" aria-label="Trawl icon" style="border-radius: 14px"><rect width="108" height="108" fill="#FFE2CE"></rect><g fill="none" stroke-width="9" stroke-linecap="round"><path d="M38 33H70M54 33V73" stroke="#682C00"></path><path d="M40 60L54 74L68 60" stroke="#D56405" stroke-linejoin="round"></path></g></svg><span style="font-size: 14px; line-height: 20px"><b style="font-weight: 600">Trawl</b><br>hue 50</span></div>
+<div style="display: flex; gap: 12px; align-items: center"><svg width="48" height="48" viewBox="18 18 72 72" role="img" aria-label="Unfurl icon" style="border-radius: 14px"><rect width="108" height="108" fill="#F8E5C7"></rect><g transform="translate(18 18) scale(.140625)" fill="none" stroke-width="52" stroke-linecap="round"><path d="M179 136V300A60 60 0 0 0 239 360" stroke="#663D12"></path><path d="M239 360A60 60 0 0 0 299 300V136" stroke="#B2782C"></path><path d="M330 140H352V206L341 194L330 206Z" fill="#663D12" stroke="#663D12" stroke-width="10" stroke-linejoin="round"></path></g></svg><span style="font-size: 14px; line-height: 20px"><b style="font-weight: 600">Unfurl</b><br>hue 70</span></div>
+<div style="width: 1px; height: 48px; background: #E4D2C6"></div>
+<div style="display: flex; gap: 12px; align-items: center"><div style="display: flex"><div style="width: 48px; height: 48px; border-radius: 14px 0 0 14px; background: #B24F00"></div><div style="width: 48px; height: 48px; border-radius: 0 14px 14px 0; background: #A45936"></div></div><span style="font-size: 14px; line-height: 20px"><b style="font-weight: 600">Buoy primary | Ember primary</b><br>Ember is already a theme in Kuber</span></div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.2px">Roles, with contrast against the pair that matters</h2>
+<table class="r" style="width: 1168px">
+<thead><tr><th scope="col" style="width: 26%">Role</th><th scope="col" style="width: 13%">Light</th><th scope="col" style="width: 12%">Contrast</th><th scope="col" style="width: 13%">Dark</th><th scope="col" style="width: 12%">Contrast</th><th scope="col" style="width: 24%">Measured against</th></tr></thead>
+<tbody>
+<tr><th scope="row">primary</th><td><i style="background: #B24F00"></i><code>#B24F00</code></td><td>4.56</td><td><i style="background: #E89362"></i><code>#E89362</code></td><td>6.59</td><td>surface-container</td></tr>
+<tr><th scope="row">on-primary</th><td><i style="background: #FFFFFF"></i><code>#FFFFFF</code></td><td>5.24</td><td><i style="background: #0D0805"></i><code>#0D0805</code></td><td>8.33</td><td>primary</td></tr>
+<tr><th scope="row">primary-container, secondary-container</th><td><i style="background: #FFDCC8"></i><code>#FFDCC8</code></td><td><br></td><td><i style="background: #3E200D"></i><code>#3E200D</code></td><td><br></td><td>fill</td></tr>
+<tr><th scope="row">on-primary-container, on-secondary-container</th><td><i style="background: #7B1A00"></i><code>#7B1A00</code></td><td>8.20</td><td><i style="background: #FED4BE"></i><code>#FED4BE</code></td><td>10.85</td><td>its container</td></tr>
+<tr><th scope="row">inverse-primary</th><td><i style="background: #E89362"></i><code>#E89362</code></td><td>7.29</td><td><i style="background: #AD4A00"></i><code>#AD4A00</code></td><td>4.54</td><td>inverse-surface</td></tr>
+<tr><th scope="row">secondary</th><td><i style="background: #923100"></i><code>#923100</code></td><td>7.89</td><td><i style="background: #FBBE9D"></i><code>#FBBE9D</code></td><td>12.29</td><td>on-secondary</td></tr>
+<tr><th scope="row">error</th><td><i style="background: #BD413F"></i><code>#BD413F</code></td><td>4.59</td><td><i style="background: #F07F77"></i><code>#F07F77</code></td><td>6.01</td><td>surface-container</td></tr>
+<tr><th scope="row">error-container</th><td><i style="background: #FFE7E4"></i><code>#FFE7E4</code></td><td><br></td><td><i style="background: #391917"></i><code>#391917</code></td><td><br></td><td>fill</td></tr>
+<tr><th scope="row">on-error-container</th><td><i style="background: #A92227"></i><code>#A92227</code></td><td>6.04</td><td><i style="background: #FFA8A0"></i><code>#FFA8A0</code></td><td>8.57</td><td>error-container</td></tr>
+<tr><th scope="row">warning</th><td><i style="background: #945A00"></i><code>#945A00</code></td><td>4.92</td><td><i style="background: #E8A95C"></i><code>#E8A95C</code></td><td>7.70</td><td>surface-container</td></tr>
+<tr><th scope="row">surface</th><td><i style="background: #FFF8F4"></i><code>#FFF8F4</code></td><td><br></td><td><i style="background: #1D1510"></i><code>#1D1510</code></td><td><br></td><td>page</td></tr>
+<tr><th scope="row">surface-container-lowest</th><td><i style="background: #FFFFFF"></i><code>#FFFFFF</code></td><td><br></td><td><i style="background: #140E0A"></i><code>#140E0A</code></td><td><br></td><td>fill</td></tr>
+<tr><th scope="row">surface-container-low</th><td><i style="background: #FCF2EC"></i><code>#FCF2EC</code></td><td><br></td><td><i style="background: #241B16"></i><code>#241B16</code></td><td><br></td><td>sheets</td></tr>
+<tr><th scope="row">surface-container</th><td><i style="background: #FAEDE5"></i><code>#FAEDE5</code></td><td><br></td><td><i style="background: #2A211B"></i><code>#2A211B</code></td><td><br></td><td>cards and lists</td></tr>
+<tr><th scope="row">surface-container-high</th><td><i style="background: #F4E4DA"></i><code>#F4E4DA</code></td><td><br></td><td><i style="background: #362B24"></i><code>#362B24</code></td><td><br></td><td>icon buttons, fields</td></tr>
+<tr><th scope="row">surface-container-highest</th><td><i style="background: #ECDBD0"></i><code>#ECDBD0</code></td><td><br></td><td><i style="background: #3E322C"></i><code>#3E322C</code></td><td><br></td><td>progress tracks</td></tr>
+<tr><th scope="row">on-surface</th><td><i style="background: #1F130A"></i><code>#1F130A</code></td><td>15.84</td><td><i style="background: #F5F1EE"></i><code>#F5F1EE</code></td><td>14.04</td><td>surface-container</td></tr>
+<tr><th scope="row">on-surface-variant</th><td><i style="background: #6F6055"></i><code>#6F6055</code></td><td>5.26</td><td><i style="background: #ADA29C"></i><code>#ADA29C</code></td><td>6.33</td><td>surface-container</td></tr>
+<tr><th scope="row">outline</th><td><i style="background: #938278"></i><code>#938278</code></td><td>3.21</td><td><i style="background: #887E78"></i><code>#887E78</code></td><td>3.98</td><td>surface-container, needs 3</td></tr>
+<tr><th scope="row">outline-variant</th><td><i style="background: #E4D2C6"></i><code>#E4D2C6</code></td><td><br></td><td><i style="background: #463A33"></i><code>#463A33</code></td><td><br></td><td>decorative line</td></tr>
+<tr><th scope="row">inverse-surface</th><td><i style="background: #24170F"></i><code>#24170F</code></td><td><br></td><td><i style="background: #EEE6E1"></i><code>#EEE6E1</code></td><td><br></td><td>snackbar</td></tr>
+</tbody>
+</table>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.2px">Download states</h2>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; border-radius: 20px; overflow: hidden; font-size: 14px; line-height: 20px; font-weight: 600">
+<div style="padding: 16px; background: #FAEDE5; color: #B24F00">Downloading</div><div style="padding: 16px; background: #FAEDE5; color: #6F6055">Waiting</div><div style="padding: 16px; background: #FAEDE5; color: #945A00">Retrying</div><div style="padding: 16px; background: #FAEDE5; color: #4E57A9">Merging</div><div style="padding: 16px; background: #FAEDE5; color: #446813">Completed</div><div style="padding: 16px; background: #FAEDE5; color: #BD413F">Failed</div>
+<div style="padding: 16px; background: #2A211B; color: #E89362">Downloading</div><div style="padding: 16px; background: #2A211B; color: #ADA29C">Waiting</div><div style="padding: 16px; background: #2A211B; color: #E8A95C">Retrying</div><div style="padding: 16px; background: #2A211B; color: #BDC2FF">Merging</div><div style="padding: 16px; background: #2A211B; color: #A9D473">Completed</div><div style="padding: 16px; background: #2A211B; color: #F07F77">Failed</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.2px">File types</h2>
+<div style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0; border-radius: 20px; overflow: hidden; font-size: 12px; line-height: 16px; font-weight: 600">
+<div style="padding: 16px 12px; background: #EEE4FF; color: #6D3BD7">Videos</div><div style="padding: 16px 12px; background: #FFE0E9; color: #B4136D">Music</div><div style="padding: 16px 12px; background: #D4EBFF; color: #006591">Photos</div><div style="padding: 16px 12px; background: #E0E8FF; color: #005AC2">Documents</div><div style="padding: 16px 12px; background: #FFE4C7; color: #855300">Compressed</div><div style="padding: 16px 12px; background: #CAF0E8; color: #006B5F">Programs</div><div style="padding: 16px 12px; background: #E1E8FC; color: #575E6F">Subtitles</div><div style="padding: 16px 12px; background: #DFEEC6; color: #416900">Torrents</div><div style="padding: 16px 12px; background: #F2E7D1; color: #655E4C">Others</div><div style="padding: 16px 12px; background: #E8E6FF; color: #494BD6">Streams</div>
+<div style="padding: 16px 12px; background: #453F53; color: #D0BCFF">Videos</div><div style="padding: 16px 12px; background: #553B44; color: #FFB0CD">Music</div><div style="padding: 16px 12px; background: #334451; color: #89CEFF">Photos</div><div style="padding: 16px 12px; background: #3A4254; color: #ADC6FF">Documents</div><div style="padding: 16px 12px; background: #523F27; color: #FFB95F">Compressed</div><div style="padding: 16px 12px; background: #2E4742; color: #4FDBC8">Programs</div><div style="padding: 16px 12px; background: #3B4252; color: #BFC6DA">Subtitles</div><div style="padding: 16px 12px; background: #3C452F; color: #91DB2A">Torrents</div><div style="padding: 16px 12px; background: #484232; color: #D0C6B0">Others</div><div style="padding: 16px 12px; background: #404054; color: #C0C1FF">Streams</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1760}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

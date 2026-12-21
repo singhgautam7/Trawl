@@ -1,0 +1,3292 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 1760,
+      "title": "Buoy, light and dark",
+      "page": "colour"
+    },
+    {
+      "file": "IconB1.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 400,
+      "h": 812,
+      "title": "B1. Shorter bar, recommended",
+      "page": "icon"
+    },
+    {
+      "file": "IconB2.dc.html",
+      "x": 480,
+      "y": 0,
+      "w": 400,
+      "h": 812,
+      "title": "B2. Even bar",
+      "page": "icon"
+    },
+    {
+      "file": "IconB3.dc.html",
+      "x": 960,
+      "y": 0,
+      "w": 400,
+      "h": 812,
+      "title": "B3. Wider arrow",
+      "page": "icon"
+    },
+    {
+      "file": "IconLineup.dc.html",
+      "x": 0,
+      "y": 932,
+      "w": 1360,
+      "h": 520,
+      "title": "48 dp line-up",
+      "page": "icon"
+    },
+    {
+      "file": "Motion.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1520,
+      "h": 2033,
+      "title": "Motion storyboards",
+      "page": "motion"
+    },
+    {
+      "file": "DownloadRow.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1120,
+      "h": 950,
+      "title": "R1. Every row state",
+      "page": "row-light"
+    },
+    {
+      "file": "DownloadRowDark.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1120,
+      "h": 950,
+      "title": "R1. Every row state",
+      "page": "row-dark"
+    },
+    {
+      "file": "Welcome.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "O1. Welcome",
+      "page": "onboarding-light"
+    },
+    {
+      "file": "Setup.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "O2. Set up",
+      "page": "onboarding-light"
+    },
+    {
+      "file": "SetupNotify.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "O3. Notifications explainer",
+      "page": "onboarding-light"
+    },
+    {
+      "file": "SetupFolderRefused.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "O4. Folder not allowed",
+      "page": "onboarding-light"
+    },
+    {
+      "file": "WelcomeDark.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "O1. Welcome",
+      "page": "onboarding-dark"
+    },
+    {
+      "file": "SetupDark.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "O2. Set up",
+      "page": "onboarding-dark"
+    },
+    {
+      "file": "SetupNotifyDark.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "O3. Notifications explainer",
+      "page": "onboarding-dark"
+    },
+    {
+      "file": "SetupFolderRefusedDark.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "O4. Folder not allowed",
+      "page": "onboarding-dark"
+    },
+    {
+      "file": "Home.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "H1. Home, busy evening",
+      "page": "home-light"
+    },
+    {
+      "file": "HomeScrolled.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "H2. Home, scrolled",
+      "page": "home-light"
+    },
+    {
+      "file": "HomeEmpty.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "H3. Home, first run",
+      "page": "home-light"
+    },
+    {
+      "file": "HomeOffline.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "H4. Home, offline",
+      "page": "home-light"
+    },
+    {
+      "file": "HomeNotifOff.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "H5. Home, notifications off",
+      "page": "home-light"
+    },
+    {
+      "file": "HomeSmartSearch.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "H6. Smart bar, searching",
+      "page": "home-light"
+    },
+    {
+      "file": "HomeSmartLink.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "H7. Smart bar, link pasted",
+      "page": "home-light"
+    },
+    {
+      "file": "HomeDark.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "H1. Home, busy evening",
+      "page": "home-dark"
+    },
+    {
+      "file": "HomeDarkScrolled.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "H2. Home, scrolled",
+      "page": "home-dark"
+    },
+    {
+      "file": "HomeEmptyDark.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "H3. Home, first run",
+      "page": "home-dark"
+    },
+    {
+      "file": "HomeOfflineDark.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "H4. Home, offline",
+      "page": "home-dark"
+    },
+    {
+      "file": "HomeNotifOffDark.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "H5. Home, notifications off",
+      "page": "home-dark"
+    },
+    {
+      "file": "HomeSmartSearchDark.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "H6. Smart bar, searching",
+      "page": "home-dark"
+    },
+    {
+      "file": "HomeSmartLinkDark.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "H7. Smart bar, link pasted",
+      "page": "home-dark"
+    },
+    {
+      "file": "Downloads.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D1. Downloads, all",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DownloadsScrolled.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D2. Downloads, scrolled",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlDownloading.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D3. Downloading tab",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlQueued.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D4. Queued tab",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlDone.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D5. Downloaded tab",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlFailed.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D6. Failed tab",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlSearch.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D7. Search results",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlSearchNone.dc.html",
+      "x": 3080,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D8. Search, no match",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlSelect.dc.html",
+      "x": 0,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D9. Selection mode",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlMenu.dc.html",
+      "x": 440,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D10. Overflow menu",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlSort.dc.html",
+      "x": 880,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D11. Filter and sort",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlItem.dc.html",
+      "x": 1320,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D12. Item sheet, downloading",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlItemDone.dc.html",
+      "x": 1760,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D13. Item sheet, completed",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlItemFailed.dc.html",
+      "x": 2200,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D14. Item sheet, expired link",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlLimit.dc.html",
+      "x": 2640,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D15. Speed limit",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlRename.dc.html",
+      "x": 3080,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D16. Rename",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlMove.dc.html",
+      "x": 0,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D17. Move",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlRemove.dc.html",
+      "x": 440,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D18. Remove",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlUndo.dc.html",
+      "x": 880,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D19. Removed, with Undo",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlLoading.dc.html",
+      "x": 1320,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D20. Loading",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlEmptyAll.dc.html",
+      "x": 1760,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D21. Empty, All",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlEmptyActive.dc.html",
+      "x": 2200,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D22. Empty, Downloading",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlEmptyQueued.dc.html",
+      "x": 2640,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D23. Empty, Queued",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlEmptyDone.dc.html",
+      "x": 3080,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D24. Empty, Downloaded",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlEmptyFailed.dc.html",
+      "x": 0,
+      "y": 2700,
+      "w": 360,
+      "h": 780,
+      "title": "D25. Empty, Failed",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DlEmptyType.dc.html",
+      "x": 440,
+      "y": 2700,
+      "w": 360,
+      "h": 780,
+      "title": "D26. Empty, filtered",
+      "page": "downloads-light"
+    },
+    {
+      "file": "DownloadsDark.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D1. Downloads, all",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DownloadsDarkScrolled.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D2. Downloads, scrolled",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlDownloadingDark.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D3. Downloading tab",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlQueuedDark.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D4. Queued tab",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlDoneDark.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D5. Downloaded tab",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlFailedDark.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D6. Failed tab",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlSearchDark.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D7. Search results",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlSearchNoneDark.dc.html",
+      "x": 3080,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "D8. Search, no match",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlSelectDark.dc.html",
+      "x": 0,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D9. Selection mode",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlMenuDark.dc.html",
+      "x": 440,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D10. Overflow menu",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlSortDark.dc.html",
+      "x": 880,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D11. Filter and sort",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlItemDark.dc.html",
+      "x": 1320,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D12. Item sheet, downloading",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlItemDoneDark.dc.html",
+      "x": 1760,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D13. Item sheet, completed",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlItemFailedDark.dc.html",
+      "x": 2200,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D14. Item sheet, expired link",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlLimitDark.dc.html",
+      "x": 2640,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D15. Speed limit",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlRenameDark.dc.html",
+      "x": 3080,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "D16. Rename",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlMoveDark.dc.html",
+      "x": 0,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D17. Move",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlRemoveDark.dc.html",
+      "x": 440,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D18. Remove",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlUndoDark.dc.html",
+      "x": 880,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D19. Removed, with Undo",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlLoadingDark.dc.html",
+      "x": 1320,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D20. Loading",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlEmptyAllDark.dc.html",
+      "x": 1760,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D21. Empty, All",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlEmptyActiveDark.dc.html",
+      "x": 2200,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D22. Empty, Downloading",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlEmptyQueuedDark.dc.html",
+      "x": 2640,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D23. Empty, Queued",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlEmptyDoneDark.dc.html",
+      "x": 3080,
+      "y": 1800,
+      "w": 360,
+      "h": 780,
+      "title": "D24. Empty, Downloaded",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlEmptyFailedDark.dc.html",
+      "x": 0,
+      "y": 2700,
+      "w": 360,
+      "h": 780,
+      "title": "D25. Empty, Failed",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "DlEmptyTypeDark.dc.html",
+      "x": 440,
+      "y": 2700,
+      "w": 360,
+      "h": 780,
+      "title": "D26. Empty, filtered",
+      "page": "downloads-dark"
+    },
+    {
+      "file": "Add.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A1. Add",
+      "page": "add-light"
+    },
+    {
+      "file": "AddChecking.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A2. Checking the link",
+      "page": "add-light"
+    },
+    {
+      "file": "AddLink.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A3. One link, checked",
+      "page": "add-light"
+    },
+    {
+      "file": "AddWebPage.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A4. Link is a web page",
+      "page": "add-light"
+    },
+    {
+      "file": "AddSignIn.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A5. Sign-in needed",
+      "page": "add-light"
+    },
+    {
+      "file": "AddUnreachable.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A6. Site not reachable",
+      "page": "add-light"
+    },
+    {
+      "file": "AddMany.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A7. Many links",
+      "page": "add-light"
+    },
+    {
+      "file": "Editor.dc.html",
+      "x": 3080,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A8. Download editor",
+      "page": "add-light"
+    },
+    {
+      "file": "EditorMore.dc.html",
+      "x": 0,
+      "y": 900,
+      "w": 360,
+      "h": 1675,
+      "title": "A9. Editor, More options (full page)",
+      "page": "add-light"
+    },
+    {
+      "file": "EditorNoSpace.dc.html",
+      "x": 440,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "A10. Not enough space",
+      "page": "add-light"
+    },
+    {
+      "file": "EditorFat32.dc.html",
+      "x": 880,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "A11. File over 4 GB on this card",
+      "page": "add-light"
+    },
+    {
+      "file": "EditorExists.dc.html",
+      "x": 1320,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "A12. Name already exists",
+      "page": "add-light"
+    },
+    {
+      "file": "AddDuplicate.dc.html",
+      "x": 1760,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "A13. Link already in the list",
+      "page": "add-light"
+    },
+    {
+      "file": "Share.dc.html",
+      "x": 2200,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "A14. Shared from another app",
+      "page": "add-light"
+    },
+    {
+      "file": "ShareNoLink.dc.html",
+      "x": 2640,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "A15. Shared text without a link",
+      "page": "add-light"
+    },
+    {
+      "file": "Added.dc.html",
+      "x": 3080,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "A16. Added, with Undo",
+      "page": "add-light"
+    },
+    {
+      "file": "AddDark.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A1. Add",
+      "page": "add-dark"
+    },
+    {
+      "file": "AddCheckingDark.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A2. Checking the link",
+      "page": "add-dark"
+    },
+    {
+      "file": "AddLinkDark.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A3. One link, checked",
+      "page": "add-dark"
+    },
+    {
+      "file": "AddWebPageDark.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A4. Link is a web page",
+      "page": "add-dark"
+    },
+    {
+      "file": "AddSignInDark.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A5. Sign-in needed",
+      "page": "add-dark"
+    },
+    {
+      "file": "AddUnreachableDark.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A6. Site not reachable",
+      "page": "add-dark"
+    },
+    {
+      "file": "AddManyDark.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A7. Many links",
+      "page": "add-dark"
+    },
+    {
+      "file": "EditorDark.dc.html",
+      "x": 3080,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "A8. Download editor",
+      "page": "add-dark"
+    },
+    {
+      "file": "EditorMoreDark.dc.html",
+      "x": 0,
+      "y": 900,
+      "w": 360,
+      "h": 1675,
+      "title": "A9. Editor, More options (full page)",
+      "page": "add-dark"
+    },
+    {
+      "file": "EditorNoSpaceDark.dc.html",
+      "x": 440,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "A10. Not enough space",
+      "page": "add-dark"
+    },
+    {
+      "file": "EditorFat32Dark.dc.html",
+      "x": 880,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "A11. File over 4 GB on this card",
+      "page": "add-dark"
+    },
+    {
+      "file": "EditorExistsDark.dc.html",
+      "x": 1320,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "A12. Name already exists",
+      "page": "add-dark"
+    },
+    {
+      "file": "AddDuplicateDark.dc.html",
+      "x": 1760,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "A13. Link already in the list",
+      "page": "add-dark"
+    },
+    {
+      "file": "ShareDark.dc.html",
+      "x": 2200,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "A14. Shared from another app",
+      "page": "add-dark"
+    },
+    {
+      "file": "ShareNoLinkDark.dc.html",
+      "x": 2640,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "A15. Shared text without a link",
+      "page": "add-dark"
+    },
+    {
+      "file": "AddedDark.dc.html",
+      "x": 3080,
+      "y": 900,
+      "w": 360,
+      "h": 780,
+      "title": "A16. Added, with Undo",
+      "page": "add-dark"
+    },
+    {
+      "file": "Details.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "I1. Direct file, downloading",
+      "page": "details-light"
+    },
+    {
+      "file": "DetailsScrolled.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "I2. Direct file, scrolled",
+      "page": "details-light"
+    },
+    {
+      "file": "DetailsDone.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 972,
+      "title": "I3. Completed",
+      "page": "details-light"
+    },
+    {
+      "file": "DetailsFailed.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 958,
+      "title": "I4. Failed",
+      "page": "details-light"
+    },
+    {
+      "file": "RefreshLink.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "I5. Refresh link sheet",
+      "page": "details-light"
+    },
+    {
+      "file": "DetailsStream.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "I6. Stream, downloading pieces",
+      "page": "details-light"
+    },
+    {
+      "file": "DetailsMerging.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 841,
+      "title": "I7. Stream, merging",
+      "page": "details-light"
+    },
+    {
+      "file": "TorrentFiles.dc.html",
+      "x": 3080,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "I8. Torrent, Files",
+      "page": "details-light"
+    },
+    {
+      "file": "TorrentPeers.dc.html",
+      "x": 0,
+      "y": 1092,
+      "w": 360,
+      "h": 780,
+      "title": "I9. Torrent, Peers",
+      "page": "details-light"
+    },
+    {
+      "file": "TorrentTrackers.dc.html",
+      "x": 440,
+      "y": 1092,
+      "w": 360,
+      "h": 780,
+      "title": "I10. Torrent, Trackers",
+      "page": "details-light"
+    },
+    {
+      "file": "TorrentInfo.dc.html",
+      "x": 880,
+      "y": 1092,
+      "w": 360,
+      "h": 780,
+      "title": "I11. Torrent, Info",
+      "page": "details-light"
+    },
+    {
+      "file": "DetailsMenu.dc.html",
+      "x": 1320,
+      "y": 1092,
+      "w": 360,
+      "h": 780,
+      "title": "I12. Details menu",
+      "page": "details-light"
+    },
+    {
+      "file": "RefreshLinkDone.dc.html",
+      "x": 1760,
+      "y": 1092,
+      "w": 360,
+      "h": 780,
+      "title": "I13. Refresh link, finished file",
+      "page": "details-light"
+    },
+    {
+      "file": "DetailsDark.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "I1. Direct file, downloading",
+      "page": "details-dark"
+    },
+    {
+      "file": "DetailsDarkScrolled.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "I2. Direct file, scrolled",
+      "page": "details-dark"
+    },
+    {
+      "file": "DetailsDoneDark.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 972,
+      "title": "I3. Completed",
+      "page": "details-dark"
+    },
+    {
+      "file": "DetailsFailedDark.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 958,
+      "title": "I4. Failed",
+      "page": "details-dark"
+    },
+    {
+      "file": "RefreshLinkDark.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "I5. Refresh link sheet",
+      "page": "details-dark"
+    },
+    {
+      "file": "DetailsStreamDark.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "I6. Stream, downloading pieces",
+      "page": "details-dark"
+    },
+    {
+      "file": "DetailsMergingDark.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 841,
+      "title": "I7. Stream, merging",
+      "page": "details-dark"
+    },
+    {
+      "file": "TorrentFilesDark.dc.html",
+      "x": 3080,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "I8. Torrent, Files",
+      "page": "details-dark"
+    },
+    {
+      "file": "TorrentPeersDark.dc.html",
+      "x": 0,
+      "y": 1092,
+      "w": 360,
+      "h": 780,
+      "title": "I9. Torrent, Peers",
+      "page": "details-dark"
+    },
+    {
+      "file": "TorrentTrackersDark.dc.html",
+      "x": 440,
+      "y": 1092,
+      "w": 360,
+      "h": 780,
+      "title": "I10. Torrent, Trackers",
+      "page": "details-dark"
+    },
+    {
+      "file": "TorrentInfoDark.dc.html",
+      "x": 880,
+      "y": 1092,
+      "w": 360,
+      "h": 780,
+      "title": "I11. Torrent, Info",
+      "page": "details-dark"
+    },
+    {
+      "file": "DetailsMenuDark.dc.html",
+      "x": 1320,
+      "y": 1092,
+      "w": 360,
+      "h": 780,
+      "title": "I12. Details menu",
+      "page": "details-dark"
+    },
+    {
+      "file": "RefreshLinkDoneDark.dc.html",
+      "x": 1760,
+      "y": 1092,
+      "w": 360,
+      "h": 780,
+      "title": "I13. Refresh link, finished file",
+      "page": "details-dark"
+    },
+    {
+      "file": "BrowserNewTab.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "B1. New tab",
+      "page": "found-light"
+    },
+    {
+      "file": "BrowserPage.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "B2. Page with files found",
+      "page": "found-light"
+    },
+    {
+      "file": "FoundMedia.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "B3. Found on this page",
+      "page": "found-light"
+    },
+    {
+      "file": "FoundMediaSelect.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "B4. Found, selecting",
+      "page": "found-light"
+    },
+    {
+      "file": "FoundProtected.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "B5. Protected video",
+      "page": "found-light"
+    },
+    {
+      "file": "FoundEmpty.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "B6. Nothing found yet",
+      "page": "found-light"
+    },
+    {
+      "file": "Quality.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "B7. Quality picker",
+      "page": "found-light"
+    },
+    {
+      "file": "PageTools.dc.html",
+      "x": 3080,
+      "y": 0,
+      "w": 360,
+      "h": 1190,
+      "title": "B8. Page tools (scrolls)",
+      "page": "found-light"
+    },
+    {
+      "file": "Tabs.dc.html",
+      "x": 0,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B9. Tabs",
+      "page": "found-light"
+    },
+    {
+      "file": "TabsIncognito.dc.html",
+      "x": 440,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B10. Tabs, incognito",
+      "page": "found-light"
+    },
+    {
+      "file": "Bookmarks.dc.html",
+      "x": 880,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B11. Bookmarks",
+      "page": "found-light"
+    },
+    {
+      "file": "History.dc.html",
+      "x": 1320,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B12. History",
+      "page": "found-light"
+    },
+    {
+      "file": "AdBlock.dc.html",
+      "x": 1760,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B13. Ad blocker panel",
+      "page": "found-light"
+    },
+    {
+      "file": "Intercept.dc.html",
+      "x": 2200,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B14. Page started a download",
+      "page": "found-light"
+    },
+    {
+      "file": "CantLoad.dc.html",
+      "x": 2640,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B15. Page can’t load",
+      "page": "found-light"
+    },
+    {
+      "file": "ClearData.dc.html",
+      "x": 3080,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B16. Clear browsing data",
+      "page": "found-light"
+    },
+    {
+      "file": "BrowserIncognito.dc.html",
+      "x": 0,
+      "y": 2210,
+      "w": 360,
+      "h": 780,
+      "title": "B17. New tab, incognito",
+      "page": "found-light"
+    },
+    {
+      "file": "BrowserNewTabDark.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "B1. New tab",
+      "page": "found-dark"
+    },
+    {
+      "file": "BrowserPageDark.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "B2. Page with files found",
+      "page": "found-dark"
+    },
+    {
+      "file": "FoundMediaDark.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "B3. Found on this page",
+      "page": "found-dark"
+    },
+    {
+      "file": "FoundMediaDarkSelect.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "B4. Found, selecting",
+      "page": "found-dark"
+    },
+    {
+      "file": "FoundProtectedDark.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "B5. Protected video",
+      "page": "found-dark"
+    },
+    {
+      "file": "FoundEmptyDark.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "B6. Nothing found yet",
+      "page": "found-dark"
+    },
+    {
+      "file": "QualityDark.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "B7. Quality picker",
+      "page": "found-dark"
+    },
+    {
+      "file": "PageToolsDark.dc.html",
+      "x": 3080,
+      "y": 0,
+      "w": 360,
+      "h": 1190,
+      "title": "B8. Page tools (scrolls)",
+      "page": "found-dark"
+    },
+    {
+      "file": "TabsDark.dc.html",
+      "x": 0,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B9. Tabs",
+      "page": "found-dark"
+    },
+    {
+      "file": "TabsIncognitoDark.dc.html",
+      "x": 440,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B10. Tabs, incognito",
+      "page": "found-dark"
+    },
+    {
+      "file": "BookmarksDark.dc.html",
+      "x": 880,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B11. Bookmarks",
+      "page": "found-dark"
+    },
+    {
+      "file": "HistoryDark.dc.html",
+      "x": 1320,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B12. History",
+      "page": "found-dark"
+    },
+    {
+      "file": "AdBlockDark.dc.html",
+      "x": 1760,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B13. Ad blocker panel",
+      "page": "found-dark"
+    },
+    {
+      "file": "InterceptDark.dc.html",
+      "x": 2200,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B14. Page started a download",
+      "page": "found-dark"
+    },
+    {
+      "file": "CantLoadDark.dc.html",
+      "x": 2640,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B15. Page can’t load",
+      "page": "found-dark"
+    },
+    {
+      "file": "ClearDataDark.dc.html",
+      "x": 3080,
+      "y": 1310,
+      "w": 360,
+      "h": 780,
+      "title": "B16. Clear browsing data",
+      "page": "found-dark"
+    },
+    {
+      "file": "BrowserIncognitoDark.dc.html",
+      "x": 0,
+      "y": 2210,
+      "w": 360,
+      "h": 780,
+      "title": "B17. New tab, incognito",
+      "page": "found-dark"
+    },
+    {
+      "file": "TorrentAdd.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "T1. Add torrent",
+      "page": "torrents-light"
+    },
+    {
+      "file": "TorrentMeta.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "T2. Getting the details",
+      "page": "torrents-light"
+    },
+    {
+      "file": "TorrentRows.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "T3. Torrent rows",
+      "page": "torrents-light"
+    },
+    {
+      "file": "SeedLimits.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "T4. Seeding limits",
+      "page": "torrents-light"
+    },
+    {
+      "file": "TorrentDead.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "T5. Nobody is sharing",
+      "page": "torrents-light"
+    },
+    {
+      "file": "TorrentAddDark.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "T1. Add torrent",
+      "page": "torrents-dark"
+    },
+    {
+      "file": "TorrentMetaDark.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "T2. Getting the details",
+      "page": "torrents-dark"
+    },
+    {
+      "file": "TorrentRowsDark.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "T3. Torrent rows",
+      "page": "torrents-dark"
+    },
+    {
+      "file": "SeedLimitsDark.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "T4. Seeding limits",
+      "page": "torrents-dark"
+    },
+    {
+      "file": "TorrentDeadDark.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "T5. Nobody is sharing",
+      "page": "torrents-dark"
+    },
+    {
+      "file": "Queue.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "Q1. Queue",
+      "page": "queue-light"
+    },
+    {
+      "file": "Schedule.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 863,
+      "title": "Q2. Schedule",
+      "page": "queue-light"
+    },
+    {
+      "file": "ScheduleBanner.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 1027,
+      "title": "Q3. Schedule, permission missing",
+      "page": "queue-light"
+    },
+    {
+      "file": "WhyNot.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "Q4. Why isn’t it running?",
+      "page": "queue-light"
+    },
+    {
+      "file": "QueueEmpty.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "Q5. Queue, empty",
+      "page": "queue-light"
+    },
+    {
+      "file": "SchedulePick.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "Q6. Add downloads to the schedule",
+      "page": "queue-light"
+    },
+    {
+      "file": "AtOnce.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "Q7. Simultaneous downloads",
+      "page": "queue-light"
+    },
+    {
+      "file": "QueueDark.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "Q1. Queue",
+      "page": "queue-dark"
+    },
+    {
+      "file": "ScheduleDark.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 863,
+      "title": "Q2. Schedule",
+      "page": "queue-dark"
+    },
+    {
+      "file": "ScheduleBannerDark.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 1027,
+      "title": "Q3. Schedule, permission missing",
+      "page": "queue-dark"
+    },
+    {
+      "file": "WhyNotDark.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "Q4. Why isn’t it running?",
+      "page": "queue-dark"
+    },
+    {
+      "file": "QueueEmptyDark.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "Q5. Queue, empty",
+      "page": "queue-dark"
+    },
+    {
+      "file": "SchedulePickDark.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "Q6. Add downloads to the schedule",
+      "page": "queue-dark"
+    },
+    {
+      "file": "AtOnceDark.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "Q7. Simultaneous downloads",
+      "page": "queue-dark"
+    },
+    {
+      "file": "Grabber.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "G1. Set up",
+      "page": "grabber-light"
+    },
+    {
+      "file": "GrabberScan.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "G2. Looking",
+      "page": "grabber-light"
+    },
+    {
+      "file": "GrabberResults.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "G3. Files found",
+      "page": "grabber-light"
+    },
+    {
+      "file": "GrabberEmpty.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "G4. Nothing found",
+      "page": "grabber-light"
+    },
+    {
+      "file": "GrabberDark.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "G1. Set up",
+      "page": "grabber-dark"
+    },
+    {
+      "file": "GrabberScanDark.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "G2. Looking",
+      "page": "grabber-dark"
+    },
+    {
+      "file": "GrabberResultsDark.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "G3. Files found",
+      "page": "grabber-dark"
+    },
+    {
+      "file": "GrabberEmptyDark.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "G4. Nothing found",
+      "page": "grabber-dark"
+    },
+    {
+      "file": "More.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 1038,
+      "title": "M1. More (full page)",
+      "page": "more-light"
+    },
+    {
+      "file": "Permissions.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 806,
+      "title": "M2. Permissions",
+      "page": "more-light"
+    },
+    {
+      "file": "BatteryHelp.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "M3. Battery explainer",
+      "page": "more-light"
+    },
+    {
+      "file": "Analytics.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 1426,
+      "title": "M4. Analytics (full page)",
+      "page": "more-light"
+    },
+    {
+      "file": "AnalyticsEmpty.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "M5. Analytics, empty",
+      "page": "more-light"
+    },
+    {
+      "file": "Backup.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 1225,
+      "title": "M6. Backup and restore (full page)",
+      "page": "more-light"
+    },
+    {
+      "file": "RestorePreview.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "M7. Restore, preview",
+      "page": "more-light"
+    },
+    {
+      "file": "HowTo.dc.html",
+      "x": 3080,
+      "y": 0,
+      "w": 360,
+      "h": 842,
+      "title": "M8. How to use",
+      "page": "more-light"
+    },
+    {
+      "file": "About.dc.html",
+      "x": 0,
+      "y": 1546,
+      "w": 360,
+      "h": 1162,
+      "title": "M9. About (full page)",
+      "page": "more-light"
+    },
+    {
+      "file": "SpeedTest.dc.html",
+      "x": 440,
+      "y": 1546,
+      "w": 360,
+      "h": 780,
+      "title": "M10. Speed test, ready",
+      "page": "more-light"
+    },
+    {
+      "file": "SpeedTestRun.dc.html",
+      "x": 880,
+      "y": 1546,
+      "w": 360,
+      "h": 780,
+      "title": "M11. Speed test, running",
+      "page": "more-light"
+    },
+    {
+      "file": "SpeedTestDone.dc.html",
+      "x": 1320,
+      "y": 1546,
+      "w": 360,
+      "h": 855,
+      "title": "M12. Speed test, result",
+      "page": "more-light"
+    },
+    {
+      "file": "SpeedTestData.dc.html",
+      "x": 1760,
+      "y": 1546,
+      "w": 360,
+      "h": 780,
+      "title": "M13. Speed test on mobile data",
+      "page": "more-light"
+    },
+    {
+      "file": "SpeedTestFail.dc.html",
+      "x": 2200,
+      "y": 1546,
+      "w": 360,
+      "h": 780,
+      "title": "M14. Speed test, offline",
+      "page": "more-light"
+    },
+    {
+      "file": "RestoreStrategy.dc.html",
+      "x": 2640,
+      "y": 1546,
+      "w": 360,
+      "h": 780,
+      "title": "M15. Restore, strategy open",
+      "page": "more-light"
+    },
+    {
+      "file": "MoreDark.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 1038,
+      "title": "M1. More (full page)",
+      "page": "more-dark"
+    },
+    {
+      "file": "PermissionsDark.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 806,
+      "title": "M2. Permissions",
+      "page": "more-dark"
+    },
+    {
+      "file": "BatteryHelpDark.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "M3. Battery explainer",
+      "page": "more-dark"
+    },
+    {
+      "file": "AnalyticsDark.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 1426,
+      "title": "M4. Analytics (full page)",
+      "page": "more-dark"
+    },
+    {
+      "file": "AnalyticsEmptyDark.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "M5. Analytics, empty",
+      "page": "more-dark"
+    },
+    {
+      "file": "BackupDark.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 1225,
+      "title": "M6. Backup and restore (full page)",
+      "page": "more-dark"
+    },
+    {
+      "file": "RestorePreviewDark.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "M7. Restore, preview",
+      "page": "more-dark"
+    },
+    {
+      "file": "HowToDark.dc.html",
+      "x": 3080,
+      "y": 0,
+      "w": 360,
+      "h": 842,
+      "title": "M8. How to use",
+      "page": "more-dark"
+    },
+    {
+      "file": "AboutDark.dc.html",
+      "x": 0,
+      "y": 1546,
+      "w": 360,
+      "h": 1162,
+      "title": "M9. About (full page)",
+      "page": "more-dark"
+    },
+    {
+      "file": "SpeedTestDark.dc.html",
+      "x": 440,
+      "y": 1546,
+      "w": 360,
+      "h": 780,
+      "title": "M10. Speed test, ready",
+      "page": "more-dark"
+    },
+    {
+      "file": "SpeedTestRunDark.dc.html",
+      "x": 880,
+      "y": 1546,
+      "w": 360,
+      "h": 780,
+      "title": "M11. Speed test, running",
+      "page": "more-dark"
+    },
+    {
+      "file": "SpeedTestDoneDark.dc.html",
+      "x": 1320,
+      "y": 1546,
+      "w": 360,
+      "h": 855,
+      "title": "M12. Speed test, result",
+      "page": "more-dark"
+    },
+    {
+      "file": "SpeedTestDataDark.dc.html",
+      "x": 1760,
+      "y": 1546,
+      "w": 360,
+      "h": 780,
+      "title": "M13. Speed test on mobile data",
+      "page": "more-dark"
+    },
+    {
+      "file": "SpeedTestFailDark.dc.html",
+      "x": 2200,
+      "y": 1546,
+      "w": 360,
+      "h": 780,
+      "title": "M14. Speed test, offline",
+      "page": "more-dark"
+    },
+    {
+      "file": "RestoreStrategyDark.dc.html",
+      "x": 2640,
+      "y": 1546,
+      "w": 360,
+      "h": 780,
+      "title": "M15. Restore, strategy open",
+      "page": "more-dark"
+    },
+    {
+      "file": "Settings.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 1306,
+      "title": "S1. Settings (full page)",
+      "page": "settings-light"
+    },
+    {
+      "file": "SettingsSearch.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "S2. Settings, search",
+      "page": "settings-light"
+    },
+    {
+      "file": "SettingsSearchNone.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "S3. Settings, no match",
+      "page": "settings-light"
+    },
+    {
+      "file": "SetDownloads.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 1240,
+      "title": "S4. Downloads",
+      "page": "settings-light"
+    },
+    {
+      "file": "SetFolders.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 1318,
+      "title": "S5. Folders",
+      "page": "settings-light"
+    },
+    {
+      "file": "SetNetwork.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 990,
+      "title": "S6. Network",
+      "page": "settings-light"
+    },
+    {
+      "file": "SetQueueAndSchedule.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "S7. Queue and schedule",
+      "page": "settings-light"
+    },
+    {
+      "file": "SetNotifications.dc.html",
+      "x": 3080,
+      "y": 0,
+      "w": 360,
+      "h": 1229,
+      "title": "S8. Notifications",
+      "page": "settings-light"
+    },
+    {
+      "file": "SetBrowser.dc.html",
+      "x": 0,
+      "y": 1438,
+      "w": 360,
+      "h": 780,
+      "title": "S9. Browser",
+      "page": "settings-light"
+    },
+    {
+      "file": "SetAdBlocking.dc.html",
+      "x": 440,
+      "y": 1438,
+      "w": 360,
+      "h": 974,
+      "title": "S10. Ad blocking",
+      "page": "settings-light"
+    },
+    {
+      "file": "SetTorrents.dc.html",
+      "x": 880,
+      "y": 1438,
+      "w": 360,
+      "h": 780,
+      "title": "S11. Torrents",
+      "page": "settings-light"
+    },
+    {
+      "file": "SetLinkCapture.dc.html",
+      "x": 1320,
+      "y": 1438,
+      "w": 360,
+      "h": 1168,
+      "title": "S12. Link capture",
+      "page": "settings-light"
+    },
+    {
+      "file": "SetAdvanced.dc.html",
+      "x": 1760,
+      "y": 1438,
+      "w": 360,
+      "h": 780,
+      "title": "S13. Advanced",
+      "page": "settings-light"
+    },
+    {
+      "file": "SetAppearance.dc.html",
+      "x": 2200,
+      "y": 1438,
+      "w": 360,
+      "h": 780,
+      "title": "S14. Appearance",
+      "page": "settings-light"
+    },
+    {
+      "file": "SettingsDark.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 1306,
+      "title": "S1. Settings (full page)",
+      "page": "settings-dark"
+    },
+    {
+      "file": "SettingsSearchDark.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "S2. Settings, search",
+      "page": "settings-dark"
+    },
+    {
+      "file": "SettingsSearchNoneDark.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "S3. Settings, no match",
+      "page": "settings-dark"
+    },
+    {
+      "file": "SetDownloadsDark.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 1240,
+      "title": "S4. Downloads",
+      "page": "settings-dark"
+    },
+    {
+      "file": "SetFoldersDark.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 1318,
+      "title": "S5. Folders",
+      "page": "settings-dark"
+    },
+    {
+      "file": "SetNetworkDark.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 990,
+      "title": "S6. Network",
+      "page": "settings-dark"
+    },
+    {
+      "file": "SetQueueAndScheduleDark.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "S7. Queue and schedule",
+      "page": "settings-dark"
+    },
+    {
+      "file": "SetNotificationsDark.dc.html",
+      "x": 3080,
+      "y": 0,
+      "w": 360,
+      "h": 1229,
+      "title": "S8. Notifications",
+      "page": "settings-dark"
+    },
+    {
+      "file": "SetBrowserDark.dc.html",
+      "x": 0,
+      "y": 1438,
+      "w": 360,
+      "h": 780,
+      "title": "S9. Browser",
+      "page": "settings-dark"
+    },
+    {
+      "file": "SetAdBlockingDark.dc.html",
+      "x": 440,
+      "y": 1438,
+      "w": 360,
+      "h": 974,
+      "title": "S10. Ad blocking",
+      "page": "settings-dark"
+    },
+    {
+      "file": "SetTorrentsDark.dc.html",
+      "x": 880,
+      "y": 1438,
+      "w": 360,
+      "h": 780,
+      "title": "S11. Torrents",
+      "page": "settings-dark"
+    },
+    {
+      "file": "SetLinkCaptureDark.dc.html",
+      "x": 1320,
+      "y": 1438,
+      "w": 360,
+      "h": 1168,
+      "title": "S12. Link capture",
+      "page": "settings-dark"
+    },
+    {
+      "file": "SetAdvancedDark.dc.html",
+      "x": 1760,
+      "y": 1438,
+      "w": 360,
+      "h": 780,
+      "title": "S13. Advanced",
+      "page": "settings-dark"
+    },
+    {
+      "file": "SetAppearanceDark.dc.html",
+      "x": 2200,
+      "y": 1438,
+      "w": 360,
+      "h": 780,
+      "title": "S14. Appearance",
+      "page": "settings-dark"
+    },
+    {
+      "file": "SetDownloadsAfterADownload.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "P1. Downloads, After a download",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetDownloadsStreams.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "P2. Downloads, Streams",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetDownloadsRetries.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 783,
+      "title": "P3. Downloads, Retries",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetDownloadsAdvanced.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "P4. Downloads, Advanced",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetFoldersAfterADownload.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "P5. Folders, After a download",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetNetworkProxy.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "P6. Network, Proxy",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetNetworkDns.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "P7. Network, DNS",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetNetworkAdvanced.dc.html",
+      "x": 3080,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "P8. Network, Advanced",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetQueueAndScheduleSchedule.dc.html",
+      "x": 0,
+      "y": 903,
+      "w": 360,
+      "h": 780,
+      "title": "P9. Queue and schedule, Schedule",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetQueueAndScheduleBatteryAndBackground.dc.html",
+      "x": 440,
+      "y": 903,
+      "w": 360,
+      "h": 780,
+      "title": "P10. Queue and schedule, Battery and background",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetQueueAndScheduleAdvanced.dc.html",
+      "x": 880,
+      "y": 903,
+      "w": 360,
+      "h": 780,
+      "title": "P11. Queue and schedule, Advanced",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetNotificationsFloatingWindow.dc.html",
+      "x": 1320,
+      "y": 903,
+      "w": 360,
+      "h": 780,
+      "title": "P12. Notifications, Floating window",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetBrowserFindingFiles.dc.html",
+      "x": 1760,
+      "y": 903,
+      "w": 360,
+      "h": 876,
+      "title": "P13. Browser, Finding files",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetBrowserSearchAndStart.dc.html",
+      "x": 2200,
+      "y": 903,
+      "w": 360,
+      "h": 780,
+      "title": "P14. Browser, Search and start",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetBrowserTabs.dc.html",
+      "x": 2640,
+      "y": 903,
+      "w": 360,
+      "h": 780,
+      "title": "P15. Browser, Tabs",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetBrowserPagesAndVideo.dc.html",
+      "x": 3080,
+      "y": 903,
+      "w": 360,
+      "h": 874,
+      "title": "P16. Browser, Pages and video",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetBrowserPrivacy.dc.html",
+      "x": 0,
+      "y": 1899,
+      "w": 360,
+      "h": 780,
+      "title": "P17. Browser, Privacy",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetBrowserSites.dc.html",
+      "x": 440,
+      "y": 1899,
+      "w": 360,
+      "h": 780,
+      "title": "P18. Browser, Sites",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetBrowserBookmarks.dc.html",
+      "x": 880,
+      "y": 1899,
+      "w": 360,
+      "h": 780,
+      "title": "P19. Browser, Bookmarks",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetBrowserAdvanced.dc.html",
+      "x": 1320,
+      "y": 1899,
+      "w": 360,
+      "h": 780,
+      "title": "P20. Browser, Advanced",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetTorrentsSharing.dc.html",
+      "x": 1760,
+      "y": 1899,
+      "w": 360,
+      "h": 780,
+      "title": "P21. Torrents, Sharing",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetTorrentsTrackers.dc.html",
+      "x": 2200,
+      "y": 1899,
+      "w": 360,
+      "h": 780,
+      "title": "P22. Torrents, Trackers",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetTorrentsAdvanced.dc.html",
+      "x": 2640,
+      "y": 1899,
+      "w": 360,
+      "h": 780,
+      "title": "P23. Torrents, Advanced",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetAppearanceTheme.dc.html",
+      "x": 3080,
+      "y": 1899,
+      "w": 360,
+      "h": 1251,
+      "title": "P24. Appearance, Theme",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetAppearanceHeader.dc.html",
+      "x": 0,
+      "y": 3270,
+      "w": 360,
+      "h": 780,
+      "title": "P25. Appearance, Header",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetAppearanceList.dc.html",
+      "x": 440,
+      "y": 3270,
+      "w": 360,
+      "h": 1002,
+      "title": "P26. Appearance, Downloads list",
+      "page": "inner-light"
+    },
+    {
+      "file": "SetDownloadsAfterADownloadDark.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "P1. Downloads, After a download",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetDownloadsStreamsDark.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "P2. Downloads, Streams",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetDownloadsRetriesDark.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 783,
+      "title": "P3. Downloads, Retries",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetDownloadsAdvancedDark.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "P4. Downloads, Advanced",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetFoldersAfterADownloadDark.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "P5. Folders, After a download",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetNetworkProxyDark.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "P6. Network, Proxy",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetNetworkDnsDark.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "P7. Network, DNS",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetNetworkAdvancedDark.dc.html",
+      "x": 3080,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "P8. Network, Advanced",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetQueueAndScheduleScheduleDark.dc.html",
+      "x": 0,
+      "y": 903,
+      "w": 360,
+      "h": 780,
+      "title": "P9. Queue and schedule, Schedule",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetQueueAndScheduleBatteryAndBackgroundDark.dc.html",
+      "x": 440,
+      "y": 903,
+      "w": 360,
+      "h": 780,
+      "title": "P10. Queue and schedule, Battery and background",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetQueueAndScheduleAdvancedDark.dc.html",
+      "x": 880,
+      "y": 903,
+      "w": 360,
+      "h": 780,
+      "title": "P11. Queue and schedule, Advanced",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetNotificationsFloatingWindowDark.dc.html",
+      "x": 1320,
+      "y": 903,
+      "w": 360,
+      "h": 780,
+      "title": "P12. Notifications, Floating window",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetBrowserFindingFilesDark.dc.html",
+      "x": 1760,
+      "y": 903,
+      "w": 360,
+      "h": 876,
+      "title": "P13. Browser, Finding files",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetBrowserSearchAndStartDark.dc.html",
+      "x": 2200,
+      "y": 903,
+      "w": 360,
+      "h": 780,
+      "title": "P14. Browser, Search and start",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetBrowserTabsDark.dc.html",
+      "x": 2640,
+      "y": 903,
+      "w": 360,
+      "h": 780,
+      "title": "P15. Browser, Tabs",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetBrowserPagesAndVideoDark.dc.html",
+      "x": 3080,
+      "y": 903,
+      "w": 360,
+      "h": 874,
+      "title": "P16. Browser, Pages and video",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetBrowserPrivacyDark.dc.html",
+      "x": 0,
+      "y": 1899,
+      "w": 360,
+      "h": 780,
+      "title": "P17. Browser, Privacy",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetBrowserSitesDark.dc.html",
+      "x": 440,
+      "y": 1899,
+      "w": 360,
+      "h": 780,
+      "title": "P18. Browser, Sites",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetBrowserBookmarksDark.dc.html",
+      "x": 880,
+      "y": 1899,
+      "w": 360,
+      "h": 780,
+      "title": "P19. Browser, Bookmarks",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetBrowserAdvancedDark.dc.html",
+      "x": 1320,
+      "y": 1899,
+      "w": 360,
+      "h": 780,
+      "title": "P20. Browser, Advanced",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetTorrentsSharingDark.dc.html",
+      "x": 1760,
+      "y": 1899,
+      "w": 360,
+      "h": 780,
+      "title": "P21. Torrents, Sharing",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetTorrentsTrackersDark.dc.html",
+      "x": 2200,
+      "y": 1899,
+      "w": 360,
+      "h": 780,
+      "title": "P22. Torrents, Trackers",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetTorrentsAdvancedDark.dc.html",
+      "x": 2640,
+      "y": 1899,
+      "w": 360,
+      "h": 780,
+      "title": "P23. Torrents, Advanced",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetAppearanceThemeDark.dc.html",
+      "x": 3080,
+      "y": 1899,
+      "w": 360,
+      "h": 1251,
+      "title": "P24. Appearance, Theme",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetAppearanceHeaderDark.dc.html",
+      "x": 0,
+      "y": 3270,
+      "w": 360,
+      "h": 780,
+      "title": "P25. Appearance, Header",
+      "page": "inner-dark"
+    },
+    {
+      "file": "SetAppearanceListDark.dc.html",
+      "x": 440,
+      "y": 3270,
+      "w": 360,
+      "h": 1002,
+      "title": "P26. Appearance, Downloads list",
+      "page": "inner-dark"
+    },
+    {
+      "file": "ErrorBoard.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1640,
+      "h": 2391,
+      "title": "E1. Every error, grouped as in the catalogue",
+      "page": "errors-light"
+    },
+    {
+      "file": "FixSheet.dc.html",
+      "x": 0,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E2. Fix sheet, the pattern",
+      "page": "errors-light"
+    },
+    {
+      "file": "FixPieces.dc.html",
+      "x": 440,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E3. Fix, missing pieces",
+      "page": "errors-light"
+    },
+    {
+      "file": "FixChanged.dc.html",
+      "x": 880,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E4. Fix, file changed",
+      "page": "errors-light"
+    },
+    {
+      "file": "FixCert.dc.html",
+      "x": 1320,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E5. Fix, untrusted certificate",
+      "page": "errors-light"
+    },
+    {
+      "file": "FixCantResume.dc.html",
+      "x": 1760,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E6. Fix, can’t resume",
+      "page": "errors-light"
+    },
+    {
+      "file": "SignIn.dc.html",
+      "x": 2200,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E7. Sign in",
+      "page": "errors-light"
+    },
+    {
+      "file": "StorageFull.dc.html",
+      "x": 2640,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E8. Storage full, several running",
+      "page": "errors-light"
+    },
+    {
+      "file": "FolderLost.dc.html",
+      "x": 3080,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E9. Download folder lost",
+      "page": "errors-light"
+    },
+    {
+      "file": "ListReset.dc.html",
+      "x": 0,
+      "y": 3411,
+      "w": 360,
+      "h": 780,
+      "title": "E10. List reset after a crash",
+      "page": "errors-light"
+    },
+    {
+      "file": "ErrorBoardDark.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1640,
+      "h": 2391,
+      "title": "E1. Every error, grouped as in the catalogue",
+      "page": "errors-dark"
+    },
+    {
+      "file": "FixSheetDark.dc.html",
+      "x": 0,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E2. Fix sheet, the pattern",
+      "page": "errors-dark"
+    },
+    {
+      "file": "FixPiecesDark.dc.html",
+      "x": 440,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E3. Fix, missing pieces",
+      "page": "errors-dark"
+    },
+    {
+      "file": "FixChangedDark.dc.html",
+      "x": 880,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E4. Fix, file changed",
+      "page": "errors-dark"
+    },
+    {
+      "file": "FixCertDark.dc.html",
+      "x": 1320,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E5. Fix, untrusted certificate",
+      "page": "errors-dark"
+    },
+    {
+      "file": "FixCantResumeDark.dc.html",
+      "x": 1760,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E6. Fix, can’t resume",
+      "page": "errors-dark"
+    },
+    {
+      "file": "SignInDark.dc.html",
+      "x": 2200,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E7. Sign in",
+      "page": "errors-dark"
+    },
+    {
+      "file": "StorageFullDark.dc.html",
+      "x": 2640,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E8. Storage full, several running",
+      "page": "errors-dark"
+    },
+    {
+      "file": "FolderLostDark.dc.html",
+      "x": 3080,
+      "y": 2511,
+      "w": 360,
+      "h": 780,
+      "title": "E9. Download folder lost",
+      "page": "errors-dark"
+    },
+    {
+      "file": "ListResetDark.dc.html",
+      "x": 0,
+      "y": 3411,
+      "w": 360,
+      "h": 780,
+      "title": "E10. List reset after a crash",
+      "page": "errors-dark"
+    },
+    {
+      "file": "NotifProgress.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "X1. Notifications, progress",
+      "page": "surfaces-light"
+    },
+    {
+      "file": "NotifResults.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "X2. Notifications, results and waiting",
+      "page": "surfaces-light"
+    },
+    {
+      "file": "NotifMore.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 822,
+      "title": "X3. Notifications, less common",
+      "page": "surfaces-light"
+    },
+    {
+      "file": "Widgets.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "X4. Home-screen widgets",
+      "page": "surfaces-light"
+    },
+    {
+      "file": "Tiles.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "X5. Quick settings tiles",
+      "page": "surfaces-light"
+    },
+    {
+      "file": "Overlay.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "X6. Floating progress window",
+      "page": "surfaces-light"
+    },
+    {
+      "file": "Splash.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "X7. Splash",
+      "page": "surfaces-light"
+    },
+    {
+      "file": "NotifProgressDark.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "X1. Notifications, progress",
+      "page": "surfaces-dark"
+    },
+    {
+      "file": "NotifResultsDark.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "X2. Notifications, results and waiting",
+      "page": "surfaces-dark"
+    },
+    {
+      "file": "NotifMoreDark.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 822,
+      "title": "X3. Notifications, less common",
+      "page": "surfaces-dark"
+    },
+    {
+      "file": "WidgetsDark.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "X4. Home-screen widgets",
+      "page": "surfaces-dark"
+    },
+    {
+      "file": "TilesDark.dc.html",
+      "x": 1760,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "X5. Quick settings tiles",
+      "page": "surfaces-dark"
+    },
+    {
+      "file": "OverlayDark.dc.html",
+      "x": 2200,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "X6. Floating progress window",
+      "page": "surfaces-dark"
+    },
+    {
+      "file": "SplashDark.dc.html",
+      "x": 2640,
+      "y": 0,
+      "w": 360,
+      "h": 780,
+      "title": "X7. Splash",
+      "page": "surfaces-dark"
+    }
+  ],
+  "launch": {
+    "view": "canvas",
+    "page": "colour"
+  },
+  "pages": [
+    {
+      "id": "colour",
+      "name": "Colour board"
+    },
+    {
+      "id": "icon",
+      "name": "Icon, Anchor variations"
+    },
+    {
+      "id": "motion",
+      "name": "Motion"
+    },
+    {
+      "id": "row-light",
+      "name": "Download row, light"
+    },
+    {
+      "id": "row-dark",
+      "name": "Download row, dark"
+    },
+    {
+      "id": "onboarding-light",
+      "name": "First run, light"
+    },
+    {
+      "id": "onboarding-dark",
+      "name": "First run, dark"
+    },
+    {
+      "id": "home-light",
+      "name": "Home, light"
+    },
+    {
+      "id": "home-dark",
+      "name": "Home, dark"
+    },
+    {
+      "id": "downloads-light",
+      "name": "Downloads, light"
+    },
+    {
+      "id": "downloads-dark",
+      "name": "Downloads, dark"
+    },
+    {
+      "id": "add-light",
+      "name": "Add and editor, light"
+    },
+    {
+      "id": "add-dark",
+      "name": "Add and editor, dark"
+    },
+    {
+      "id": "details-light",
+      "name": "Download details, light"
+    },
+    {
+      "id": "details-dark",
+      "name": "Download details, dark"
+    },
+    {
+      "id": "found-light",
+      "name": "Browser, light"
+    },
+    {
+      "id": "found-dark",
+      "name": "Browser, dark"
+    },
+    {
+      "id": "torrents-light",
+      "name": "Torrents, light"
+    },
+    {
+      "id": "torrents-dark",
+      "name": "Torrents, dark"
+    },
+    {
+      "id": "queue-light",
+      "name": "Queue and scheduler, light"
+    },
+    {
+      "id": "queue-dark",
+      "name": "Queue and scheduler, dark"
+    },
+    {
+      "id": "grabber-light",
+      "name": "Site grabber, light"
+    },
+    {
+      "id": "grabber-dark",
+      "name": "Site grabber, dark"
+    },
+    {
+      "id": "more-light",
+      "name": "More, light"
+    },
+    {
+      "id": "more-dark",
+      "name": "More, dark"
+    },
+    {
+      "id": "settings-light",
+      "name": "Settings, light"
+    },
+    {
+      "id": "settings-dark",
+      "name": "Settings, dark"
+    },
+    {
+      "id": "inner-light",
+      "name": "Settings, inner pages, light"
+    },
+    {
+      "id": "inner-dark",
+      "name": "Settings, inner pages, dark"
+    },
+    {
+      "id": "errors-light",
+      "name": "Errors, light"
+    },
+    {
+      "id": "errors-dark",
+      "name": "Errors, dark"
+    },
+    {
+      "id": "surfaces-light",
+      "name": "Notifications, widgets, splash, light"
+    },
+    {
+      "id": "surfaces-dark",
+      "name": "Notifications, widgets, splash, dark"
+    }
+  ]
+}
