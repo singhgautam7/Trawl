@@ -76,6 +76,11 @@ room { schemaDirectory("$projectDir/schemas") }
 
 flutter { source = "../.." }
 
+// Unit tests read the merged assets, which Flutter fills in a task Gradle doesn't know they need.
+tasks.matching { it.name.contains("UnitTest") }.configureEach {
+    if (name.contains("Debug")) dependsOn("copyFlutterAssetsDebug")
+}
+
 dependencies {
     val coroutines = "1.11.0"
     val room = "2.8.5"
