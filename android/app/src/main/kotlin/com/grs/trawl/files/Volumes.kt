@@ -59,7 +59,8 @@ class FileVolume(private val root: File? = null, private val freeBytes: (File) -
     override fun create(folder: String, name: String, mime: String, pending: Boolean): String {
         val d = dir(folder)
         if (!d.isDirectory && !d.mkdirs()) throw IOException("No folder")
-        val f = File(d, name)
+        // Like MediaStore and SAF, a taken name gets a number instead of failing.
+        val f = File(d, Names.freeName(name) { File(d, it).exists() })
         if (!f.createNewFile()) throw IOException("Exists")
         return uri(f)
     }
@@ -77,7 +78,7 @@ class FileVolume(private val root: File? = null, private val freeBytes: (File) -
     override fun hide(folder: String) { File(dir(folder), ".nomedia").createNewFile() }
     override fun free(folder: String) = freeBytes(dir(folder).let { if (it.exists()) it else it.parentFile ?: it })
     override fun path(folder: String) = dir(folder).path
-    override fun label(folder: String) = dir(folder).path
+    override fun label(folder: String) = folder.removePrefix("media:").removePrefix("file://")
 }
 
 /** `Download/Trawl/...` through MediaStore: no permission, and unfinished files carry IS_PENDING. */
@@ -197,7 +198,7 @@ internal object Mounts {
     fun typeOf(path: String, mounts: String): String? = mounts.lineSequence()
         .map { it.split(' ') }
         .filter { it.size >= 3 && (path == it[1] || path.startsWith(it[1].trimEnd('/') + "/")) }
-        .maxByOrNull { it[1].length }?.get(2)
+        .sortedBy { it[1].length }.lastOrNull()?.get(2) // a later mount on the same path covers the earlier one
 
     /** FAT cannot hold a file of 4 GiB or more. exFAT can. */
     fun isFat(path: String?, mounts: String) = path != null && typeOf(path, mounts) in setOf("vfat", "msdos")

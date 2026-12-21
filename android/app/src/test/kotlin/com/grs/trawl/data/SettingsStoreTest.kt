@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.File
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +49,7 @@ class SettingsStoreTest {
     @Before fun setUp() { file = File(tmp.root, "s.preferences_pb") }
     @After fun tearDown() = scope.coroutineContext[Job]!!.cancel()
 
-    private fun open() = runBlocking {
+    private fun open(scope: CoroutineScope = this.scope) = runBlocking {
         SettingsStore(PreferenceDataStoreFactory.create(scope = scope, produceFile = { file }), { json }, vault).also { it.init() }
     }
 
@@ -100,7 +101,7 @@ class SettingsStoreTest {
                     }
                 }
                 s.reset(k)
-                if (r.s("secret")?.boolean != true && r["default"]?.jsonPrimitive?.isString == true) assertEquals(k, r["default"]!!.jsonPrimitive.content, s.string(k))
+                if (r.s("secret")?.boolean != true && (r["default"] as? kotlinx.serialization.json.JsonPrimitive)?.isString == true) assertEquals(k, r["default"]!!.jsonPrimitive.content, s.string(k))
             }
         }
     }
@@ -124,7 +125,8 @@ class SettingsStoreTest {
     }
 
     @Test fun valuesSurviveARestartAndChangesAreAnnounced() {
-        val s = open()
+        val first = CoroutineScope(Dispatchers.IO + Job())
+        val s = open(first)
         runBlocking {
             val seen = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(5000) { s.changes.first() } }
             s.set("dl.parts", 12)
@@ -132,9 +134,8 @@ class SettingsStoreTest {
             s.set("q.schedule.days", listOf(1, 3))
             s.set("fs.lowSpace", 1073741824L)
         }
-        scope.coroutineContext[Job]!!.children.forEach { it.cancel() }
-        val again = SettingsStore(PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + Job()), produceFile = { file }), { json }, vault)
-        runBlocking { again.init() }
+        runBlocking { first.coroutineContext[Job]!!.cancelAndJoin() }
+        val again = open()
         assertEquals(12, again.int("dl.parts"))
         assertEquals(listOf("1", "3"), again.list("q.schedule.days"))
         assertEquals(1073741824L, again.long("fs.lowSpace"))

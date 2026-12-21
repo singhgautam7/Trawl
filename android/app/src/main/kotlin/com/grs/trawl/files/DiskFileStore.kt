@@ -249,6 +249,7 @@ class DiskFileStore(
         fun reserve(size: Long) {
             try {
                 Os.posix_fallocate(pfd.fileDescriptor, 0, size)
+                if (length() < size) setLength(size)
             } catch (e: ErrnoException) {
                 if (e.errno == OsConstants.ENOSPC || e.errno == OsConstants.EDQUOT) throw mapIo(e)
                 setLength(size)

@@ -62,7 +62,8 @@ abstract class TrawlDb : RoomDatabase() {
 
         // Room's own corruption handler deletes the file, so look first.
         private fun healthy(file: File) = try {
-            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            // The default error handler deletes a corrupt file, so give it one that does nothing.
+            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE) { }.use { db ->
                 db.rawQuery("PRAGMA quick_check", null).use { it.moveToFirst() && it.getString(0) == "ok" }
             }
         } catch (e: SQLiteException) {

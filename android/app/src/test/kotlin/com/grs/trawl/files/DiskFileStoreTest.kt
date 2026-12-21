@@ -134,9 +134,9 @@ class DiskFileStoreTest {
 
     @Test fun noPreallocationWhenTurnedOffOrUnknown() {
         settings.map["dl.preallocate"] = false
-        assertEquals(0, store.openWork(dl(size = 1000)).also { it.close() }.length())
+        store.openWork(dl(size = 1000)).use { assertEquals(0, it.length()) }
         settings.map["dl.preallocate"] = true
-        assertEquals(0, store.openWork(dl("b.bin", size = -1)).also { it.close() }.length())
+        store.openWork(dl("b.bin", size = -1)).use { assertEquals(0, it.length()) }
     }
 
     @Test fun setLengthGrowsAndShrinks() {
@@ -201,7 +201,7 @@ class DiskFileStoreTest {
         store.openWork(dl("a.bin")).close() // leaves a.bin.trawlpart
         File(root, "Download/Trawl/Videos/b.bin").createNewFile()
         assertEquals("a (1).bin", store.freeName(folder, "a.bin", emptySet()))
-        assertEquals("b (1).bin", store.freeName(folder, "B.bin", emptySet()))
+        assertEquals("B (1).bin", store.freeName(folder, "B.bin", emptySet()))
         assertEquals("c (2).bin", store.freeName(folder, "c.bin", setOf("c.bin", "C (1).bin")))
         assertEquals("fresh.bin", store.freeName("media:Download/Trawl/New", "fresh.bin", emptySet()))
     }

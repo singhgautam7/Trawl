@@ -132,8 +132,8 @@ class NamesTest {
         assertTrue(m.toByteArray().size <= 200)
         assertTrue(m.endsWith(".mkv"))
         assertEquals(m, String(m.toByteArray()))
-        val cjk = Names.sanitise("\u65E5".repeat(100) + ".txt") // three bytes each: 66 characters fit
-        assertEquals(66, cjk.removeSuffix(".txt").length)
+        val cjk = Names.sanitise("\u65E5".repeat(100) + ".txt") // three bytes each: 65 characters fit with the extension
+        assertEquals(65, cjk.removeSuffix(".txt").length)
         val noExt = Names.sanitise("b".repeat(250) + "." + "x".repeat(30))
         assertTrue(noExt.toByteArray().size <= 200)
         assertEquals(200, Names.sanitise("x".repeat(250)).toByteArray().size)

@@ -66,8 +66,11 @@ class SettingsStore(
                 "text", "folder" -> T.TEXT
                 else -> continue // action and screen rows hold no value
             }
+            val isTime = o.getValue("type").jsonPrimitive.content == "time"
             val def = Def(
-                key, type, text(o["default"]), o["min"]?.jsonPrimitive?.doubleOrNull, o["max"]?.jsonPrimitive?.doubleOrNull,
+                key, type, text(o["default"]),
+                o["min"]?.jsonPrimitive?.doubleOrNull ?: if (isTime) 0.0 else null,
+                o["max"]?.jsonPrimitive?.doubleOrNull ?: if (isTime) 1439.0 else null, // minutes of the day
                 o["options"]?.jsonArray?.map { text(it.jsonObject["v"]) }?.toSet().orEmpty(),
                 o["maxLength"]?.jsonPrimitive?.intOrNull, o["secret"]?.jsonPrimitive?.boolean == true,
             )
