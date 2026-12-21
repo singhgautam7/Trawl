@@ -515,7 +515,11 @@ enum class FixAction(val raw: Int) {
   MERGE_WHAT_WE_HAVE(9),
   USE_MOBILE_DATA_ONCE(10),
   RESUME_ANYWAY(11),
-  IGNORE_SPACE_CHECK(12);
+  IGNORE_SPACE_CHECK(12),
+  USE_ONE_CONNECTION(13),
+  SAVE_AS_TS(14),
+  SAVE_TRACKS_SEPARATELY(15),
+  KEEP_PARTIAL(16);
 
   companion object {
     private val pigeonValues = values()
