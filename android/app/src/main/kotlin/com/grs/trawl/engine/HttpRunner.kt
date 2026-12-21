@@ -369,6 +369,7 @@ class HttpRunner(
                 while (true) {
                     val at = Attempt()
                     try {
+                        if (p.end >= 0 && p.pos.get() > p.end) { p.done = true; return false }
                         if (open == null) {
                             if (d.resumable == false && p.pos.get() > p.start) restartPart(p)
                             permit = gate.acquire(hostName)
