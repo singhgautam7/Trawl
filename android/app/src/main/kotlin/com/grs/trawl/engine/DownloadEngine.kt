@@ -87,7 +87,7 @@ const val PRIORITY_LOW = -1
 data class Counts(val running: Int, val waiting: Int, val paused: Int, val needsAction: Int, val failed: Int, val completed: Int)
 
 /** A short message for the person, by catalogue id (05). */
-class EngineMessage(val id: Long?, val errorId: String, val args: Map<String, String> = emptyMap())
+class EngineMessage(val id: Long, val errorId: String, val args: Map<String, String> = emptyMap())
 
 /**
  * The download engine (study 04 sections 1, 9 and 11). Process singleton with an injectable constructor.
@@ -532,7 +532,7 @@ class DownloadEngine(
                 throw e
             } catch (e: Exception) {
                 log(id, "error") { "move failed ${(e as? TrawlError)?.id ?: e.javaClass.simpleName}" }
-                _messages.tryEmit(EngineMessage(null, "E-42"))
+                _messages.tryEmit(EngineMessage(id, "E-42", mapOf("move" to "1")))
             }
         }
     }

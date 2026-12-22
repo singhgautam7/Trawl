@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,9 +20,11 @@ import 'routes.dart';
 /// engine messages. Watched once by the app root. Until first run is done, actions wait.
 final launchHandlerProvider = Provider<void>((ref) {
   LaunchAction? waiting;
+  ref.read(settingsProvider); // the engine's values load with the app, not on first use
 
   void handle(LaunchAction? a) {
     if (a == null) return;
+    if (caughtLink(a) && ref.read(settingProvider('ui.haptics')) != false) HapticFeedback.lightImpact();
     if (!ref.read(onboardedProvider)) {
       waiting = a;
       return;
@@ -50,7 +53,9 @@ final launchHandlerProvider = Provider<void>((ref) {
       showListReset(context);
       return;
     }
-    final id = m.downloadId;
+    if (!wantsMessage(ref.read(settingProvider('nt.messages')), m)) return;
+    // A move that failed leaves a finished row: nothing to fix on it.
+    final id = m.args.containsKey('move') ? null : m.downloadId;
     showTrawlSnackBar(
       context,
       fillMessage(m.args.containsKey('scheme') ? errorFor(m.id).variants['scheme'] ?? errorFor(m.id).template : errorFor(m.id).template, m.args),
@@ -60,6 +65,19 @@ final launchHandlerProvider = Provider<void>((ref) {
     );
   });
 });
+
+/// A link that another app or the clipboard watcher handed over, not a tap inside Trawl.
+bool caughtLink(LaunchAction a) => a.text != null && const {'add', 'addMany', 'torrent'}.contains(a.kind);
+
+/// `nt.messages`. What a tap caused (no download behind it) always shows. E-10 is the one note
+/// that is not an error; finishing shows no snack bar, so "main" and "errors" are the same.
+bool wantsMessage(Object? choice, MessageEvent m) =>
+    m.downloadId == null ||
+    switch (choice) {
+      'none' => false,
+      'all' => true,
+      _ => m.id != 'E-10',
+    };
 
 Future<void> runLaunchAction(BuildContext context, SystemApi system, LaunchAction a) async {
   switch (a.kind) {

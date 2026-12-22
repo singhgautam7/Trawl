@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.util.Log
 import com.grs.trawl.Core
 import com.grs.trawl.Graph
+import com.grs.trawl.MainActivity
 import com.grs.trawl.data.Download
 import com.grs.trawl.data.State
 import com.grs.trawl.engine.DownloadEngine
@@ -29,6 +30,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel as Wake
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -76,6 +78,8 @@ object Hosting {
     /** Finished and taken off the list by `dl.removeWhenDone`: their notification stays. */
     private val leftList = HashSet<Long>()
     private var batchFiles = 0
+    /** A download finished or failed since the last time nothing was downloading. */
+    private var ended = false
     private var batchBytes = 0L
     private var progressAt = 0L
     private var shown = emptySet<Int>()
@@ -100,6 +104,8 @@ object Hosting {
                 .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "trawl:transfer").apply { setReferenceCounted(false) }
             adopt()
             core = c
+            Incoming.claimLinks(app, c.settings)
+            launch { c.settings.changes.filter { it.startsWith("au.handle") }.collect { Incoming.claimLinks(app, c.settings) } }
             // `dl.cleanupDays`: at start and once a day. A torrent that is sharing stays.
             launch {
                 while (true) {
@@ -340,6 +346,7 @@ object Hosting {
             if (notice != null && !(d.state == State.NEEDS_ACTION && d.subState == "STORAGE_FULL")) {
                 manager.notify("result", d.id.toInt(), notifier.build(notice, s, d))
             }
+            if (d.state == State.COMPLETED || d.state == State.FAILED) ended = true
             if (d.state == State.COMPLETED) {
                 batchFiles++
                 batchBytes += d.totalSize.coerceAtLeast(0)
@@ -356,6 +363,8 @@ object Hosting {
             Notices.allDone(batchFiles, batchBytes, s)?.let { manager.notify("done", 0, notifier.build(it, s)) }
             batchFiles = 0
             batchBytes = 0
+            if (ended && Policy.closes(rows, s, MainActivity.onScreen)) MainActivity.close()
+            ended = false
         }
     }
 

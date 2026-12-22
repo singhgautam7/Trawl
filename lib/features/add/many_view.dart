@@ -70,7 +70,8 @@ class _ManyViewState extends ConsumerState<ManyView> {
       setState(() {
         it.info = r;
         _firstFolderLabel ??= r.folderLabel;
-        if (it.duplicate || r.errorId != null) it.selected = false;
+        final again = ref.read(settingProvider('dl.duplicateUrl')) == 'add';
+        if (it.duplicate && !again || r.errorId != null) it.selected = false;
       });
     }
   }

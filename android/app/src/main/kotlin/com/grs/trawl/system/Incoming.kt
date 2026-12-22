@@ -1,10 +1,13 @@
 package com.grs.trawl.system
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import com.grs.trawl.MainActivity
 import com.grs.trawl.channel.LaunchAction
 import com.grs.trawl.channel.Links
+import com.grs.trawl.engine.Settings
 
 /** What an intent asks the app to show. Magnet links and torrent files become `torrent` (D20). */
 object Incoming {
@@ -14,6 +17,20 @@ object Incoming {
     private val OWN = setOf("add", "addMany", "browser", "download", "downloads", "queue", "fix", "pasteLink", "newTab", "incognito", "torrent")
 
     const val TORRENT_MIME = "application/x-bittorrent"
+    private const val FILES = ".FileLinks"
+    private const val PAGES = ".PageLinks"
+
+    /** `au.handleLinks` and `au.handleBrowser`: whether Trawl is offered for file links and for web pages. */
+    fun claimLinks(context: Context, settings: Settings) {
+        for ((alias, key) in listOf(FILES to "au.handleLinks", PAGES to "au.handleBrowser")) {
+            context.packageManager.setComponentEnabledSetting(
+                ComponentName(context.packageName, "com.grs.trawl$alias"),
+                if (settings.bool(key)) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP,
+            )
+        }
+    }
+
     private val MAGNET = Regex("magnet:\\?\\S+", RegexOption.IGNORE_CASE)
 
     private fun torrent(text: String) = LaunchAction("torrent", text)
@@ -23,7 +40,11 @@ object Incoming {
         (mime == TORRENT_MIME || uri.substringBefore('?').substringBefore('#').endsWith(".torrent", true)) &&
             (uri.startsWith("content:") || uri.startsWith("http://", true) || uri.startsWith("https://", true))
 
-    fun parse(action: String?, sharedText: String?, data: String?, mime: String? = null, stream: String? = null): LaunchAction? = when (action) {
+    fun parse(
+        action: String?, sharedText: String?, data: String?, mime: String? = null, stream: String? = null,
+        /** Came in through the [PAGES] alias: a web page to browse, not a file to add. */
+        page: Boolean = false,
+    ): LaunchAction? = when (action) {
         Intent.ACTION_SEND -> if (stream != null && isTorrentFile(stream, mime)) torrent(stream)
         else sharedText?.trim()?.takeIf { it.isNotEmpty() }?.let { text ->
             MAGNET.find(text)?.let { return torrent(it.value) }
@@ -33,7 +54,7 @@ object Incoming {
         Intent.ACTION_VIEW -> data?.let {
             when {
                 it.startsWith("magnet:", true) || isTorrentFile(it, mime) -> torrent(it)
-                it.startsWith("http://", true) || it.startsWith("https://", true) -> LaunchAction("add", it)
+                it.startsWith("http://", true) || it.startsWith("https://", true) -> LaunchAction(if (page) "browser" else "add", it)
                 else -> null
             }
         }
@@ -48,7 +69,10 @@ object Incoming {
         }
         @Suppress("DEPRECATION")
         val stream = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)?.toString()
-        return parse(intent.action, intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString(), intent.dataString, intent.type, stream)
+        return parse(
+            intent.action, intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString(), intent.dataString, intent.type, stream,
+            intent.component?.className?.endsWith(PAGES) == true,
+        )
     }
 
     /** Opens the app on a screen: notification taps, and later tiles, shortcuts and widgets. */

@@ -64,6 +64,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   @override
   void initState() {
     super.initState();
+    ref.read(settingsProvider); // the engine's values load before a check answers
     final t = (widget.text ?? '').trim();
     if (t.isNotEmpty || widget.shared) {
       _text.text = t;
@@ -139,13 +140,27 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     if (!mounted || s != _seq) return;
     // A link to a torrent file: the torrent sheet reads it.
     if (r.kind == FileKind.torrent && r.errorId == null) return _toTorrent(source: url);
+    // `au.pageToBrowser`: a shared link that turns out to be a web page.
+    final page = r.errorId == 'E-09' || (r.mime?.startsWith('text/html') ?? false);
+    if (widget.shared && page && ref.read(settingProvider('au.pageToBrowser')) == true) {
+      return _leaveFor(Routes.browser, extra: url);
+    }
+    final known = ref.read(settingProvider('dl.duplicateUrl'));
+    if (r.duplicateOf != null && known == 'open') return _leaveFor(Routes.details(r.duplicateOf!));
     setState(() {
       _checking = false;
       _info = r;
       _errorId = _badCert && r.errorId == 'E-23' ? null : r.errorId;
       _errorArgs = r.errorArgs;
-      if (r.duplicateOf != null) _mode = _Mode.duplicate;
+      if (r.duplicateOf != null && known != 'add') _mode = _Mode.duplicate;
     });
+  }
+
+  /// Closes the sheet and shows a screen instead.
+  void _leaveFor(String route, {Object? extra}) {
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    router.push(route, extra: extra);
   }
 
   /// Turns this sheet into the torrent one.

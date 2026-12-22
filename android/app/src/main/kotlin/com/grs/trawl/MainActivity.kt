@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.view.WindowManager
 import com.grs.trawl.system.Hosting
 import com.grs.trawl.browser.registerBrowserViews
 import com.grs.trawl.system.Incoming
@@ -11,17 +12,41 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
 class MainActivity : FlutterActivity() {
     private var result: CompletableDeferred<Intent?>? = null
     private var permission: CompletableDeferred<Boolean>? = null
+    private var screen: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         current = WeakReference(this)
         super.onCreate(savedInstanceState)
         // A rebuilt activity, or one reopened from recents, carries an intent that was already acted on.
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) launch(intent)
+        // `bg.screenOn`
+        screen = Graph.scope.launch(Dispatchers.Main) {
+            val settings = Graph.core().settings
+            settings.changes.filter { it == "bg.screenOn" }.map { }.onStart { emit(Unit) }.collect {
+                if (settings.bool("bg.screenOn")) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        onScreen = true
+    }
+
+    override fun onStop() {
+        onScreen = false
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -65,6 +90,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        screen?.cancel()
         result?.complete(null)
         permission?.complete(false)
         super.onDestroy()
@@ -101,6 +127,15 @@ class MainActivity : FlutterActivity() {
         private const val RESULT = 0x7101
         private const val PERMISSION = 0x7102
         private var current = WeakReference<MainActivity>(null)
+
+        /** Between start and stop. */
+        @Volatile var onScreen = false
+            private set
+
+        /** `q.finishAction`: takes Trawl out of recents. */
+        fun close() {
+            current.get()?.let { it.runOnUiThread { if (!onScreen) it.finishAndRemoveTask() } }
+        }
 
         /** The activity on screen, for pickers. Null when there is none. */
         val active: MainActivity? get() = current.get()?.takeIf { !it.isFinishing && !it.isDestroyed }

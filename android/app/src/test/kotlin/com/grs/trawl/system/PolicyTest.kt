@@ -4,6 +4,7 @@ import com.grs.trawl.data.Download
 import com.grs.trawl.data.State
 import com.grs.trawl.engine.TestSettings
 import com.grs.trawl.engine.newDownload
+import com.grs.trawl.torrent.TorrentStates
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import org.junit.Assert.*
@@ -26,6 +27,18 @@ class PolicyTest {
         assertTrue(Policy.keeps(row(State.WAITING_NETWORK)))
         assertFalse(Policy.keeps(row(State.PAUSED)))
         assertFalse(Policy.keeps(row(State.SCHEDULED)))
+    }
+
+    @Test fun `close when done, only from the background and only once nothing runs or shares`() {
+        val s = TestSettings()
+        val done = listOf(row(State.COMPLETED), row(State.PAUSED, 2))
+        assertFalse(Policy.closes(done, s, onScreen = false))
+        s.set("q.finishAction", "close")
+        assertTrue(Policy.closes(done, s, onScreen = false))
+        assertFalse(Policy.closes(done, s, onScreen = true))
+        assertFalse(Policy.closes(done + row(State.DOWNLOADING, 3), s, onScreen = false))
+        TorrentStates.sharing[1] = false
+        try { assertFalse(Policy.closes(done, s, onScreen = false)) } finally { TorrentStates.sharing.remove(1L) }
     }
 
     @Test fun `the job carries the network rule`() {

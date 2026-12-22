@@ -22,7 +22,7 @@ class TestSettings : Settings {
             "dl.verifyChecksum" to true, "dl.speedLimit" to 0, "dl.retry.enabled" to true, "dl.retry.perPart" to 5,
             "dl.retry.baseDelay" to 2000, "dl.retry.maxDelay" to 60000, "dl.retry.jobAttempts" to 12, "dl.retry.giveUpAfter" to 1800000,
             "dl.retry.waitForNetwork" to true, "dl.retry.hardErrors" to false, "dl.removeWhenDone" to false, "pv.diagLog" to false, "fs.moveOnFinish.enabled" to false, "fs.moveOnFinish.target" to "",
-            "dl.cleanupDays" to 0, "dl.cleanupFailed" to false, "dl.autoStart" to true,
+            "dl.cleanupDays" to 0, "dl.cleanupFailed" to false, "q.finishAction" to "nothing", "au.handleLinks" to true, "au.handleBrowser" to true, "fs.tempLocation" to "automatic", "dl.autoStart" to true,
             "q.addPosition" to "end", "q.hostLimit" to 16, "q.schedule.enabled" to false, "q.schedule.start" to 120, "q.schedule.stop" to 360,
             "q.schedule.days" to listOf("1", "2", "3", "4", "5", "6", "7"), "q.schedule.onlyMarked" to true, "q.schedule.autoMark" to false,
             "q.schedule.wifiOnly" to true, "q.schedule.exact" to false,

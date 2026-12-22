@@ -1,13 +1,16 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trawl/app/routes.dart';
 import 'package:trawl/core/channel/api.g.dart';
+import 'package:trawl/core/settings/settings_store.dart';
 import 'package:trawl/features/details/details_routes.dart';
 import 'package:trawl/features/details/fix_sheet.dart';
 import 'package:trawl/features/details/refresh_link_sheet.dart';
 import 'package:trawl/features/details/sign_in_sheet.dart';
+import 'package:trawl/shared/widgets/part_map.dart';
 
 import '../../fakes/fake_trawl.dart';
 import '../harness.dart';
@@ -96,6 +99,18 @@ void main() {
     quality: '1080p',
     tracks: [_track('video', 'Video', 1000000000, 400, 400), _track('audio', 'English', 84000000, 400, 400), _track('subtitle', 'English', 0, 2, 2)],
   ), size: const Size(360, 841)), height: 841);
+
+  testWidgets('ui.showParts off hides the parts map', (t) async {
+    for (final show in [true, false]) {
+      final f = FakeTrawl(catalog: catalog);
+      await _page(t, Brightness.light, 1, (r) => _details(r, parts: _parts([1, .5])), fake: f);
+      final scope = ProviderScope.containerOf(t.element(find.byType(MaterialApp)));
+      await scope.read(settingsProvider.notifier).setSetting('ui.showParts', show);
+      await settle(t);
+      expect(find.byType(PartMap), show ? findsOneWidget : findsNothing);
+      await t.pumpWidget(const SizedBox());
+    }
+  });
 
   // Fix sheets.
   Future<void> fix(WidgetTester t, Brightness b, int id, {FakeTrawl? fake}) async {

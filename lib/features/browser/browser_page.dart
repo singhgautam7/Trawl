@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/launch.dart' show wantsMessage;
 import '../../app/routes.dart';
 import '../../core/channel/api.g.dart';
 import '../../core/data/events.dart';
@@ -165,7 +166,7 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
   Widget build(BuildContext context) {
     ref.listen(messageProvider, (_, e) {
       final v = e.valueOrNull;
-      if (v == null) return;
+      if (v == null || !wantsMessage(ref.read(settingProvider('nt.messages')), v)) return;
       final def = errorFor(v.id);
       final args = v.args.cast<String, String>();
       final line = args.containsKey('scheme') ? def.variants['scheme'] ?? def.message : def.message;

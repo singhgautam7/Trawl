@@ -55,6 +55,14 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="text/plain"/>
             </intent-filter>
+            <!-- A link is something to add, not a screen of the app. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
+        </activity>
+        <!-- Links to files. `au.handleLinks` turns this alias on and off (system/Incoming.kt). -->
+        <activity-alias
+            android:name=".FileLinks"
+            android:targetActivity=".MainActivity"
+            android:exported="true">
             <!-- Links that look like files. A pattern's ".*" stops at the first dot, so names with dots need their own. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
@@ -208,9 +216,21 @@
                 <data android:pathPattern=".*\\..*\\..*\\.mpd"/>
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.mpd"/>
             </intent-filter>
-            <!-- A link is something to add, not a screen of the app. -->
-            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
-        </activity>
+        </activity-alias>
+        <!-- Any web page, to open in Trawl's browser. `au.handleBrowser` turns it on and off. -->
+        <activity-alias
+            android:name=".PageLinks"
+            android:targetActivity=".MainActivity"
+            android:label="Trawl browser"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="http"/>
+                <data android:scheme="https"/>
+            </intent-filter>
+        </activity-alias>
         <!-- Magnet links and torrent files. `tr.enabled` turns this alias on and off (torrent/Install.kt). -->
         <activity-alias
             android:name=".TorrentLinks"
