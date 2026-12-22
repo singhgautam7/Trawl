@@ -286,10 +286,15 @@ class DownloadEngine(
 
     suspend fun startAll() = rows.values.filter { it.state == State.PAUSED }.forEach { requeue(it.id) }
 
+    /** The row is Paused when this returns, so a process that may die right after has said so. */
     suspend fun pause(id: Long) {
         val d = rows[id] ?: return
-        if (jobs[id] != null) stopJob(id, Stop(StopKind.PAUSE))
-        else if (d.state in setOf(State.QUEUED, State.SCHEDULED, State.WAITING_NETWORK, State.WAITING_SLOT, State.RETRYING, State.VERIFYING, State.MERGING)) transition(id, State.PAUSED, null, null)
+        val running = jobs[id]
+        if (running != null) {
+            stopJob(id, Stop(StopKind.PAUSE))
+            running.job.join()
+            drain()
+        } else if (d.state in setOf(State.QUEUED, State.SCHEDULED, State.WAITING_NETWORK, State.WAITING_SLOT, State.RETRYING, State.VERIFYING, State.MERGING)) transition(id, State.PAUSED, null, null)
     }
 
     suspend fun pauseAll() = rows.values.filter { it.state.isActive && it.state != State.PAUSED && it.state != State.NEEDS_ACTION }.forEach { pause(it.id) }

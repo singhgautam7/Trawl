@@ -161,7 +161,7 @@ object Hosting {
         val id = (params.jobId - JOB_BASE).toLong()
         running[id] = job to params
         val each = core?.settings?.string("nt.style") == "each"
-        job.setNotification(params, if (each) Notifier.perDownload(id) else Notifier.SUMMARY, placeholder(), JobService.JOB_END_NOTIFICATION_POLICY_DETACH)
+        job.setNotification(params, if (each) Notifier.perDownload(id) else Notifier.SUMMARY, placeholder(), JobService.JOB_END_NOTIFICATION_POLICY_REMOVE)
         progressAt = 0
         resume()
     }
@@ -271,6 +271,9 @@ object Hosting {
         dataLimit(c, rows)
         locks(c, rows)
         Schedules.arm(app, c)
+        // Before the hosts go: a process swiped from recents is killed as soon as the last one ends.
+        paused(rows, c.settings.string("nt.style") == "each", c.settings)
+        c.engine.drain()
         withContext(Dispatchers.Main) { host(c, rows) }
         progress(c, rows)
     }
@@ -370,7 +373,6 @@ object Hosting {
         }
         if (next.keys != shown || next.isNotEmpty()) progressAt = now
         shown = next.keys.toSet()
-        paused(rows, each, s)
     }
 
     private var pending: kotlinx.coroutines.Job? = null
@@ -379,7 +381,7 @@ object Hosting {
         pausedHere.retainAll { id -> rows.any { it.id == id && it.state.isActive } }
         val paused = rows.filter { it.id in pausedHere && it.state == State.PAUSED }
         // One summary for all of them waits until nothing runs; while something does, its own summary is there.
-        val show = if (!each && shown.isNotEmpty()) emptyList() else paused
+        val show = if (!each && rows.any(Policy::wants)) emptyList() else paused
         val next = Notices.paused(show, each, s).associateBy { n -> n.id?.let(Notifier::perDownload) ?: 0 }
         for ((id, n) in next) notifier.manager.notify("paused", id, notifier.build(n, s))
         for (id in shownPaused - next.keys) notifier.manager.cancel("paused", id)

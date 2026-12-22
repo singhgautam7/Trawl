@@ -59,9 +59,13 @@ object Notices {
             "$queued queued".takeIf { queued > 0 }, "$broken need a fix".takeIf { broken > 0 }, "$finished finished".takeIf { finished > 0 },
         ).joinToString(", ")
         val ids = running.map { it.id }
+        val sized = running.filter { it.totalSize > 0 }
+        val total = sized.sumOf { it.totalSize }
+        val done = sized.sumOf { live[it.id]?.doneBytes ?: it.downloadedBytes }
         return Notice(
             Channel.PROGRESS, title, detail,
             if (ids.isEmpty()) emptyList() else buttons(s, Button(Act.PAUSE_ALL), Button(Act.STOP_ALL)),
+            permille = if (total > 0) (done * 1000 / total).toInt().coerceIn(0, 1000) else null,
         )
     }
 
