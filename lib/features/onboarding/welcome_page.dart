@@ -1,74 +1,89 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../app/routes.dart';
 import '../../core/theme/app_theme.dart' as th;
-import '../../core/utils/breakpoints.dart';
-import '../../shared/widgets/app_button.dart';
+import '../../core/theme/app_theme.dart' show TrawlSpace;
 import '../../shared/widgets/file_type_tile.dart';
+import '../../shared/widgets/trawl_list.dart';
+import 'onboarding_flow.dart';
 
-/// Board O1.
-class WelcomePage extends StatelessWidget {
-  const WelcomePage({super.key});
+/// Step 1 (board O1).
+class WelcomeStep extends StatelessWidget {
+  const WelcomeStep({super.key});
 
   // Offsets and turns of the five tiles as the board lays them out.
   static const _tiles = [
-    (th.FileKind.videos, 56.0, 96.0, -8.0),
-    (th.FileKind.documents, 122.0, 112.0, 5.0),
-    (th.FileKind.music, 184.0, 94.0, 10.0),
-    (th.FileKind.compressed, 92.0, 150.0, 8.0),
-    (th.FileKind.photos, 152.0, 156.0, -6.0),
+    (th.FileKind.videos, 56.0, 46.0, -8.0),
+    (th.FileKind.documents, 122.0, 62.0, 5.0),
+    (th.FileKind.music, 184.0, 44.0, 10.0),
+    (th.FileKind.compressed, 92.0, 100.0, 8.0),
+    (th.FileKind.photos, 152.0, 106.0, -6.0),
+  ];
+
+  static const _points = [
+    (Icons.movie_rounded, 'Files, videos and streams'),
+    (Icons.hub_rounded, 'Torrents and magnet links'),
+    (Icons.travel_explore_rounded, 'A browser that finds downloads'),
+    (Icons.bolt_rounded, 'Fast and in the background. No account, no ads.'),
   ];
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(20, 40, 20, systemNavBarInset(context) + 24),
-          child: Column(
-            children: [
-              Expanded(
-                child: Center(
-                  child: ExcludeSemantics(
-                    child: SizedBox(
-                      width: 280,
-                      height: 250,
-                      child: Stack(
-                        children: [
-                          for (final (k, x, y, deg) in _tiles)
-                            Positioned(
-                              left: x,
-                              top: y,
-                              child: Transform.rotate(angle: deg * 3.14159265 / 180, child: FileTypeTile(kind: k)),
-                            ),
-                        ],
+    return CustomScrollView(
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: stepPadding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Center(
+                    child: ExcludeSemantics(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SizedBox(
+                          width: 280,
+                          height: 170,
+                          child: Stack(
+                            children: [
+                              for (final (k, x, y, deg) in _tiles)
+                                Positioned(
+                                  left: x,
+                                  top: y,
+                                  child: Transform.rotate(angle: deg * math.pi / 180, child: FileTypeTile(kind: k)),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Bring any file in', style: tt.headlineLarge),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Files, videos and torrents, fast and in the background. No account, no ads.',
-                      style: tt.bodyLarge!.copyWith(color: cs.onSurfaceVariant),
+                Semantics(header: true, child: Text('Bring any file in', style: tt.headlineLarge)),
+                const SizedBox(height: TrawlSpace.md),
+                Text('Trawl is one app for all your downloads.', style: tt.bodyLarge!.copyWith(color: cs.onSurfaceVariant)),
+                const SizedBox(height: TrawlSpace.lg),
+                for (final (icon, text) in _points)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: TrawlSpace.md),
+                    child: Row(
+                      spacing: TrawlSpace.md,
+                      children: [
+                        TrawlIconTile(icon: icon),
+                        Expanded(child: Text(text, style: tt.bodyMedium)),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-              AppButton(label: 'Get started', type: AppButtonType.primary, fullWidth: true, onPressed: () => context.push(Routes.setup)),
-            ],
+                  ),
+              ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

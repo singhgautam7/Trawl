@@ -37,9 +37,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: Routes.home,
-    // First run comes before anything else. Setup goes home by itself when it is done.
+    // First run comes before anything else. Onboarding goes home by itself when it is done.
     redirect: (_, state) {
-      final firstRun = state.matchedLocation == Routes.welcome || state.matchedLocation == Routes.setup;
+      final firstRun = state.matchedLocation == Routes.welcome;
       return ref.read(onboardedProvider) || firstRun ? null : Routes.welcome;
     },
     routes: [
