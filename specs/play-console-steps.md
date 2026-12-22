@@ -51,17 +51,17 @@ The form asks, for each service type, for: what the feature does, what happens t
 
 Google recommends user-initiated data transfer jobs (step 6) instead of `dataSync` for transfers the person starts. Trawl uses them on Android 14 and up, and a foreground service as the fallback on Android 10 to 13. Declare `dataSync` for that fallback.
 
-Demo video script (about 40 seconds, screen recording on a real phone, upload as unlisted on YouTube or a private file link):
+The video is ready: [`playstore/foreground-service-demo.mp4`](playstore/foreground-service-demo.mp4) (48 seconds, captions, no sound). Recorded on 22 December 2026 on an Android 11 emulator, where Trawl always uses this service, and checked that `TransferService` was in the foreground. It shows: paste a link, start, leave the app, progress in the notification, pause, resume, finished, open the file. About one second was cut where the emulator's video player showed garbled colours. Record it again if these screens change much.
 
-1. Open Trawl with an empty list. Say or caption: "Trawl downloads files the person chooses."
-2. Tap Add. Paste a link to a file you own or a public test file. Tap Download.
-3. Show the progress notification appear. Pull down the shade so it is clear.
-4. Press Home. Open the shade again. The download is still running with the notification showing.
-5. Tap Pause in the notification, then Resume. Show it finishing.
-6. Open the finished file from the notification.
-7. Caption at the end: "Without the service, Android would stop the download when the app leaves the screen. The person would have to keep the app open."
+1. Upload it to YouTube as **Unlisted** (reviewers can't open a private one). Title: "Trawl: foreground service demo".
+2. Put this in the description, as the sample file's licence asks: "Sample file: Sintel trailer, (c) Blender Foundation, durian.blender.org, CC BY 3.0."
+3. Paste the link in the form under data sync.
 
-Fill the form with: the feature is "downloads files the person starts", the effect of interruption is "the download pauses and can be resumed", the use case is network transfer, download.
+Fill the form with:
+
+- Use case: network transfer, upload or download.
+- What it does: "Downloads files the person chooses, and keeps going when they leave the app. A notification shows progress, with pause and resume."
+- If it is interrupted: "The download stops when the person leaves the app, and they have to come back and resume it."
 
 ## 6. User-initiated data transfer jobs
 
