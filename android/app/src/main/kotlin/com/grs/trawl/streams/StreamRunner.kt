@@ -559,7 +559,12 @@ class StreamRunner(
                 if (e !is CancellationException && e !is TrawlError) throw e
                 // The engine can only pause, retry or stop a stream from Downloading; Merging would be refused.
                 withContext(NonCancellable) {
-                    runCatching { update { if (it.state == State.MERGING) it.copy(state = State.DOWNLOADING) else it } }
+                    runCatching {
+                        update {
+                            val kept = it.fileUri?.takeIf(files::exists)
+                            it.copy(state = if (it.state == State.MERGING) State.DOWNLOADING else it.state, fileUri = kept)
+                        }
+                    }
                 }
                 throw e
             }

@@ -1,5 +1,6 @@
 package com.grs.trawl.streams
 
+import com.grs.trawl.engine.FileStore
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -77,8 +78,9 @@ open class StreamRig {
     }
 
     fun dir(id: Long) = File(work, "$id")
+    var wrap: (FileStore) -> FileStore = { it }
     fun runner() = StreamRunner(
-        db, store, files, ::dir, settings, HttpClients(settings), HostGate(store, settings, System::currentTimeMillis),
+        db, store, wrap(files), ::dir, settings, HttpClients(settings), HostGate(store, settings, System::currentTimeMillis),
         tuning = StreamTuning(minRetryMs = 1, progressMs = 0, checkpointMs = 20, receivedStep = 4096), step = { onStep(it) },
     )
 

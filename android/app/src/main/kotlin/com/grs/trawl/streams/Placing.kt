@@ -5,6 +5,7 @@ import com.grs.trawl.engine.FileStore
 import com.grs.trawl.engine.SavedFile
 import com.grs.trawl.engine.WorkFile
 import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
 
 /** A file that is in its place, and its size. */
 class Placed(val file: SavedFile, val size: Long)
@@ -58,12 +59,18 @@ internal class Placing(private val files: FileStore, private val dir: File, priv
             write(key, Note(OPEN, "", d.finalName, -1))
         }
         val work = files.openWork(d.copy(fileUri = reuse, totalSize = -1))
-        val size = work.use {
-            // The note first: from then on this file is found again, or removed with the download.
-            write(key, Note(WORK, it.uri, d.finalName, -1))
-            opened(it.uri)
-            fill(it)
-            it.length()
+        val size = try {
+            work.use {
+                // The note first: from then on this file is found again, or removed with the download.
+                write(key, Note(WORK, it.uri, d.finalName, -1))
+                opened(it.uri)
+                fill(it)
+                it.length()
+            }
+        } catch (e: Exception) {
+            // A failed output (a full disk, say) would only hold space. A stop keeps it: the next run writes over it.
+            if (e !is CancellationException) discard(key)
+            throw e
         }
         val named = d.copy(fileUri = work.uri)
         val name = files.finishName(named, replace)
