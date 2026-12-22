@@ -157,12 +157,29 @@ class _OverflowButton extends StatelessWidget {
   final ColorScheme cs;
   const _OverflowButton({required this.actions, required this.cs});
 
+  Future<void> _show(BuildContext anchor) async {
+    final i = await showTrawlMenu<int>(
+      context: anchor,
+      entries: [
+        for (var i = 0; i < actions.length; i++)
+          TrawlMenuEntry(
+            value: i,
+            label: actions[i].label,
+            icon: actions[i].icon,
+            destructive: actions[i].destructive,
+          ),
+      ],
+    );
+    if (i != null) actions[i].onPressed?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Builder(
       builder: (anchor) => Semantics(
         button: true,
         label: MaterialLocalizations.of(context).moreButtonTooltip,
+        onTap: () => _show(anchor),
         excludeSemantics: true,
         child: SizedBox(
         width: 56,
@@ -172,21 +189,7 @@ class _OverflowButton extends StatelessWidget {
           shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
           child: TrawlInkWell(
-            onTap: () async {
-              final i = await showTrawlMenu<int>(
-                context: anchor,
-                entries: [
-                  for (var i = 0; i < actions.length; i++)
-                    TrawlMenuEntry(
-                      value: i,
-                      label: actions[i].label,
-                      icon: actions[i].icon,
-                      destructive: actions[i].destructive,
-                    ),
-                ],
-              );
-              if (i != null) actions[i].onPressed?.call();
-            },
+            onTap: () => _show(anchor),
             child: Icon(Icons.more_horiz_rounded,
                 size: 24, color: cs.onSurfaceVariant),
           ),

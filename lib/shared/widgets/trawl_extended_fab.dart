@@ -161,6 +161,7 @@ class _TrawlExtendedFabState extends State<TrawlExtendedFab> {
                     child: Semantics(
                       button: true,
                       label: widget.secondaryLabel,
+                      onTap: widget.onSecondary,
                       excludeSemantics: true,
                       child: Pressable(
                         kind: PressKind.fab,

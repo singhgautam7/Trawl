@@ -207,11 +207,15 @@ class SwarmTest {
         assumeTrue(phase == null)
         val made = make("big.bin", mapOf("big.bin" to 4_000_000))
         val id = add(seed(made, uploadLimit = 700_000))
+        var shown = 0L
+        val seen = launch(start = CoroutineStart.UNDISPATCHED) { core.engine.live.collect { if (it.id == id) shown = it.doneBytes } }
         await("some bytes") { row(id).downloadedBytes > 500_000 }
         core.engine.pause(id)
         core.engine.settle()
+        seen.cancel()
         assertEquals(State.PAUSED, row(id).state)
         val kept = row(id).downloadedBytes
+        assertTrue("paused at $kept, showed $shown", kept >= shown)
         assertTrue(kept in 500_000 until 4_000_000)
         assertTrue(torrents(app).core.db.torrents().get(id)!!.resume != null)
 

@@ -92,6 +92,7 @@ class _Shortcuts extends StatelessWidget {
       child: Semantics(
         button: true,
         label: label,
+        onTap: onTap,
         excludeSemantics: true,
         child: InkWell(
           onTap: onTap,
@@ -395,7 +396,9 @@ class _Hero extends ConsumerWidget {
     final bits = ref.watch(settingProvider('ui.speedUnit')) == 'bits';
     final parts = formatSpeed(speed, bits: bits).split(' ');
     final tab = [FontFeature.tabularFigures()];
-    return Padding(
+    return InkWell(
+      onTap: () => context.push(Routes.details(row.id)),
+      child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 8, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -458,6 +461,7 @@ class _Hero extends ConsumerWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

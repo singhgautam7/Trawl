@@ -92,6 +92,13 @@ class PureTest {
         assertEquals(0, cells(0) { true }.size)
     }
 
+    @Test fun `web seeds, one or a list, with a slash when there are several files`() {
+        fun seeds(s: String) = Bencode.webSeeds(s.toByteArray())
+        assertEquals(listOf("http://a/f"), seeds("d4:infod4:name1:ae8:url-list10:http://a/fe"))
+        assertEquals(listOf("http://a/f/", "https://b/"), seeds("d4:infod5:filesle4:name1:ae8:url-listl10:http://a/f10:https://b/7:ftp://xee"))
+        assertEquals(emptyList<String>(), seeds("d4:infod4:name1:aee"))
+    }
+
     @Test fun `bencode gives the raw info, trackers, and refuses what is not bencode`() {
         val info = "d6:lengthi5e4:name1:a12:piece lengthi16384e6:pieces0:e".toByteArray()
         val file = Bencode.torrentFile(info, listOf("udp://a/1", "http://b/2"))

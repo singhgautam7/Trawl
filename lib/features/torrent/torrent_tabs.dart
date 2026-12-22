@@ -295,7 +295,6 @@ class _TorrentTabsState extends ConsumerState<TorrentTabs> {
         child: buttonRow([
           AppButton(
             label: 'Add trackers',
-            icon: Icons.add_rounded,
             height: TrawlSpace.tapTarget,
             fitLabel: true,
             onPressed: () async {

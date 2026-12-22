@@ -96,6 +96,15 @@ void main() {
     expect(find.text('SHA256SUMS'), findsOneWidget);
   });
 
+  testWidgets('the speed card opens its download', (t) async {
+    final v = Visited();
+    final f = _fake(system: _sys());
+    await pumpScreen(t, const HomePage(), fake: f, visited: v, overrides: homeOverrides(f));
+    await t.tap(find.text('ubuntu-24.04.2-desktop-amd64.iso'));
+    await settle(t);
+    expect(v.paths, [Routes.details(1)]);
+  });
+
   testWidgets('pause on the speed card pauses that download', (t) async {
     final f = _fake(system: _sys());
     await pumpScreen(t, const HomePage(), fake: f, overrides: homeOverrides(f));

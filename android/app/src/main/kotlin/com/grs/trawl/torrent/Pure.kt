@@ -167,6 +167,16 @@ class Bencode private constructor(private val b: ByteArray) {
             return (listOf(top["announce"]) + tiers).mapNotNull { (it as? ByteArray)?.let(::String) }.filter(::isTracker).distinct()
         }
 
+        /** Web addresses that hold the same files (BEP 19). libtorrent 2.1 leaves reading them to us. */
+        fun webSeeds(data: ByteArray): List<String> {
+            val top = parse(data)?.first ?: return emptyList()
+            val several = (top["info"] as? Map<*, *>)?.containsKey("files") == true
+            val list = top["url-list"].let { it as? List<*> ?: listOf(it) }
+            return list.mapNotNull { (it as? ByteArray)?.let(::String)?.trim() }
+                .filter { it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true) }
+                .map { if (several && !it.endsWith('/')) "$it/" else it }.distinct()
+        }
+
         /** A torrent file around an `info` dictionary. */
         fun torrentFile(info: ByteArray, trackers: List<String>): ByteArray {
             val out = ByteArrayOutputStream()

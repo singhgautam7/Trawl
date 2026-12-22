@@ -67,6 +67,7 @@ class _Tab extends StatelessWidget {
       button: true,
       selected: selected,
       label: '${tab.label}, ${tab.count}',
+      onTap: onTap,
       excludeSemantics: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: TrawlSpace.tapTarget),

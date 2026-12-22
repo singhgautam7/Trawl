@@ -36,6 +36,7 @@ class SmartBarField extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Paste a link or search the web',
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         color: cs.surfaceContainerHigh,

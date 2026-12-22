@@ -132,6 +132,7 @@ internal class Torrents(private val context: Context, val core: Core) {
         }
         val atp = resume ?: AddTorrentParams.parseMagnetUri(magnet)
         if (atp.torrentInfo?.isValid != true) t.metadata?.let { atp.torrentInfo = TorrentInfo(it) }
+        if (atp.urlSeeds.isEmpty()) t.metadata?.let(Bencode::webSeeds)?.takeIf { it.isNotEmpty() }?.let { atp.urlSeeds = it }
         atp.savePath = privateDir(t.infoHash).apply { mkdirs() }.path
         val trackers = t.trackers.lines().filter { it.isNotBlank() }
         if (trackers.isNotEmpty()) {
@@ -219,6 +220,7 @@ internal class Torrents(private val context: Context, val core: Core) {
         var saved = now()
         var savedDone = -1L
         var seen = 0L
+        var settledDone = -1L
         var movedAt = now()
         var limit = -1L
         try {
@@ -261,6 +263,7 @@ internal class Torrents(private val context: Context, val core: Core) {
                 val settled = !checking && state != TorrentStatus.State.CHECKING_RESUME_DATA
                 complete = settled && status.isFinished && done >= total
                 if (checking) host.setState(State.VERIFYING) else if (settled) host.setState(State.DOWNLOADING)
+                if (settled) settledDone = done
                 val speed = status.downloadPayloadRate().toLong()
                 if (done != seen || checking) { seen = done; movedAt = now() }
                 val quiet = status.numPeers() == 0 && now() - movedAt >= times.quietMs
@@ -286,6 +289,8 @@ internal class Torrents(private val context: Context, val core: Core) {
                 if (handle.isValid) {
                     if (!complete) handle.pause()
                     save(id, handle)
+                    // A paused row shows what it showed while running, not the last timed save.
+                    if (settledDone >= 0) host.checkpoint(emptyList(), settledDone)
                 }
                 session.release(hash, "run")
                 TorrentStates.live.remove(id)

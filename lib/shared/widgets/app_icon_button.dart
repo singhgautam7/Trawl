@@ -220,6 +220,9 @@ class AppIconButton extends StatelessWidget {
       enabled: !disabled,
       label: semanticLabel,
       hint: longPressHint,
+      // Said here, since the button's own are left out: without a tap of its own
+      // it melts into a row that can be tapped, and a screen reader can't press it.
+      onTap: onPressed,
       onLongPress: onLongPress,
       excludeSemantics: true,
       child: button,

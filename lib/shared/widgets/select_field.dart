@@ -79,6 +79,7 @@ class _SelectFieldState<T> extends State<SelectField<T>> {
             expanded: _open,
             label: '${widget.label}, ${cur.title}',
             hint: cur.subtitle,
+            onTap: () => _show(anchor),
             excludeSemantics: true,
             child: Material(
               color: cs.surfaceContainerHigh,
