@@ -5,6 +5,7 @@ import com.grs.trawl.data.Download
 import com.grs.trawl.data.DownloadType
 import com.grs.trawl.data.Part
 import com.grs.trawl.data.State
+import com.grs.trawl.torrent.TorrentStates
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -14,6 +15,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
@@ -170,6 +172,8 @@ class DownloadEngine(
     /** R-REC-1: running rows go back to the queue with their saved positions; nothing is truncated here. */
     suspend fun recover() {
         for (d in store.loadAll()) rows[d.id] = d
+        // A kill during a move on finish can leave the source behind.
+        runCatching { files.settleCopies(rows.values.mapNotNullTo(HashSet()) { it.fileUri }) }
         for (d in rows.values.toList()) {
             val n = when (d.state) {
                 State.PROBING, State.DOWNLOADING, State.RETRYING -> d.copy(state = State.QUEUED, subState = null, recovered = true, retryAt = null)
@@ -489,6 +493,58 @@ class DownloadEngine(
         runCatching { files.delete(uri) }
     }
 
+    /**
+     * `dl.cleanupDays`: finished entries (and failed ones with `dl.cleanupFailed`) older than that leave the list.
+     * No file is touched. [keep] spares a row, for a torrent that is sharing.
+     */
+    suspend fun cleanUp(keep: (Download) -> Boolean = { false }) {
+        val days = settings.long("dl.cleanupDays")
+        if (days <= 0) return
+        val oldest = clock() - days * DAY_MS
+        val failed = settings.bool("dl.cleanupFailed")
+        for (d in rows.values.toList()) {
+            val ended = when (d.state) {
+                State.COMPLETED -> d.completedAt
+                State.FAILED -> if (failed) maxOf(d.lastProgressAt, d.addedAt) else null
+                else -> null
+            } ?: continue
+            if (ended >= oldest || keep(d)) continue
+            edit(d.id) { it.copy(fileUri = null) } // so that nothing is deleted with the row
+            remove(d.id, deleteFile = false, undo = 0)
+        }
+    }
+
+    /** `fs.moveOnFinish`: runs while the row is still unfinished. A folder that refuses leaves the file where it is. */
+    private suspend fun moveFinished(id: Long) {
+        if (!settings.bool("fs.moveOnFinish.enabled")) return
+        val target = settings.string("fs.moveOnFinish.target")
+        val d = rows[id] ?: return
+        val uri = d.fileUri ?: return
+        if (target.isEmpty() || target == d.folderUri) return
+        withContext(Dispatchers.IO) {
+            try {
+                // The row points at the new file before the old one goes.
+                val saved = files.copy(uri, target)
+                mutateMem(id) { it.copy(fileUri = saved.uri, finalName = saved.name, folderUri = target, activeName = null) }
+                write { rows[id]?.let { store.update(it) } }
+                files.dropSource(uri)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log(id, "error") { "move failed ${(e as? TrawlError)?.id ?: e.javaClass.simpleName}" }
+                _messages.tryEmit(EngineMessage(id, "E-42", mapOf("move" to "1")))
+            }
+        }
+    }
+
+    /** `pv.diagLog`. Never a query, cookie, header or password. 5,000 rows of this length stay under 2 MiB. */
+    private fun log(id: Long, kind: String, text: () -> String) {
+        if (!settings.bool("pv.diagLog")) return
+        val at = clock()
+        val line = text().take(LOG_CHARS)
+        writes.trySend { store.log(id, at, kind, line) }
+    }
+
     // ── dispatcher ───────────────────────────────────────────────────────────
 
     private suspend fun loop() {
@@ -679,9 +735,15 @@ class DownloadEngine(
         val runner = runnerFor(d.type) ?: http
         try {
             currentCoroutineContext().ensureActive()
+            log(id, "start") { "${d.type} ${redact(d.url)}" }
             runner.run(d, JobHost(id))
-            transition(id, State.COMPLETED, force = true) { it.copy(completedAt = clock(), retryCount = 0, recovered = false) }
+            if (d.type != DownloadType.TORRENT) moveFinished(id) // torrents move themselves
+            val done = transition(id, State.COMPLETED, force = true) { it.copy(completedAt = clock(), retryCount = 0, recovered = false) }
             stat(id, bytes0, start, done = true, failed = false)
+            if (done != null) {
+                log(id, "finish") { "${done.downloadedBytes} bytes" }
+                if (settings.bool("dl.removeWhenDone") && !TorrentStates.isSharing(done)) remove(id, deleteFile = false, undo = 0)
+            }
         } catch (e: CancellationException) {
             withContext(NonCancellable) { stat(id, bytes0, start, done = false, failed = false) }
             throw e
@@ -730,6 +792,7 @@ class DownloadEngine(
     private suspend fun onError(id: Long, e: TrawlError, bytes0: Long) {
         val d = rows[id] ?: return
         val args = e.args + ("errorId" to e.id)
+        log(id, "error") { e.id + e.httpCode?.let { " HTTP $it" }.orEmpty() }
         suspend fun needs(reason: String) { transition(id, State.NEEDS_ACTION, reason, args) { it.copy(httpCode = e.httpCode) } }
         suspend fun fail() {
             transition(id, State.FAILED, e.id, args) { it.copy(httpCode = e.httpCode) }
@@ -780,6 +843,7 @@ class DownloadEngine(
             return
         }
         val wait = maxOf(backoff(n), e.args["retryAfterMs"]?.toLongOrNull() ?: 0)
+        log(id, "retry") { "${e.id} attempt ${n + 1} in $wait ms" }
         transition(id, State.RETRYING, e.id, e.args + ("errorId" to e.id)) { it.copy(retryCount = n + 1, retryAt = now + wait, httpCode = e.httpCode) }
     }
 
@@ -803,6 +867,10 @@ class DownloadEngine(
     private val State?.isLastPhase get() = this == State.VERIFYING || this == State.MERGING
 
     private companion object {
+        const val DAY_MS = 86_400_000L
+        const val LOG_CHARS = 350
+        fun redact(url: String) = url.substringBefore('?').substringBefore('#').replace(Regex("(://)[^/]*@"), "$1")
+
         val PAUSABLE = setOf(
             State.QUEUED, State.SCHEDULED, State.WAITING_NETWORK, State.WAITING_SLOT, State.RETRYING,
             State.PROBING, State.DOWNLOADING, State.VERIFYING, State.MERGING,

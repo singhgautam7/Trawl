@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trawl/app/app.dart';
+import 'package:trawl/app/launch.dart';
 import 'package:trawl/app/router.dart';
 import 'package:trawl/core/channel/api.g.dart';
 import 'package:trawl/core/settings/settings_store.dart';
@@ -77,6 +79,36 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(path(c), '/');
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('nt.messages filters what nothing tapped for, never an answer to a tap', (tester) async {
+    final error = MessageEvent(id: 'E-03', args: const {}, downloadId: 1);
+    final note = MessageEvent(id: 'E-10', args: const {}, downloadId: 1);
+    final answer = MessageEvent(id: 'E-35', args: const {});
+    expect([for (final m in [error, note, answer]) wantsMessage('all', m)], [true, true, true]);
+    expect([for (final m in [error, note, answer]) wantsMessage('main', m)], [true, false, true]);
+    expect([for (final m in [error, note, answer]) wantsMessage('errors', m)], [true, false, true]);
+    expect([for (final m in [error, note, answer]) wantsMessage('none', m)], [false, false, true]);
+  });
+
+  testWidgets('ui.haptics: a link caught from outside is felt, unless turned off', (tester) async {
+    final felt = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') felt.add(call.arguments as String);
+      return null;
+    });
+    final (fake, c) = await start(tester, onboarded: true);
+    LaunchEvent link() => LaunchEvent(action: LaunchAction(kind: 'addMany', text: 'https://a.example/1.zip'));
+    fake.emit(link());
+    await tester.pump(const Duration(seconds: 1));
+    expect(felt, ['HapticFeedbackType.lightImpact']);
+    await c.read(settingsProvider.notifier).setSetting('ui.haptics', false);
+    fake.emit(link());
+    await tester.pump(const Duration(seconds: 1));
+    expect(felt, hasLength(1));
     await tester.pumpWidget(const SizedBox());
     c.dispose();
     await tester.pump(const Duration(seconds: 5));

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:trawl/core/settings/settings_store.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trawl/app/nav_shell.dart';
 import 'package:trawl/core/motion/motion.dart';
@@ -110,17 +112,27 @@ void main() {
     addTearDown(t.view.reset);
     var index = 0;
     var adds = 0;
-    await t.pumpWidget(themed(
-      StatefulBuilder(
-        builder: (c, set) => NavShell(
-          index: index,
-          onSelect: (i) => set(() => index = i),
-          onAdd: () => adds++,
-          child: const SizedBox.expand(),
+    var browser = 0;
+    await t.pumpWidget(ProviderScope(
+      overrides: [settingProvider.overrideWith((ref, key) => key == 'ui.fabLayout' ? 'swapped' : null)],
+      child: themed(
+        StatefulBuilder(
+          builder: (c, set) => NavShell(
+            index: index,
+            onSelect: (i) => set(() => index = i),
+            onAdd: () => adds++,
+            onBrowser: () => browser++,
+            child: const SizedBox.expand(),
+          ),
         ),
+        boundary: false,
       ),
-      boundary: false,
     ));
+    // `ui.fabLayout` = Browser and Add.
+    expect(t.getCenter(find.bySemanticsLabel('Browser')).dx, lessThan(t.getCenter(find.bySemanticsLabel('Add download')).dx));
+    await t.tap(find.bySemanticsLabel('Browser'));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(browser, 1);
     await t.pump(const Duration(milliseconds: 500));
     await t.tap(find.bySemanticsLabel('Downloads'));
     await t.pump(const Duration(milliseconds: 500));

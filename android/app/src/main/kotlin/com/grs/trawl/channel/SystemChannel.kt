@@ -10,8 +10,11 @@ import android.provider.Settings
 import com.grs.trawl.Core
 import com.grs.trawl.Graph
 import com.grs.trawl.MainActivity
+import com.grs.trawl.data.EventLog
+import com.grs.trawl.data.EventLogDao
 import com.grs.trawl.data.State
 import com.grs.trawl.system.tile.Pins
+import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -117,8 +120,13 @@ class SystemChannel(private val context: Context, private val core: suspend () -
         )
     }
 
-    /** No diagnostics log is written yet, so there is nothing to share. */
-    override suspend fun shareLog(): CommandResult = CommandResult(ok = false)
+    /** The log as text, newest kept. Links went in without queries or passwords; nothing else needs removing. */
+    override suspend fun shareLog(): CommandResult {
+        val text = io { c -> logText(c.db.events().latest(EventLogDao.LOG_LIMIT)) }
+        if (text.isEmpty()) return CommandResult(ok = false)
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        return CommandResult(ok = start(Intent.createChooser(send, null)))
+    }
 
     override fun openUrl(url: String) {
         start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -131,6 +139,11 @@ class SystemChannel(private val context: Context, private val core: suspend () -
 
     private companion object {
         const val MAX_TEXT = 1 shl 20
+        /** An intent carries under 1 MiB, two bytes a character. */
+        const val SHARE_CHARS = 100_000
+
+        fun logText(newestFirst: List<EventLog>) = newestFirst.asReversed()
+            .joinToString("\n") { "${Instant.ofEpochMilli(it.at)} #${it.downloadId} ${it.kind} ${it.text}" }.takeLast(SHARE_CHARS)
         const val TOP_HOSTS = 10
     }
 }

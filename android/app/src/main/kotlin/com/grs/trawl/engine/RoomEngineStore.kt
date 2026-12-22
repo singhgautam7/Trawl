@@ -5,6 +5,7 @@ import com.grs.trawl.data.Credential
 import com.grs.trawl.data.Download
 import com.grs.trawl.data.DownloadCookie
 import com.grs.trawl.data.DownloadHeader
+import com.grs.trawl.data.EventLog
 import com.grs.trawl.data.HostPolicy
 import com.grs.trawl.data.Part
 import com.grs.trawl.data.TrawlDb
@@ -85,4 +86,7 @@ class RoomEngineStore(
 
     override suspend fun addStat(day: Int, host: String, kind: String, bytes: Long, files: Int, failed: Int, activeMs: Long) =
         db.stats().add(day, host, kind, bytes, files, failed, activeMs)
+
+    override suspend fun log(downloadId: Long, at: Long, kind: String, text: String) =
+        db.events().add(EventLog(downloadId = downloadId, at = at, kind = kind, text = text))
 }

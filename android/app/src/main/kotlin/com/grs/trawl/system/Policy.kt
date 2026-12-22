@@ -18,6 +18,10 @@ object Policy {
     /** A host stays for a row that waits for the network: the job's network rule brings the process back. */
     fun keeps(d: Download): Boolean = wants(d) || d.state == State.WAITING_NETWORK
 
+    /** `q.finishAction`, once nothing downloads any more. Never from the screen, never while a torrent is sharing. */
+    fun closes(rows: List<Download>, s: Settings, onScreen: Boolean): Boolean =
+        s.string("q.finishAction") == "close" && !onScreen && rows.none { keeps(it) }
+
     /** Transfer jobs from Android 14; the dataSync service before that, and when a job is refused. */
     fun useJobs(sdk: Int, refused: Boolean): Boolean = sdk >= 34 && !refused
 

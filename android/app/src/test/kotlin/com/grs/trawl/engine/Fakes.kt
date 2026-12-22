@@ -21,7 +21,8 @@ class TestSettings : Settings {
             "dl.partSuffix" to true, "dl.autoReduceParts" to true, "dl.nonResumable" to "ask", "dl.changedFile" to "ask",
             "dl.verifyChecksum" to true, "dl.speedLimit" to 0, "dl.retry.enabled" to true, "dl.retry.perPart" to 5,
             "dl.retry.baseDelay" to 2000, "dl.retry.maxDelay" to 60000, "dl.retry.jobAttempts" to 12, "dl.retry.giveUpAfter" to 1800000,
-            "dl.retry.waitForNetwork" to true, "dl.retry.hardErrors" to false, "dl.removeWhenDone" to false, "dl.autoStart" to true,
+            "dl.retry.waitForNetwork" to true, "dl.retry.hardErrors" to false, "dl.removeWhenDone" to false, "pv.diagLog" to false, "fs.moveOnFinish.enabled" to false, "fs.moveOnFinish.target" to "",
+            "dl.cleanupDays" to 0, "dl.cleanupFailed" to false, "q.finishAction" to "nothing", "au.handleLinks" to true, "au.handleBrowser" to true, "fs.tempLocation" to "automatic", "dl.autoStart" to true,
             "q.addPosition" to "end", "q.hostLimit" to 16, "q.schedule.enabled" to false, "q.schedule.start" to 120, "q.schedule.stop" to 360,
             "q.schedule.days" to listOf("1", "2", "3", "4", "5", "6", "7"), "q.schedule.onlyMarked" to true, "q.schedule.autoMark" to false,
             "q.schedule.wifiOnly" to true, "q.schedule.exact" to false,
@@ -59,6 +60,8 @@ class MemStore : EngineStore {
     val policies = ConcurrentHashMap<String, HostPolicy>()
     val stats = ConcurrentHashMap<Triple<Int, String, String>, LongArray>()
     val checkpoints = CopyOnWriteArrayList<List<Part>>()
+    val logs = CopyOnWriteArrayList<String>()
+    override suspend fun log(downloadId: Long, at: Long, kind: String, text: String) { logs += "$kind $text" }
     private val ids = AtomicLong(1)
     @Volatile var frozen = false
 
@@ -186,6 +189,13 @@ class MemFiles : FileStore {
     override fun exists(uri: String) = works.containsKey(uri) || finished.containsKey(uri)
     override fun rename(uri: String, name: String) = SavedFile(uri, name)
     override fun move(uri: String, toFolder: String) = SavedFile(uri, uri.substringAfterLast('/'))
+    @Volatile var refuseCopy = false
+    override fun copy(uri: String, toFolder: String): SavedFile {
+        if (refuseCopy) throw TrawlError("E-42")
+        val name = uri.substringAfterLast('/')
+        finished["mem://done/$toFolder/$name"] = finished.getValue(uri)
+        return SavedFile("mem://done/$toFolder/$name", name)
+    }
     override fun freeName(folderUri: String, name: String, taken: Set<String>): String {
         fun used(n: String) = n.lowercase().let { l -> "$folderUri/$l".lowercase() in taken || finished.keys.any { it.equals("mem://done/$folderUri/$l", ignoreCase = true) } }
         if (!used(name)) return name

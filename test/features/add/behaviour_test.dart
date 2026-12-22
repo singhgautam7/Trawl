@@ -43,6 +43,31 @@ void main() {
     expect(api.added, isEmpty);
   });
 
+  testWidgets('dl.duplicateUrl: add goes on to add, open shows the download', (t) async {
+    const u = 'https://podcasts.example.com/podcast-ep-148.mp3';
+    for (final choice in ['add', 'open']) {
+      final f = FakeTrawl(catalog: catalog)..engineSettings['dl.duplicateUrl'] = choice;
+      final api = Scripted(f, probes: {u: probeInfo(u, duplicateOf: 7)});
+      final r = await rig(t, fake: f, downloads: api, routes: addRoutes, home: (_) => const SizedBox.shrink());
+      await openFrom(t, r, (c) => openAdd(c, text: u));
+      await settle(t);
+      expect(find.text('Already in your list'), findsNothing);
+      expect(find.text('Add now'), choice == 'add' ? findsOneWidget : findsNothing);
+      expect(find.text('stub /download/7'), choice == 'open' ? findsOneWidget : findsNothing);
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('au.pageToBrowser: a shared web page opens in the browser', (t) async {
+    const u = 'https://news.example.com/story';
+    final f = FakeTrawl(catalog: catalog)..engineSettings['au.pageToBrowser'] = true;
+    final api = Scripted(f, probes: {u: probeInfo(u, name: 'story', errorId: 'E-09')});
+    final r = await rig(t, fake: f, downloads: api, routes: addRoutes, home: (_) => const SizedBox.shrink());
+    await openFrom(t, r, (c) => openAdd(c, text: u, shared: true));
+    await settle(t);
+    expect(find.text('stub /browser'), findsOneWidget);
+  });
+
   testWidgets('the editor sends the chosen name and Wi-Fi switch', (t) async {
     final f = FakeTrawl(catalog: catalog);
     final api = Scripted(f);

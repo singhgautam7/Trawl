@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/motion/motion.dart';
+import '../core/settings/settings_store.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/breakpoints.dart';
 import '../shared/widgets/trawl_nav_bar.dart';
@@ -314,7 +315,11 @@ class NavShell extends ConsumerStatefulWidget {
     required this.index,
     required this.onSelect,
     required this.onAdd,
+    required this.onBrowser,
   });
+
+  /// The second round button of `ui.fabLayout`.
+  final VoidCallback onBrowser;
 
   final Widget child;
   final int index;
@@ -374,6 +379,11 @@ class _NavShellState extends ConsumerState<NavShell> {
     final cs = Theme.of(context).colorScheme;
     final wide = MediaQuery.widthOf(context) >= TrawlBreakpoints.smallTablet;
     final lastTab = widget.index == trawlNavItems.length - 1;
+    final layout = ref.watch(settingProvider('ui.fabLayout'));
+    final two = layout == 'both' || layout == 'swapped';
+    final add = TrawlNavFab(onTap: widget.onAdd);
+    final browser = TrawlNavFab(onTap: widget.onBrowser, icon: Icons.language_rounded, semanticLabel: 'Browser');
+    final fabs = !two ? [add] : (layout == 'both' ? [add, browser] : [browser, add]);
     final body = PopScope(
       canPop: widget.index == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -391,6 +401,7 @@ class _NavShellState extends ConsumerState<NavShell> {
               onTabTapped: widget.onSelect,
               onAddTapped: widget.onAdd,
               showAdd: !lastTab,
+              onBrowserTapped: two ? widget.onBrowser : null,
             ),
             Expanded(child: body),
           ],
@@ -460,8 +471,7 @@ class _NavShellState extends ConsumerState<NavShell> {
                               final labels = TrawlNavPill.widthFor(context,
                                           withLabel: true,
                                           selected: widget.index) +
-                                      _pillHeight +
-                                      _gap <=
+                                      (_pillHeight + _gap) * fabs.length <=
                                   c.maxWidth * 1.06;
                               return Center(
                                 child: FittedBox(
@@ -475,7 +485,7 @@ class _NavShellState extends ConsumerState<NavShell> {
                                         onSelect: widget.onSelect,
                                         showLabels: labels,
                                       ),
-                                      TrawlNavFab(onTap: widget.onAdd),
+                                      ...fabs,
                                     ],
                                   ),
                                 ),

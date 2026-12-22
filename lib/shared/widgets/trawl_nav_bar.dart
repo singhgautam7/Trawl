@@ -463,7 +463,10 @@ class TrawlNavFab extends StatelessWidget {
     required this.onTap,
     this.onLongPress,
     this.semanticLabel = 'Add download',
+    this.icon = Icons.add_rounded,
   });
+
+  final IconData icon;
 
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
@@ -490,7 +493,7 @@ class TrawlNavFab extends StatelessWidget {
                 cs.primaryContainer),
             borderRadius: BorderRadius.circular(radius),
           ),
-          child: Icon(Icons.add_rounded, color: cs.onPrimaryContainer, size: 26),
+          child: Icon(icon, color: cs.onPrimaryContainer, size: 26),
         ),
       ),
     );
@@ -515,7 +518,11 @@ class TrawlNavRail extends StatelessWidget {
     required this.onTabTapped,
     required this.onAddTapped,
     this.showAdd = true,
+    this.onBrowserTapped,
   });
+
+  /// Null when `ui.fabLayout` is Add only.
+  final VoidCallback? onBrowserTapped;
 
   @override
   Widget build(BuildContext context) {
@@ -549,6 +556,15 @@ class TrawlNavRail extends StatelessWidget {
                 },
               ),
             const Spacer(),
+            if (showAdd && onBrowserTapped != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: TextButton.icon(
+                  onPressed: onBrowserTapped,
+                  icon: const Icon(Icons.language_rounded),
+                  label: const Text('Browser'),
+                ),
+              ),
             if (showAdd)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),

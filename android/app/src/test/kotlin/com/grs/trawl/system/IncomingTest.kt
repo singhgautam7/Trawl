@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import com.grs.trawl.engine.TestSettings
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,7 +45,7 @@ class IncomingTest {
     @Test fun `the manifest claims file links and shared text, torrent files and magnets`() {
         assertTrue(view("https://h.example/path/file.zip"))
         assertTrue(view("http://h.example/v1.2/app-release.2.0.apk"))
-        assertFalse(view("https://h.example/page.html"))
+        assertTrue(view("https://h.example/page.html")) // for Trawl's browser
         assertTrue(view("https://h.example/file.torrent"))
         assertTrue(view("magnet:?xt=urn:btih:abc"))
         fun typed(action: String) = handled(Intent(action).setDataAndType(Uri.parse("content://x/1"), "application/x-bittorrent"))
@@ -52,6 +53,31 @@ class IncomingTest {
         assertTrue(handled(Intent(Intent.ACTION_SEND).setType("application/x-bittorrent")))
         assertTrue(handled(Intent(Intent.ACTION_SEND).setType("text/plain")))
         assertEquals("Trawl", context.applicationInfo.loadLabel(context.packageManager).toString())
+    }
+
+    @Test fun `file links and web pages are each offered only while their switch is on`() {
+        val s = TestSettings()
+        fun claim(files: Boolean, pages: Boolean) {
+            s.set("au.handleLinks", files); s.set("au.handleBrowser", pages)
+            Incoming.claimLinks(context, s)
+        }
+        claim(files = false, pages = false)
+        assertFalse(view("https://h.example/file.zip"))
+        assertFalse(view("https://h.example/page.html"))
+        assertTrue(view("https://h.example/file.torrent")) // stays with tr.enabled
+        claim(files = true, pages = false)
+        assertTrue(view("https://h.example/file.zip"))
+        assertFalse(view("https://h.example/page.html"))
+        claim(files = false, pages = true)
+        assertTrue(view("https://h.example/page.html"))
+    }
+
+    @Test fun `a page link opens the browser, a file link the add sheet`() {
+        fun kind(alias: String) = Incoming.read(
+            Intent(Intent.ACTION_VIEW, Uri.parse("https://h/a")).setClassName(context.packageName, "com.grs.trawl$alias"),
+        )!!.kind
+        assertEquals("browser", kind(".PageLinks"))
+        assertEquals("add", kind(".FileLinks"))
     }
 
     @Test fun `magnet links and torrent files become torrent`() {

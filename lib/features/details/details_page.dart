@@ -7,6 +7,7 @@ import '../../core/data/apis.dart';
 import '../../core/data/downloads.dart';
 import '../../core/errors/error_table.dart';
 import '../../core/format/format.dart';
+import '../../core/settings/settings_store.dart';
 import '../../core/theme/app_theme.dart' hide FileKind;
 import '../../core/utils/breakpoints.dart';
 import '../../shared/widgets/app_button.dart';
@@ -281,6 +282,7 @@ class _BodyState extends ConsumerState<_Body> {
     final tt = Theme.of(context).textTheme;
     final t = context.trawl;
     final pct = row.percent < 0 ? null : (row.percent / 10).floor();
+    final showParts = ref.watch(settingProvider('ui.showParts')) != false;
     final video = d.tracks.where((k) => k.role == 'video').firstOrNull ?? d.tracks.firstOrNull;
     final stateButtons = cardButtons([
       if (running) ('Pause', Icons.pause_rounded, () => run(api.pause([row.id]))) else ('Resume', Icons.play_arrow_rounded, () => run(api.start([row.id]))),
@@ -314,7 +316,7 @@ class _BodyState extends ConsumerState<_Body> {
             ],
             if (waitDef != null) Text(waitDef.variants[row.waitReason] ?? waitDef.message, style: tt.bodyMedium!.copyWith(color: cs.onSurfaceVariant)),
             // A torrent's card has no parts and no buttons: the header pauses it (board I8).
-            if (!rows.isTorrent(row)) ...[PartsBlock(parts: d.parts), stateButtons],
+            if (!rows.isTorrent(row)) ...[if (showParts) PartsBlock(parts: d.parts), stateButtons],
           ],
         ),
       ),
@@ -327,7 +329,7 @@ class _BodyState extends ConsumerState<_Body> {
               id: row.id,
               detail: (_) => video == null ? null : '${video.piecesDone} of ${countWord(video.piecesTotal, 'piece')}',
             ),
-            if (video != null) PiecesBlock(track: video),
+            if (video != null && showParts) PiecesBlock(track: video),
             stateButtons,
           ],
         ),

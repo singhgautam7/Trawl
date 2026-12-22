@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.util.Log
 import com.grs.trawl.Core
 import com.grs.trawl.Graph
+import com.grs.trawl.MainActivity
 import com.grs.trawl.data.Download
 import com.grs.trawl.data.State
 import com.grs.trawl.engine.DownloadEngine
@@ -29,6 +30,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel as Wake
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -47,6 +49,7 @@ object Hosting {
     private const val JOB_BASE = 1_000_000_000
     private const val MAX_JOBS = 100
     private const val GATHER_MS = 150L
+    private const val DAY_MS = 86_400_000L
     private const val PROGRESS_MS = 1000L
 
     private lateinit var app: Context
@@ -71,7 +74,12 @@ object Hosting {
 
     private val states = HashMap<Long, State>()
     private var primed = false
+    private val finished = ConcurrentHashMap<Long, Download>()
+    /** Finished and taken off the list by `dl.removeWhenDone`: their notification stays. */
+    private val leftList = HashSet<Long>()
     private var batchFiles = 0
+    /** A download finished or failed since the last time nothing was downloading. */
+    private var ended = false
     private var batchBytes = 0L
     private var progressAt = 0L
     private var shown = emptySet<Int>()
@@ -96,8 +104,22 @@ object Hosting {
                 .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "trawl:transfer").apply { setReferenceCounted(false) }
             adopt()
             core = c
+            Incoming.claimLinks(app, c.settings)
+            launch { c.settings.changes.filter { it.startsWith("au.handle") }.collect { Incoming.claimLinks(app, c.settings) } }
+            // `dl.cleanupDays`: at start and once a day. A torrent that is sharing stays.
             launch {
-                merge(c.engine.rowsChanged.map { }, c.engine.rowsRemoved.map { }, c.settings.changes.map { }, c.conditions.state.map { }).collect { poke() }
+                while (true) {
+                    val sharing = c.db.torrents().sharing().map { it.downloadId }.toSet()
+                    c.engine.cleanUp { it.id in sharing || TorrentStates.isSharing(it) }
+                    delay(DAY_MS)
+                }
+            }
+            launch {
+                // `dl.removeWhenDone`: the row is gone before the loop looks, so it is kept here for its notification.
+                val changed = c.engine.rowsChanged.map {
+                    if (it.state == State.COMPLETED && c.settings.bool("dl.removeWhenDone")) finished[it.id] = it
+                }
+                merge(changed, c.engine.rowsRemoved.map { }, c.settings.changes.map { }, c.conditions.state.map { }).collect { poke() }
             }
             launch {
                 c.engine.live.collect {
@@ -311,7 +333,9 @@ object Hosting {
     private fun results(c: Core, rows: List<Download>, byId: Map<Long, Download>) {
         val s = c.settings
         val manager = notifier.manager
-        for (d in rows) {
+        val gone = finished.keys.toList().mapNotNull { finished.remove(it) }.filter { !TorrentStates.isSharing(it) }
+        leftList += gone.map { it.id }
+        for (d in rows + gone.filter { it.id !in byId }) {
             val before = states.put(d.id, d.state)
             if (before == d.state) continue
             // A row an earlier process told about and that has since moved on.
@@ -322,6 +346,7 @@ object Hosting {
             if (notice != null && !(d.state == State.NEEDS_ACTION && d.subState == "STORAGE_FULL")) {
                 manager.notify("result", d.id.toInt(), notifier.build(notice, s, d))
             }
+            if (d.state == State.COMPLETED || d.state == State.FAILED) ended = true
             if (d.state == State.COMPLETED) {
                 batchFiles++
                 batchBytes += d.totalSize.coerceAtLeast(0)
@@ -330,7 +355,7 @@ object Hosting {
         primed = true
         for (id in states.keys - byId.keys) {
             states.remove(id)
-            manager.cancel("result", id.toInt())
+            if (id !in leftList) manager.cancel("result", id.toInt())
         }
         group("battery", Notices.battery(rows, s), s)
         group("space", Notices.noSpace(rows, s), s)
@@ -338,6 +363,8 @@ object Hosting {
             Notices.allDone(batchFiles, batchBytes, s)?.let { manager.notify("done", 0, notifier.build(it, s)) }
             batchFiles = 0
             batchBytes = 0
+            if (ended && Policy.closes(rows, s, MainActivity.onScreen)) MainActivity.close()
+            ended = false
         }
     }
 

@@ -53,6 +53,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           index: shell.currentIndex,
           onSelect: (i) => onTabSelected(shell, i),
           onAdd: () => openAdd(rootNavigatorKey.currentContext ?? context),
+          onBrowser: () => context.push(Routes.browser),
           child: shell,
         ),
         branches: [

@@ -75,15 +75,18 @@ class DiskFileStore(
             if (!vol.exists(known)) throw TrawlError("E-40")
             return open(vol, known, download.totalSize)
         }
-        val vol = forFolder(download.folderUri)
-        val uri = create(vol, download.folderUri, download)
-        return try {
-            if (seekable(vol, uri)) return open(vol, uri, download.totalSize)
-            // E-41, or no mode "rw" at all (some cloud and USB providers): build the file in private storage, [finish] copies it over in order.
-            vol.delete(uri)
-            val own = create(local, streamDir(download.id).path, download)
-            open(local, own, download.totalSize)
-        } catch (e: Throwable) { runCatching { vol.delete(uri) }; throw e }
+        if (settings.string("fs.tempLocation") != "phone") {
+            val vol = forFolder(download.folderUri)
+            val uri = create(vol, download.folderUri, download)
+            try {
+                if (seekable(vol, uri)) return open(vol, uri, download.totalSize)
+                vol.delete(uri)
+            } catch (e: Throwable) { runCatching { vol.delete(uri) }; throw e }
+        }
+        // `fs.tempLocation` = phone, E-41, or no mode "rw" at all (some cloud and USB providers):
+        // the file is built in private storage and [finish] copies it over in order.
+        val own = create(local, streamDir(download.id).path, download)
+        return try { open(local, own, download.totalSize) } catch (e: Throwable) { runCatching { local.delete(own) }; throw e }
     }
 
     /**
@@ -194,17 +197,38 @@ class DiskFileStore(
         }
     }
 
-    override fun move(uri: String, toFolder: String): SavedFile = copy(uri, toFolder).also { delete(uri) }
+    override fun move(uri: String, toFolder: String): SavedFile = copy(uri, toFolder).also { dropSource(uri) }
 
-    /** Copies a file to another folder, on any volume, and checks the size. The source stays. */
-    fun copy(uri: String, toFolder: String): SavedFile {
+    /**
+     * Copies a file to another folder, on any volume, and checks the size. The source stays, and so does the note:
+     * a kill before [dropSource] leaves the copy to be removed by the next try.
+     */
+    override fun copy(uri: String, toFolder: String): SavedFile {
+        dropHalfCopy(uri)
         val src = forUri(uri)
         val dst = forFolder(toFolder)
         return guard("E-40") {
             val original = src.name(uri) ?: throw TrawlError("E-40")
             val name = Names.freeName(original) { it.lowercase() in dst.children(toFolder) }
-            val made = copyTo(src, uri, dst, toFolder, name, Kinds.mimeForExtension(Names.extension(name)))
+            val note = copyNote(uri).also { copying.mkdirs() }
+            val head = "$uri\n$toFolder\n$name"
+            note.writeText(head)
+            val made = copyTo(src, uri, dst, toFolder, name, Kinds.mimeForExtension(Names.extension(name))) { note.writeText("$head\n$it") }
             SavedFile(made, dst.name(made) ?: name)
+        }
+    }
+
+    // Not [delete]: that takes the source's half copy with it.
+    override fun dropSource(uri: String) {
+        runCatching { forUri(uri).delete(uri) }
+        copyNote(uri).delete()
+    }
+
+    override fun settleCopies(inUse: Set<String>) {
+        for (note in copying.listFiles().orEmpty()) {
+            val lines = runCatching { note.readLines() }.getOrNull() ?: continue
+            val source = lines.getOrNull(0) ?: continue
+            if (lines.getOrNull(3) in inUse && source !in inUse) dropSource(source)
         }
     }
 
