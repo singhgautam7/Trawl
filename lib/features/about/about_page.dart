@@ -6,7 +6,6 @@ import '../../app/routes.dart';
 import '../../core/data/apis.dart';
 import '../../core/data/events.dart';
 import '../../core/theme/app_theme.dart';
-import '../../shared/widgets/timed_snackbar.dart';
 import '../../shared/widgets/trawl_list.dart';
 import '../more/page_kit.dart';
 import '../settings/setting_actions.dart' show guard;
@@ -14,9 +13,8 @@ import '../settings/setting_actions.dart' show guard;
 /// Decision D17.
 const contactEmail = 'singhgautam.dev@gmail.com';
 
-/// Decision D17: `PRIVACY_POLICY.md` in the GitHub repository. The repository has no
-/// address yet, so this stays empty until it is published.
-const privacyPolicyUrl = '';
+/// Decision D23: `PRIVACY_POLICY.md` in the GitHub repository.
+const privacyPolicyUrl = 'https://github.com/singhgautam7/Trawl/blob/main/PRIVACY_POLICY.md';
 
 class AboutPage extends ConsumerWidget {
   const AboutPage({super.key});
@@ -100,9 +98,7 @@ class AboutPage extends ConsumerWidget {
               icon: Icons.shield_rounded,
               title: 'Privacy policy',
               subtitle: 'What stays on your phone',
-              onTap: () => privacyPolicyUrl.isEmpty
-                  ? showTrawlSnackBar(context, 'The privacy policy isn\u2019t published yet')
-                  : open(privacyPolicyUrl),
+              onTap: () => open(privacyPolicyUrl),
             ),
           ],
         ),

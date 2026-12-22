@@ -8,7 +8,6 @@ abstract final class Routes {
 
   // First run, downloads, add, queue
   static const welcome = '/welcome';
-  static const setup = '/setup';
   static const detailsPattern = '/download/:id';
   static String details(int id) => '/download/$id';
 

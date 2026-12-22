@@ -34,12 +34,10 @@ void main() {
     }
   });
 
-  testWidgets('no repository address yet: the privacy link says so and opens nothing', (t) async {
+  testWidgets('the privacy link opens the policy', (t) async {
     await openPage(t, const AboutPage(), height: 1200);
     await tap(t, find.text('Privacy policy'));
-    expect(find.text('The privacy policy isn\u2019t published yet'), findsOneWidget);
-    expect(fake.log, isEmpty);
-    await drainSnack(t);
+    expect(fake.log, ['openUrl:$privacyPolicyUrl']);
   });
 
   testWidgets('licences load lazily and open their text', (t) async {

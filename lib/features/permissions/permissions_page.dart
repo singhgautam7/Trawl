@@ -34,45 +34,81 @@ class PermissionsPage extends ConsumerWidget {
             TrawlHeaderPage.gap(),
             Text('Trawl asks for as little as it can. Each one is your choice.', style: tt.bodyMedium!.copyWith(color: cs.onSurfaceVariant)),
             const SizedBox(height: TrawlSpace.sectionGap),
-            if (s == null)
-              const SizedBox.shrink()
-            else
-              Column(
-                spacing: TrawlSpace.md,
-                children: [
-                  PermissionCard(
-                    icon: Icons.notifications_rounded,
-                    title: 'Notifications',
-                    on: s.notifications,
-                    text: 'Shows speed, time left and results while Trawl is closed. Used only for downloads.',
-                    button: s.notifications ? 'Open settings' : 'Turn on',
-                    onButton: () => s.notifications ? system.openSettings('notifications') : system.requestNotifications(),
-                  ),
-                  PermissionCard(
-                    icon: Icons.battery_charging_full_rounded,
-                    title: 'Let Trawl run in the background',
-                    on: s.batteryUnrestricted,
-                    text:
-                        'Some phones stop long downloads to save battery. This opens Android\u2019s battery page, where you choose Unrestricted. Used only for downloads.',
-                    button: 'Open battery settings',
-                    onButton: () => system.openSettings('battery'),
-                  ),
-                  PermissionCard(
-                    icon: Icons.folder_rounded,
-                    title: 'Download folder',
-                    on: s.folderOk,
-                    text: 'Download/Trawl needs no permission. A folder of your own needs one, only for that folder.',
-                    button: 'Change folder',
-                    onButton: () async {
-                      final p = await system.pickFolder();
-                      if (p != null) await ref.read(settingsProvider.notifier).setSetting('fs.defaultFolder', p.uri);
-                    },
-                  ),
-                ],
+            if (s != null) ...[
+              const PermissionCards(),
+              const SizedBox(height: TrawlSpace.md),
+              PermissionCard(
+                icon: Icons.folder_rounded,
+                title: 'Download folder',
+                on: s.folderOk,
+                text: 'Download/Trawl needs no permission. A folder of your own needs one, only for that folder.',
+                button: 'Change folder',
+                onButton: () async {
+                  final p = await system.pickFolder();
+                  // A refused folder comes back with an empty uri: keep the one in use.
+                  if (p != null && p.uri.isNotEmpty) await ref.read(settingsProvider.notifier).setSetting('fs.defaultFolder', p.uri);
+                },
               ),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Notifications, background running and exact alarms, each with its reason. Shared by
+/// this screen and the first run. The state follows Android: Kotlin sends it on resume.
+class PermissionCards extends ConsumerStatefulWidget {
+  const PermissionCards({super.key});
+
+  @override
+  ConsumerState<PermissionCards> createState() => _PermissionCardsState();
+}
+
+class _PermissionCardsState extends ConsumerState<PermissionCards> {
+  // Android stops showing its prompt after a refusal or two, so the button then
+  // leads to the settings page instead of doing nothing.
+  var _refused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(systemStateProvider).valueOrNull;
+    if (s == null) return const SizedBox.shrink();
+    final system = ref.read(systemApiProvider);
+    return Column(
+      spacing: TrawlSpace.md,
+      children: [
+        PermissionCard(
+          icon: Icons.notifications_rounded,
+          title: 'Notifications',
+          on: s.notifications,
+          text: 'Shows speed, time left and results while Trawl is closed. Used only for downloads.',
+          button: s.notifications || _refused ? 'Open settings' : 'Turn on',
+          onButton: () async {
+            if (s.notifications || _refused) return system.openSettings('notifications');
+            final ok = await system.requestNotifications();
+            if (!ok && mounted) setState(() => _refused = true);
+          },
+        ),
+        PermissionCard(
+          icon: Icons.battery_charging_full_rounded,
+          title: 'Let Trawl run in the background',
+          on: s.batteryUnrestricted,
+          text:
+              'Some phones stop long downloads to save battery. This opens Android\u2019s battery page, where you choose Unrestricted. Used only for downloads.',
+          button: 'Open battery settings',
+          onButton: () => system.openSettings('battery'),
+        ),
+        PermissionCard(
+          icon: Icons.alarm_rounded,
+          title: 'Start at the time you pick',
+          on: s.exactAlarm,
+          text: 'Exact alarms let a scheduled download start on time. Without them it can start late. Used only for downloads.',
+          button: s.exactAlarm ? 'Open settings' : 'Allow exact alarms',
+          onButton: () => system.openSettings('exactAlarm'),
+        ),
+      ],
     );
   }
 }
@@ -116,7 +152,7 @@ class PermissionCard extends StatelessWidget {
           const SizedBox(height: 14),
           Align(
             alignment: Alignment.centerLeft,
-            child: AppButton(label: button, type: on ? AppButtonType.outline : AppButtonType.normal, height: 40, onPressed: onButton),
+            child: AppButton(label: button, type: on ? AppButtonType.outline : AppButtonType.normal, height: 40, fitLabel: true, onPressed: onButton),
           ),
         ],
       ),
