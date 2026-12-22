@@ -186,6 +186,46 @@ data class DailyStat(
     val bytes: Long = 0, val files: Int = 0, val failed: Int = 0, val activeMs: Long = 0,
 )
 
+// ── Torrents ─────────────────────────────────────────────────────────────
+
+@Entity(
+    tableName = "torrent",
+    foreignKeys = [ForeignKey(Download::class, ["id"], ["downloadId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("infoHash", unique = true)],
+)
+data class Torrent(
+    @PrimaryKey val downloadId: Long,
+    /** v1 info hash in lower case hex. */
+    val infoHash: String,
+    /** libtorrent's bencoded resume data. */
+    @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val resume: ByteArray? = null,
+    /** The torrent file, once known. */
+    @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val metadata: ByteArray? = null,
+    /** One per line. */
+    val trackers: String = "",
+    val sequential: Boolean = false,
+    val isPrivate: Boolean = false,
+    /** Null means follow the `tr.seed*` settings. */
+    val seedEnabled: Boolean? = null,
+    val seedRatio: Double? = null,
+    val seedMinutes: Long? = null,
+    val seedWifiOnly: Boolean? = null,
+    val uploaded: Long = 0,
+    val sharing: Boolean = false,
+    val sharingSince: Long? = null,
+    /** Time spent sharing, which the minutes limit counts. */
+    val sharedMs: Long = 0,
+    /** Per file 0, 1 or 2, parted by commas. Empty means all 1. */
+    val priorities: String = "",
+    /** Bytes done per file, as last seen. */
+    val fileDone: String = "",
+    @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val cells: ByteArray? = null,
+)
+
+/** libtorrent's session state (DHT), one row. */
+@Entity(tableName = "torrent_session")
+class TorrentSessionState(@PrimaryKey val id: Int = 1, @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val state: ByteArray)
+
 // ── Browser ──────────────────────────────────────────────────────────────
 
 @Entity(tableName = "bookmark", indices = [Index("parentId")])

@@ -651,6 +651,7 @@ class DownloadEngine(
             val cur = rows[id]?.takeIf { it.state != State.REMOVED } ?: throw CancellationException("removed")
             check(StateMachine.canGo(cur.state, state)) { "illegal transition ${cur.state} to $state" }
             if (cur.state != state || cur.subState != subState) change(id) { it.copy(state = state, subState = subState) }
+            wake.trySend(Unit) // a torrent goes back to downloading after a check: constraints apply again
         }
 
         override fun progress(live: Live) { _live.tryEmit(live) }

@@ -5,6 +5,7 @@ import com.grs.trawl.data.Segment
 import com.grs.trawl.data.State
 import com.grs.trawl.data.StreamPlan
 import com.grs.trawl.engine.Live
+import com.grs.trawl.torrent.TorrentStates
 import java.net.URI
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -70,7 +71,7 @@ object Rows {
             addedAt = d.addedAt, host = host(d.url), canResume = d.resumable != false, wifiOnly = d.wifiOnly == true,
             scheduled = d.scheduled, errorId = errorId, errorArgs = (args - "errorId" - "why").ifEmpty { null },
             waitReason = waitReason(d, args["why"]), queuePos = queuePos?.toLong(), retryAt = d.retryAt, startAt = d.startAt,
-            completedAt = d.completedAt, mime = d.mimeType,
+            completedAt = d.completedAt, mime = d.mimeType, torrent = TorrentStates.of(d),
         )
     }
 

@@ -50,7 +50,6 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- No magnet or torrent filters until torrents ship (D7). -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -212,6 +211,49 @@
             <!-- A link is something to add, not a screen of the app. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
         </activity>
+        <!-- Magnet links and torrent files. `tr.enabled` turns this alias on and off (torrent/Install.kt). -->
+        <activity-alias
+            android:name=".TorrentLinks"
+            android:targetActivity=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="magnet"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:mimeType="application/x-bittorrent"/>
+            </intent-filter>
+            <!-- Files an app hands over without the torrent type. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content"/>
+                <data android:host="*"/>
+                <data android:mimeType="application/octet-stream"/>
+                <data android:pathPattern=".*\\.torrent"/>
+                <data android:pathPattern=".*\\..*\\.torrent"/>
+                <data android:pathPattern=".*\\..*\\..*\\.torrent"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.torrent"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="http"/>
+                <data android:scheme="https"/>
+                <data android:host="*"/>
+                <data android:pathPattern=".*\\.torrent"/>
+                <data android:pathPattern=".*\\..*\\.torrent"/>
+                <data android:pathPattern=".*\\..*\\..*\\.torrent"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.torrent"/>
+            </intent-filter>
+        </activity-alias>
         <service
             android:name=".system.TransferJob"
             android:exported="false"

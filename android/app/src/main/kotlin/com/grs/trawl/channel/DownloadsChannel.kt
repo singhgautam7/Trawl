@@ -368,6 +368,10 @@ class DownloadsChannel(private val context: Context, private val core: suspend (
 
     override suspend fun open(id: Long): CommandResult = on(id) { c, d ->
         val uri = d.fileUri?.takeIf { d.state == State.COMPLETED && c.files.exists(it) } ?: return@on failed("E-40")
+        if (d.type != DownloadType.TORRENT && d.finalName.endsWith(".torrent", true) && c.settings.bool("tr.enabled")) {
+            Graph.deliver(LaunchAction("torrent", uri))
+            return@on OK
+        }
         val view = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(uri), mimeOf(d)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         launch(view)
     }

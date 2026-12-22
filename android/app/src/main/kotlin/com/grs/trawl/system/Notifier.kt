@@ -10,6 +10,7 @@ import android.content.Intent
 import android.net.Uri
 import com.grs.trawl.R
 import com.grs.trawl.data.Download
+import com.grs.trawl.data.DownloadType
 import com.grs.trawl.engine.Settings
 
 /** Turns a [Notice] into an Android notification. */
@@ -66,6 +67,10 @@ class Notifier(private val context: Context) {
 
     private fun file(act: Act, row: Download?): PendingIntent? {
         val uri = row?.fileUri?.let(Uri::parse)?.takeIf { it.scheme == "content" } ?: return null
+        // A torrent file opens in Trawl, not in whatever else claims it.
+        if (act == Act.OPEN_FILE && row.type != DownloadType.TORRENT && row.finalName.endsWith(".torrent", true)) {
+            return activity(Incoming.open(context, "torrent", text = uri.toString()))
+        }
         val type = row.mimeType ?: "*/*"
         val intent = if (act == Act.OPEN_FILE) {
             Intent(Intent.ACTION_VIEW).setDataAndType(uri, type)

@@ -256,3 +256,16 @@ abstract class BlockListDao {
     @Query("SELECT COALESCE(SUM(count), 0) FROM blocked_day WHERE day >= :from") abstract suspend fun blockedSince(from: Int): Long
     @Query("DELETE FROM block_list WHERE id = :id") abstract suspend fun delete(id: String)
 }
+
+@Dao
+interface TorrentDao {
+    @Insert suspend fun insert(t: Torrent)
+    @Update suspend fun update(t: Torrent)
+    @Query("SELECT * FROM torrent WHERE downloadId = :id") suspend fun get(id: Long): Torrent?
+    @Query("SELECT * FROM torrent WHERE infoHash = :hash") suspend fun byHash(hash: String): Torrent?
+    @Query("SELECT * FROM torrent") suspend fun all(): List<Torrent>
+    @Query("SELECT * FROM torrent WHERE sharing = 1") suspend fun sharing(): List<Torrent>
+    @Query("DELETE FROM torrent WHERE downloadId = :id") suspend fun delete(id: Long)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putSession(s: TorrentSessionState)
+    @Query("SELECT * FROM torrent_session WHERE id = 1") suspend fun session(): TorrentSessionState?
+}

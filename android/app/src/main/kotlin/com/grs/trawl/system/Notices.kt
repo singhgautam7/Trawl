@@ -5,6 +5,7 @@ import com.grs.trawl.data.Download
 import com.grs.trawl.data.State
 import com.grs.trawl.engine.Live
 import com.grs.trawl.engine.Settings
+import com.grs.trawl.torrent.TorrentStates
 
 /** What a tap or a button does. [ActionReceiver] carries out all but the screen ones. */
 enum class Act(val label: String) {
@@ -50,7 +51,9 @@ object Notices {
         val broken = rows.count { it.state == State.NEEDS_ACTION || it.state == State.FAILED }
         val finished = rows.count { it.state == State.COMPLETED }
         val speed = running.sumOf { live[it.id]?.speed ?: 0 }
+        val shared = rows.count(TorrentStates::isSharing)
         val title = when {
+            running.isEmpty() && shared > 0 -> "Sharing"
             running.isNotEmpty() -> "${running.size} downloading, ${Format.speed(speed)}"
             rows.any { it.state == State.WAITING_NETWORK } -> "Waiting to download"
             else -> "Starting downloads"
@@ -71,6 +74,10 @@ object Notices {
 
     /** "63% · 8.4 MB/s · 4 min left". */
     fun progress(d: Download, live: Live?, s: Settings): Notice {
+        if (TorrentStates.isSharing(d)) {
+            val up = TorrentStates.live[d.id]?.upSpeed ?: 0
+            return Notice(Channel.PROGRESS, clean(d.finalName), "Sharing · ${Format.speed(up)}", id = d.id, open = "download")
+        }
         val done = live?.doneBytes ?: d.downloadedBytes
         val permille = when {
             d.totalSize > 0 -> (done * 1000 / d.totalSize).toInt().coerceIn(0, 1000)
