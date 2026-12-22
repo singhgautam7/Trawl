@@ -285,14 +285,15 @@ class _GrabberPageState extends ConsumerState<GrabberPage> {
         return [SliverList.list(children: _form())];
       case _Step.results when _files.isEmpty:
         return [
-          SliverToBoxAdapter(
-            child: TrawlEmptyState(
-              icon: Icons.search_off_rounded,
-              title: 'No files of these types',
-              description: 'Look one link deeper, or choose more file types.',
-              actionLabel: 'Change what to look for',
-              onAction: _toSetup,
-            ),
+          SliverList.list(
+            children: [
+              const TrawlEmptyState(
+                icon: Icons.search_off_rounded,
+                title: 'No files of these types',
+                description: 'Look one link deeper, or choose more file types.',
+              ),
+              Center(child: AppButton(label: 'Change what to look for', height: 40, onPressed: _toSetup)),
+            ],
           ),
         ];
       case _Step.looking:

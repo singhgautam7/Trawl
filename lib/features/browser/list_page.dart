@@ -6,8 +6,8 @@ import '../../core/errors/error_table.dart';
 import '../../core/theme/app_theme.dart' hide FileKind;
 import '../../core/utils/breakpoints.dart';
 import '../../shared/widgets/trawl_app_bar.dart';
-import '../../shared/widgets/trawl_empty_state.dart';
 import '../../shared/widgets/trawl_shape_loader.dart';
+import '../more/page_kit.dart' show ProblemView;
 import 'browser_state.dart';
 
 class BrowserListPage extends ConsumerWidget {
@@ -43,13 +43,7 @@ class BrowserListPage extends ConsumerWidget {
 Widget stateSliver({required bool loading, required bool failed, required VoidCallback retry, required Widget empty}) =>
     SliverToBoxAdapter(
       child: failed
-          ? TrawlEmptyState(
-              icon: Icons.error_outline_rounded,
-              title: internalError.title,
-              description: internalError.message,
-              actionLabel: FixButton.tryAgain.label,
-              onAction: retry,
-            )
+          ? ProblemView(title: internalError.title, line: internalError.message, onRetry: retry)
           : loading
           ? const Padding(padding: EdgeInsets.all(TrawlSpace.xxl), child: Center(child: TrawlShapeLoader(size: 40)))
           : empty,

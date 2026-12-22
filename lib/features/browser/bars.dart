@@ -88,7 +88,9 @@ class _AddressBarState extends ConsumerState<AddressBar> {
         spacing: TrawlSpace.xs,
         children: [
           Expanded(
+            // Until it has focus the field takes no touches, so a swipe is not text selection.
             child: GestureDetector(
+              onTap: focused ? null : widget.focus.requestFocus,
               onHorizontalDragEnd: focused ? null : (d) => _swipe(d.primaryVelocity ?? 0),
               child: Container(
                 height: TrawlSpace.tapTarget,
@@ -103,7 +105,9 @@ class _AddressBarState extends ConsumerState<AddressBar> {
                       color: cs.onSurfaceVariant,
                     ),
                     Expanded(
-                      child: TextField(
+                      child: AbsorbPointer(
+                        absorbing: !focused,
+                        child: TextField(
                         controller: _text,
                         focusNode: widget.focus,
                         style: style,
@@ -119,6 +123,7 @@ class _AddressBarState extends ConsumerState<AddressBar> {
                           hintText: 'Search or type an address',
                           hintStyle: style.copyWith(color: cs.onSurfaceVariant),
                         ),
+                      ),
                       ),
                     ),
                   ],
@@ -355,14 +360,19 @@ class FoundButton extends ConsumerStatefulWidget {
 class _FoundButtonState extends ConsumerState<FoundButton> with SingleTickerProviderStateMixin {
   static const _gap = Duration(seconds: 2);
   late final _bump = AnimationController(vsync: this);
-  late int _shown = _latest = ref.read(pageStateProvider).valueOrNull?.foundCount ?? 0;
-  var _latest = 0;
+  var _shown = 0, _latest = 0;
   Timer? _quiet;
 
   static final _scale = TweenSequence<double>([
     TweenSequenceItem(tween: Tween(begin: 1, end: 1.15), weight: 1),
     TweenSequenceItem(tween: Tween(begin: 1.15, end: 1), weight: 1),
   ]);
+
+  @override
+  void initState() {
+    super.initState();
+    _shown = _latest = ref.read(pageStateProvider).valueOrNull?.foundCount ?? 0;
+  }
 
   @override
   void dispose() {

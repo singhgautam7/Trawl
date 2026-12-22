@@ -230,7 +230,7 @@ class _TabCard extends StatelessWidget {
                   Container(
                     height: _cardHead,
                     alignment: Alignment.centerLeft,
-                    padding: const EdgeInsets.only(left: TrawlSpace.md, right: _cardHead),
+                    padding: const EdgeInsets.only(left: TrawlSpace.md, right: TrawlSpace.tapTarget),
                     child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelMedium),
                   ),
                   Expanded(
@@ -254,7 +254,7 @@ class _TabCard extends StatelessWidget {
             top: 0,
             right: 0,
             child: SizedBox.square(
-              dimension: _cardHead,
+              dimension: TrawlSpace.tapTarget,
               child: IconButton(
                 tooltip: 'Close tab',
                 padding: EdgeInsets.zero,

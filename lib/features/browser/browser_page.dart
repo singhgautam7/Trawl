@@ -13,8 +13,8 @@ import '../../core/settings/settings_store.dart';
 import '../../core/theme/app_theme.dart' hide FileKind;
 import '../../core/utils/breakpoints.dart';
 import '../../shared/widgets/app_button.dart';
-import '../../shared/widgets/trawl_empty_state.dart';
 import '../../shared/widgets/trawl_list.dart';
+import '../more/page_kit.dart' show ProblemView;
 import 'bars.dart';
 import 'browser_state.dart';
 import 'found_sheet.dart';
@@ -56,7 +56,8 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
         browse(context, ref, (api) async {
           switch (input) {
             case 'newTab' || 'incognito':
-              await api.openTab(null, input == 'incognito', false);
+              final private = input == 'incognito' || ref.read(settingProvider('br.incognitoDefault')) == true;
+              await api.openTab(null, private, false);
             default:
               await api.load(input);
           }
@@ -184,17 +185,7 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
   }
 
   /// `state()` itself failed: there is no page to show.
-  Widget _noBrowser() => Center(
-    child: SingleChildScrollView(
-      child: TrawlEmptyState(
-        icon: Icons.error_outline_rounded,
-        title: internalError.title,
-        description: internalError.message,
-        actionLabel: FixButton.tryAgain.label,
-        onAction: () => ref.invalidate(pageStateProvider),
-      ),
-    ),
-  );
+  Widget _noBrowser() => _problem(Icons.error_outline_rounded, internalError, () => ref.invalidate(pageStateProvider));
 
   Widget _body(BuildContext context, String url, String? errorCode, bool incognito, bool ready) {
     final cs = Theme.of(context).colorScheme;
@@ -250,17 +241,17 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
             ),
           ),
         Positioned(left: 0, right: 0, top: pageTop, child: const PageProgress()),
-        ListenableBuilder(
-          listenable: _typed,
-          builder: (context, _) => _typed.value.trim().isEmpty
-              ? const SizedBox.shrink()
-              : Positioned(
-                  left: 0,
-                  right: 0,
-                  top: addressLow ? 0 : _addressHeight,
-                  bottom: addressLow ? lowSlot + _addressHeight : (keyboard > 0 ? keyboard : bar),
-                  child: Suggestions(text: _typed.value.trim(), focus: _address),
-                ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: addressLow ? 0 : _addressHeight,
+          bottom: addressLow ? lowSlot + _addressHeight : (keyboard > 0 ? keyboard : bar),
+          child: ListenableBuilder(
+            listenable: _typed,
+            builder: (context, _) => _typed.value.trim().isEmpty
+                ? const SizedBox.shrink()
+                : Suggestions(text: _typed.value.trim(), focus: _address),
+          ),
         ),
         Positioned(
           left: 0,
@@ -310,24 +301,20 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
   }
 }
 
-/// The page could not be opened (board B15), with words from the error table.
+/// A centred problem with Try again, with words from the error table.
+Widget _problem(IconData icon, ErrorDef e, VoidCallback retry) => Center(
+  child: SingleChildScrollView(
+    padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.screenMargin),
+    child: ProblemView(icon: icon, title: e.title, line: fillMessage(e.message), onRetry: retry),
+  ),
+);
+
+/// The page could not be opened (board B15).
 class CantLoad extends ConsumerWidget {
   const CantLoad({super.key, required this.errorCode});
   final String errorCode;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final e = errorFor(errorCode);
-    return Center(
-      child: SingleChildScrollView(
-        child: TrawlEmptyState(
-          icon: Icons.public_off_rounded,
-          title: e.title,
-          description: fillMessage(e.message),
-          actionLabel: FixButton.tryAgain.label,
-          onAction: () => browse(context, ref, (api) => api.reload()),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) =>
+      _problem(Icons.public_off_rounded, errorFor(errorCode), () => browse(context, ref, (api) => api.reload()));
 }

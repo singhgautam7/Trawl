@@ -191,7 +191,6 @@ class _FoundSheetState extends ConsumerState<FoundSheet> {
     final addable = [for (final i in shown) if (!i.isProtected) i];
     final chosen = [for (final i in addable) if (picked?.contains(i.id) ?? false) i];
     final bytes = chosen.fold<int>(0, (s, i) => s + (i.size > 0 ? i.size : 0));
-    final protected = shown.any((i) => i.isProtected);
     final onlyProtected = shown.isNotEmpty && addable.isEmpty;
 
     return TrawlBottomSheet(
@@ -254,7 +253,7 @@ class _FoundSheetState extends ConsumerState<FoundSheet> {
                 ]),
                 if (picked == null)
                   Text(
-                    protected && onlyProtected ? errorFor('E-11').message : 'Preview before downloading. Some entries can be ads or trackers.',
+                    onlyProtected ? errorFor('E-11').message : 'Preview before downloading. Some entries can be ads or trackers.',
                     style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
               ],
