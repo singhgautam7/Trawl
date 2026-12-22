@@ -37,6 +37,9 @@ class DownloadCommands {
   Future<void> start(List<int> ids) => _run(_api.start(ids));
   Future<void> fix(int id, FixAction a) => _run(_api.fix(id, a));
   Future<void> open(int id) => _run(_api.open(id));
+  Future<void> stopSharing(int id) => _run(_container.read(torrentsApiProvider).stopSharing(id));
+  Future<void> recheck(int id) => _run(_container.read(torrentsApiProvider).recheck(id));
+  Future<void> reannounce(int id) => _run(_container.read(torrentsApiProvider).reannounce(id));
   Future<void> share(List<int> ids) => _run(_api.share(ids));
   Future<void> redownload(int id) => _run(_api.redownload(id));
   Future<void> setScheduled(List<int> ids, bool on) => _run(_api.setScheduled(ids, on));
@@ -74,10 +77,10 @@ class DownloadCommands {
 
   Future<String?> link(int id) async => (await _api.details(id))?.url;
 
-  Future<void> copyLink(int id) async {
+  Future<void> copyLink(int id, {String? said}) async {
     final url = await link(id);
     if (url == null) return;
     await Clipboard.setData(ClipboardData(text: url));
-    say('Link copied');
+    say(said ?? 'Link copied');
   }
 }

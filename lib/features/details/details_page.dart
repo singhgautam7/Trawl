@@ -9,6 +9,7 @@ import '../../core/errors/error_table.dart';
 import '../../core/format/format.dart';
 import '../../core/theme/app_theme.dart' hide FileKind;
 import '../../core/utils/breakpoints.dart';
+import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_icon_button.dart';
 import '../../shared/widgets/download_bar.dart';
 import '../../shared/widgets/error_banner.dart';
@@ -19,6 +20,8 @@ import '../../shared/widgets/trawl_list.dart';
 import '../../shared/widgets/trawl_skeleton.dart';
 import '../add/kit.dart';
 import '../downloads/widgets/row_text.dart' as rows;
+import '../torrent/torrent_sheets.dart';
+import '../torrent/torrent_tabs.dart';
 import 'details_actions.dart';
 import 'details_widgets.dart';
 import 'fix_actions.dart';
@@ -182,7 +185,10 @@ class _BodyState extends ConsumerState<_Body> {
         row.state == DlState.scheduled ||
         row.state == DlState.waitingForNetwork ||
         row.state == DlState.waitingForSlot;
-    final overflow = [
+    final torrent = rows.isTorrent(row);
+    final overflow = torrent
+        ? torrentOverflow(context, ref, row, move: () => showMoveOrRename(context, ref, d), remove: remove)
+        : [
       TrawlOverflowItem(icon: Icons.link_rounded, label: 'Refresh link', onTap: () => showRefreshLinkSheet(context, id)),
       TrawlOverflowItem(icon: Icons.download_rounded, label: 'Re-download', onTap: () => run(api.redownload(id))),
       TrawlOverflowItem(icon: Icons.verified_rounded, label: 'Verify checksum', onTap: () => verifyChecksum(context, ref, d)),
@@ -212,7 +218,7 @@ class _BodyState extends ConsumerState<_Body> {
       header: TrawlAppBar(
         showBack: true,
         showBrand: false,
-        title: _titled ? row.name : null,
+        title: _titled ? rows.rowName(row) : null,
         overflow: overflow,
         actions: [
           if (running || canResume)
@@ -223,28 +229,39 @@ class _BodyState extends ConsumerState<_Body> {
             ),
         ],
       ),
-      body: ListView(
+      body: CustomScrollView(
         controller: _scroll,
-        padding: EdgeInsets.fromLTRB(
-          TrawlSpace.screenMargin,
-          0,
-          TrawlSpace.screenMargin,
-          systemNavBarInset(context) + TrawlSpace.xxl,
-        ),
-        children: [
-          TrawlHeaderPage.gap(),
-          for (final w in [
-            Row(
-              spacing: TrawlSpace.lg,
-              children: [
-                BigKindTile(kind: rows.toneKind(row)),
-                Expanded(
-                  child: Text(softPath(row.name), maxLines: 3, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              TrawlSpace.screenMargin,
+              0,
+              TrawlSpace.screenMargin,
+              systemNavBarInset(context) + TrawlSpace.xxl,
+            ),
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                SliverList.list(
+                  children: [
+                    TrawlHeaderPage.gap(),
+                    for (final w in [
+                      Row(
+                        spacing: TrawlSpace.lg,
+                        children: [
+                          BigKindTile(kind: rows.toneKind(row)),
+                          Expanded(
+                            child: Text(softPath(rows.rowName(row)), maxLines: 3, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
+                          ),
+                        ],
+                      ),
+                      ..._sections(context, ref, row, view, running, canResume, cs, run),
+                    ]) ...[w, const SizedBox(height: TrawlSpace.sectionGap)],
+                  ],
                 ),
+                if (torrent) TorrentTabs(id: id),
               ],
             ),
-            ..._sections(context, ref, row, view, running, canResume, cs, run),
-          ]) ...[w, const SizedBox(height: TrawlSpace.sectionGap)],
+          ),
         ],
       ),
     );
@@ -287,9 +304,17 @@ class _BodyState extends ConsumerState<_Body> {
           spacing: 20,
           children: [
             HeroNumbers(id: row.id),
+            if (rows.isTorrent(row)) ...[
+              DownloadBar(
+                mode: rows.barMode(row) ?? DownloadBarMode.wait,
+                value: row.percent < 0 ? null : row.percent / 1000,
+                semanticLabel: 'Progress',
+              ),
+              SwarmLine(id: row.id),
+            ],
             if (waitDef != null) Text(waitDef.variants[row.waitReason] ?? waitDef.message, style: tt.bodyMedium!.copyWith(color: cs.onSurfaceVariant)),
-            PartsBlock(parts: d.parts),
-            stateButtons,
+            // A torrent's card has no parts and no buttons: the header pauses it (board I8).
+            if (!rows.isTorrent(row)) ...[PartsBlock(parts: d.parts), stateButtons],
           ],
         ),
       ),
@@ -363,6 +388,19 @@ class _BodyState extends ConsumerState<_Body> {
                 ),
               ],
             ),
+            if (row.torrent?.sharing ?? false) ...[
+              Text(
+                'Sharing \u00b7 ratio ${rows.ratioText(row.torrent!)}',
+                style: tt.bodyMedium!.copyWith(color: t.completed),
+              ),
+              SwarmLine(id: row.id),
+              AppButton(
+                label: 'Stop sharing',
+                type: AppButtonType.outline,
+                fullWidth: true,
+                onPressed: () => run(ref.read(torrentsApiProvider).stopSharing(row.id)),
+              ),
+            ],
             cardButtons([
               ('Open', null, () => run(api.open(row.id))),
               ('Share', null, () => run(api.share([row.id]))),
@@ -399,6 +437,21 @@ class _BodyState extends ConsumerState<_Body> {
     };
 
     final isStream = d.tracks.isNotEmpty || row.type == DlType.hls || row.type == DlType.dash;
+    // A torrent has its tabs instead of the sections.
+    if (rows.isTorrent(row)) {
+      return [
+        if (rows.isQuiet(row))
+          ErrorBanner(
+            message: errorFor('E-56').message,
+            tone: ErrorBannerTone.warning,
+            actions: [
+              ErrorBannerAction(FixButton.pause.label, () => run(api.pause([row.id]))),
+              ErrorBannerAction(FixButton.addTrackers.label, () => addTrackers(context, ref, row.id)),
+            ],
+          ),
+        top,
+      ];
+    }
     return [
       top,
       if (view == _View.done) ..._doneSections(context, row, t) else ...[

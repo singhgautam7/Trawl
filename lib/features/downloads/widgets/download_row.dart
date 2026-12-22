@@ -19,13 +19,15 @@ import '../../../shared/widgets/file_type_tile.dart';
 import '../../../shared/widgets/state_button.dart';
 import '../../../shared/widgets/trawl_ink_well.dart';
 import '../../details/fix_sheet.dart';
+import '../../torrent/torrent_pill.dart';
 import '../downloads_commands.dart';
 import '../downloads_state.dart';
 import 'item_sheet.dart';
 import 'row_motion.dart';
 import 'row_text.dart';
 
-export 'row_text.dart' show RowButton, RowText, RowTone, barMode, buttonFor, rowDetail, rowSummary, rowText, toneKind, toneOfKind;
+export 'row_text.dart'
+    show RowButton, RowText, RowTone, barMode, buttonFor, isSharing, isTorrent, rowDetail, rowName, rowSummary, rowText, toneKind, toneOfKind;
 
 /// One download in a list (board R1): tile, name, bar, words, and one button.
 /// Home and Downloads use it. It selects its own row by id, so a progress event
@@ -174,13 +176,14 @@ class _RowBody extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(row.name, maxLines: lines, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall),
+                    Text(rowName(row), maxLines: lines, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall),
                     BarSlot(
                       child: mode == null
                           ? null
                           : Padding(padding: const EdgeInsets.only(top: _gap), child: RowBar(row: row, mode: mode)),
                     ),
                     Padding(padding: const EdgeInsets.only(top: _gap), child: _RowWords(row: row)),
+                    if (isTorrent(row)) const Padding(padding: EdgeInsets.only(top: _gap), child: TorrentPill()),
                   ],
                 ),
               ),
@@ -330,8 +333,9 @@ class _SelectBody extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(row.name, maxLines: lines, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall),
+                    Text(rowName(row), maxLines: lines, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall),
                     _RowWords(row: row, short: true, color: selected ? cs.onSecondaryContainer : null),
+                    if (isTorrent(row)) const Padding(padding: EdgeInsets.only(top: TrawlSpace.xs), child: TorrentPill()),
                   ],
                 ),
               ),
@@ -353,10 +357,15 @@ class RowBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ref.watch(progressProvider(row.id));
     final pct = p?.percent ?? row.percent;
+    // A sharing torrent fills toward its ratio limit; with no limit the bar is full.
+    final live = p?.torrent ?? row.torrent;
+    final value = mode == DownloadBarMode.seed && live != null
+        ? (live.seedRatio > 0 ? live.ratio / live.seedRatio : 1.0)
+        : (pct < 0 ? null : pct / 1000);
     return DownloadBar(
       mode: mode,
-      value: pct < 0 ? null : (pct / 1000).clamp(0.0, 1.0),
-      semanticLabel: 'Progress of ${row.name}',
+      value: value?.clamp(0.0, 1.0),
+      semanticLabel: mode == DownloadBarMode.seed ? 'Sharing ${rowName(row)}' : 'Progress of ${rowName(row)}',
     );
   }
 }
@@ -411,10 +420,10 @@ class _RowWordsState extends ConsumerState<_RowWords> {
     if (widget.short) {
       return Text(t.line, style: style.copyWith(color: color), maxLines: 1, overflow: TextOverflow.ellipsis);
     }
-    final quiet = r.state == DlState.completed || r.state == DlState.queued || r.state == DlState.scheduled;
+    final quiet = (r.state == DlState.completed && !isSharing(r)) || r.state == DlState.queued || r.state == DlState.scheduled;
     final detail = quiet ? rowDetail(r, p) : null;
     return RowSwap(
-      tag: r.state,
+      tag: (r.state, isSharing(r), isQuiet(r)),
       duration: wordsSwapTime(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,6 +494,7 @@ class _StateActionState extends State<_StateAction> {
       RowButton.pause => StateButton(kind: StateButtonKind.pause, onPressed: () => cmd.pause([id])),
       RowButton.resume => StateButton(kind: StateButtonKind.resume, onPressed: () => cmd.start([id])),
       RowButton.open => StateButton(kind: StateButtonKind.open, onPressed: () => cmd.open(id)),
+      RowButton.stopSharing => tonal(Icons.stop_rounded, 'Stop sharing', () => cmd.stopSharing(id)),
       RowButton.fix => StateButton(kind: StateButtonKind.fix, onPressed: () => showFixSheet(context, id)),
       RowButton.startNow => tonal(Icons.play_arrow_rounded, 'Start now', () => cmd.start([id])),
       RowButton.retryNow => tonal(Icons.refresh_rounded, 'Retry now', () => cmd.start([id])),

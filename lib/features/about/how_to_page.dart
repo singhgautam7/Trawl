@@ -13,8 +13,11 @@ const _guides = [
   ),
   (Icons.build_rounded, 'When a link expires', 'Tap Fix. A new link carries on from what you already have.'),
   (Icons.schedule_rounded, 'Download at night', 'Set a start and stop time in Queue, on Wi-Fi only.'),
-  // Torrents are not in this release (decision D7).
-  (Icons.hub_rounded, 'Torrents', 'Coming soon.'),
+  (
+    Icons.hub_rounded,
+    'Torrents',
+    'Paste a magnet link or open a torrent file, choose the files you want, then start. Only share and download what you have the right to.',
+  ),
   (Icons.battery_alert_rounded, 'If downloads stop by themselves', 'Let Trawl run in the background, in Permissions.'),
 ];
 

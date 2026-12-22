@@ -16,13 +16,15 @@ import '../../core/theme/app_theme.dart' hide FileKind;
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/timed_snackbar.dart';
 import '../../shared/widgets/trawl_list.dart';
+import '../torrent/torrent_add.dart';
+import '../torrent/torrent_entry.dart';
 import 'field_pages.dart';
 import 'kit.dart';
 import 'link_check.dart';
 import 'many_view.dart';
 import 'quality_sheet.dart';
 
-enum _Mode { menu, link, many, duplicate }
+enum _Mode { menu, link, many, duplicate, torrent }
 
 /// The Add sheet: choose how, paste a link, see the check, add. Many links and the
 /// "already in your list" case are states of the same sheet.
@@ -54,6 +56,10 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   var _badCert = false;
   var _allowPage = false;
   var _skipEditorNext = false;
+
+  // What the torrent view shows, once the sheet turns into it.
+  String? _torrent;
+  TorrentMeta? _meta;
 
   @override
   void initState() {
@@ -96,6 +102,8 @@ class _AddSheetState extends ConsumerState<AddSheet> {
       });
       return;
     }
+    final magnet = torrentSource(t);
+    if (magnet != null) return _toTorrent(source: magnet);
     setState(() => _checking = true);
     final links = await _api.parseLinks(t);
     if (!mounted || seq != _seq) return;
@@ -129,6 +137,8 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     });
     final r = await _api.probe(url, const [], _cookies, null);
     if (!mounted || s != _seq) return;
+    // A link to a torrent file: the torrent sheet reads it.
+    if (r.kind == FileKind.torrent && r.errorId == null) return _toTorrent(source: url);
     setState(() {
       _checking = false;
       _info = r;
@@ -136,6 +146,28 @@ class _AddSheetState extends ConsumerState<AddSheet> {
       _errorArgs = r.errorArgs;
       if (r.duplicateOf != null) _mode = _Mode.duplicate;
     });
+  }
+
+  /// Turns this sheet into the torrent one.
+  Future<void> _toTorrent({String? source, TorrentMeta? meta}) async {
+    if (!torrentsOn(context)) return setState(() => _checking = false);
+    final container = ProviderScope.containerOf(context, listen: false);
+    if (source != null && addsAtOnce(container, source)) {
+      final root = Navigator.of(context, rootNavigator: true);
+      Navigator.of(context).pop();
+      return addMagnet(container, root, source);
+    }
+    setState(() {
+      _torrent = source;
+      _meta = meta;
+      _mode = _Mode.torrent;
+    });
+  }
+
+  Future<void> _fromTorrentFile() async {
+    if (!torrentsOn(context)) return;
+    final meta = await ref.read(torrentsApiProvider).pickFile();
+    if (meta != null && mounted) await _toTorrent(meta: meta);
   }
 
   Future<void> _onFix(FixButton b) async {
@@ -257,6 +289,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
       _Mode.many => ManyView(links: _links, onClose: () => Navigator.of(context).pop()),
       _Mode.duplicate => _duplicate(context),
       _Mode.link => widget.shared ? _share(context) : _link(context),
+      _Mode.torrent => TorrentAddView(source: _torrent, meta: _meta),
     };
   }
 
@@ -287,13 +320,12 @@ class _AddSheetState extends ConsumerState<AddSheet> {
         trailing: const TrawlChevron(),
         onTap: _fromFile,
       ),
-      Opacity(
-        opacity: 0.45,
-        child: KitRow(
-          leading: const TrawlIconTile(icon: Icons.swap_vert_rounded),
-          title: 'Add torrent file',
-          subtitle: 'Coming soon',
-        ),
+      KitRow(
+        leading: const TrawlIconTile(icon: Icons.swap_vert_rounded),
+        title: 'Add torrent file',
+        subtitle: 'Choose a .torrent file',
+        trailing: const TrawlChevron(),
+        onTap: _fromTorrentFile,
       ),
     ]),
   );

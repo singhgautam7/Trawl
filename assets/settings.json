@@ -2320,8 +2320,7 @@
   "page": "Torrents",
   "group": "General",
   "store": "engine",
-  "default": true,
-  "soon": true
+  "default": true
  },
  {
   "key": "tr.port",
@@ -2332,7 +2331,6 @@
   "group": "Advanced",
   "store": "engine",
   "default": 0,
-  "soon": true,
   "min": 0,
   "max": 65535,
   "step": 1,
@@ -2346,8 +2344,7 @@
   "page": "Torrents › Trackers",
   "group": "Trackers",
   "store": "engine",
-  "default": true,
-  "soon": true
+  "default": true
  },
  {
   "key": "tr.trackerListUrl",
@@ -2357,8 +2354,7 @@
   "page": "Torrents › Trackers",
   "group": "Trackers",
   "store": "engine",
-  "default": "",
-  "soon": true
+  "default": ""
  },
  {
   "key": "tr.defaultTrackers",
@@ -2368,8 +2364,7 @@
   "page": "Torrents › Trackers",
   "group": "Trackers",
   "store": "engine",
-  "default": "",
-  "soon": true
+  "default": ""
  },
  {
   "key": "tr.metadataFirst",
@@ -2379,8 +2374,7 @@
   "page": "Torrents",
   "group": "General",
   "store": "engine",
-  "default": true,
-  "soon": true
+  "default": true
  },
  {
   "key": "tr.mergeTrackers",
@@ -2390,8 +2384,7 @@
   "page": "Torrents › Trackers",
   "group": "Trackers",
   "store": "engine",
-  "default": false,
-  "soon": true
+  "default": false
  },
  {
   "key": "tr.showPeers",
@@ -2401,8 +2394,7 @@
   "page": "Torrents",
   "group": "General",
   "store": "engine",
-  "default": false,
-  "soon": true
+  "default": false
  },
  {
   "key": "tr.verifyHttps",
@@ -2412,8 +2404,7 @@
   "page": "Torrents › Advanced",
   "group": "Advanced",
   "store": "engine",
-  "default": true,
-  "soon": true
+  "default": true
  },
  {
   "key": "tr.discovery",
@@ -2456,8 +2447,7 @@
    "upnp",
    "natpmp",
    "utp"
-  ],
-  "soon": true
+  ]
  },
  {
   "key": "tr.sequential",
@@ -2467,8 +2457,7 @@
   "page": "Torrents",
   "group": "General",
   "store": "engine",
-  "default": false,
-  "soon": true
+  "default": false
  },
  {
   "key": "tr.firstLast",
@@ -2478,8 +2467,7 @@
   "page": "Torrents › Advanced",
   "group": "Advanced",
   "store": "engine",
-  "default": false,
-  "soon": true
+  "default": false
  },
  {
   "key": "tr.seed",
@@ -2489,8 +2477,7 @@
   "page": "Torrents › Sharing",
   "group": "Sharing",
   "store": "engine",
-  "default": false,
-  "soon": true
+  "default": false
  },
  {
   "key": "tr.seedRatio",
@@ -2501,7 +2488,6 @@
   "group": "Sharing",
   "store": "engine",
   "default": 1.0,
-  "soon": true,
   "min": 0,
   "max": 20,
   "step": 0.1,
@@ -2516,7 +2502,6 @@
   "group": "Sharing",
   "store": "engine",
   "default": 120,
-  "soon": true,
   "min": 0,
   "max": 10080,
   "step": 10,
@@ -2530,8 +2515,7 @@
   "page": "Torrents › Sharing",
   "group": "Sharing",
   "store": "engine",
-  "default": true,
-  "soon": true
+  "default": true
  },
  {
   "key": "tr.seedCharging",
@@ -2541,8 +2525,7 @@
   "page": "Torrents › Sharing",
   "group": "Sharing",
   "store": "engine",
-  "default": false,
-  "soon": true
+  "default": false
  },
  {
   "key": "tr.maxActiveSeeds",
@@ -2553,7 +2536,6 @@
   "group": "Sharing",
   "store": "engine",
   "default": 2,
-  "soon": true,
   "min": 0,
   "max": 10,
   "step": 1,
@@ -2581,8 +2563,7 @@
     "l": "Off"
    }
   ],
-  "default": "prefer",
-  "soon": true
+  "default": "prefer"
  },
  {
   "key": "tr.maxConnections",
@@ -2593,7 +2574,6 @@
   "group": "Advanced",
   "store": "engine",
   "default": 200,
-  "soon": true,
   "min": 20,
   "max": 1000,
   "step": 10,
@@ -2608,7 +2588,6 @@
   "group": "Advanced",
   "store": "engine",
   "default": 60,
-  "soon": true,
   "min": 10,
   "max": 500,
   "step": 10,
@@ -2623,7 +2602,6 @@
   "group": "Sharing",
   "store": "engine",
   "default": 0,
-  "soon": true,
   "min": 0,
   "max": 1073741824,
   "step": 1,
@@ -2644,8 +2622,7 @@
   "page": "Torrents › Advanced",
   "group": "Advanced",
   "store": "engine",
-  "default": "",
-  "soon": true
+  "default": ""
  },
  {
   "key": "au.clip.enabled",
