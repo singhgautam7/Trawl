@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trawl/core/motion/motion.dart';
 import 'package:trawl/app/routes.dart';
 import 'package:trawl/core/channel/api.g.dart';
 import 'package:trawl/core/data/apis.dart';
@@ -59,6 +60,11 @@ Future<void> type(WidgetTester t, String text) async {
 
 void main() {
   goldenHome('home', () => _fake(system: _sys()));
+  // Board HomeScrolled (H2): the header has become the floating pill.
+  goldenHome('home_scrolled', () => _fake(system: _sys()), before: (t) async {
+    await t.drag(find.byType(ListView), const Offset(0, -330));
+    await settle(t);
+  });
   goldenHome('home_tall', () => _fake(system: _sys()), height: 1300);
   goldenHome('home_empty', () => _fake(rows: [], system: _sys()));
   goldenHome('home_offline', () {
@@ -97,6 +103,29 @@ void main() {
     await settle(t);
     expect(f.log, contains('pause:[1]'));
   });
+
+  for (final level in MotionLevel.values) {
+    testWidgets('a download that finishes shows its check, then moves to Recent, ${level.name}', (t) async {
+      final f = _fake(system: _sys());
+      await pumpScreen(t, const HomePage(), fake: f, level: level, overrides: homeOverrides(f));
+      Future<void> run(int ms) async {
+        for (var i = 0; i < ms ~/ 50; i++) {
+          await t.pump(const Duration(milliseconds: 50));
+        }
+      }
+
+      const name = 'ubuntu-24.04.2-desktop-amd64.iso';
+      f.update([1], (r) => copyRow(r, state: DlState.completed, speed: 0));
+      await run(150);
+      expect(find.byIcon(Icons.check_rounded), level == MotionLevel.off ? findsNothing : findsOneWidget);
+      await run(2000);
+      // Once in Recent, with its own tile and no bar.
+      expect(find.text(name), findsOneWidget);
+      expect(find.byIcon(Icons.check_rounded), findsNothing);
+      expect(find.bySemanticsLabel('Progress of $name'), findsNothing);
+      expect(t.takeException(), isNull);
+    });
+  }
 
   testWidgets('a pasted file link starts a download', (t) async {
     final f = _fake(system: _sys());

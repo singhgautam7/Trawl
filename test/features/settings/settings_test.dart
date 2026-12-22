@@ -123,7 +123,7 @@ void main() {
     final found = <String>{};
     for (final page in pages) {
       await open(t, Routes.settingsPage(page), height: 2400);
-      for (final d in catalog.defs.where((d) => pageOf(d) == page)) {
+      for (final d in catalog.defs.where((d) => pageOf(d) == page && !notShown.contains(d.key))) {
         expect(anchor(d.key), findsOneWidget, reason: '${d.key} on $page');
         found.add(d.key);
       }
@@ -134,7 +134,8 @@ void main() {
       expect(find.text(catalog[k].label), findsOneWidget, reason: k);
       found.add(k);
     }
-    expect(found, containsAll({...catalog.byKey.keys, ...catalog.defs.map((d) => d.key)}));
+    expect(found, containsAll({...catalog.byKey.keys, ...catalog.defs.map((d) => d.key)}.difference(notShown)));
+    expect(found.intersection(notShown), isEmpty);
   });
 
   testWidgets('every page fits 320 dp at 200% text', (t) async {
@@ -144,7 +145,6 @@ void main() {
       for (final p in pages) Routes.settingsPage(p),
       for (final p in [
         SpecialPages.typeFolders,
-        SpecialPages.fileTypes,
         SpecialPages.storage,
         SpecialPages.blockLists,
         SpecialPages.myRules,

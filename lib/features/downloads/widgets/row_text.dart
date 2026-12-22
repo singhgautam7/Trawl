@@ -14,6 +14,9 @@ class RowText {
   final String text;
   final RowTone tone;
   final String? speed;
+
+  /// [text] on one line. A sentence drops its full stop before the dot.
+  String get line => text.replaceAll('.\n', '\n').replaceAll('\n', ' · ');
 }
 
 /// The one button of a row (design rule 1, board R1).
@@ -83,7 +86,7 @@ String ordinal(int n) {
 }
 
 /// "12 s" or "2 min", for a countdown.
-String formatCountdown(int sec) => sec < 60 ? '${sec < 0 ? 0 : sec} s' : '${(sec / 60).ceil()} min';
+String formatCountdown(int sec) => sec < 60 ? '${sec < 1 ? 1 : sec} s' : '${(sec / 60).ceil()} min';
 
 String _waitWords(DlRow r) {
   final id = switch (r.waitReason) {

@@ -51,10 +51,6 @@ class TrawlLinearProgress extends StatelessWidget {
   final Color? color;
   final Color? trackColor;
 
-  /// Loops 0..1: the wave travels one wavelength per cycle. Null keeps the
-  /// wave still. Painting follows it without rebuilding.
-  final Animation<double>? wave;
-
   const TrawlLinearProgress({
     super.key,
     required this.value,
@@ -63,7 +59,6 @@ class TrawlLinearProgress extends StatelessWidget {
     this.flat = false,
     this.color,
     this.trackColor,
-    this.wave,
   });
 
   @override
@@ -84,7 +79,6 @@ class TrawlLinearProgress extends StatelessWidget {
               indicator: color ?? ind,
               track: trackColor ?? trk,
               wavy: wavy,
-              wave: wavy ? wave : null,
             ),
           ),
         ),
@@ -99,7 +93,6 @@ class _LinearPainter extends CustomPainter {
   final Color indicator;
   final Color track;
   final bool wavy;
-  final Animation<double>? wave;
 
   _LinearPainter({
     required this.value,
@@ -107,50 +100,18 @@ class _LinearPainter extends CustomPainter {
     required this.indicator,
     required this.track,
     required this.wavy,
-    this.wave,
-  }) : super(repaint: wave);
+  });
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final cy = size.height / 2;
-    final full = value >= 1;
-    final half = stroke / 2;
-    const gap = 4.0;
-    final p = Paint()
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-
-    final indEnd = full ? w : (value * w - gap / 2);
-    final hasInd = value > 0 && indEnd > half;
-
-    // Track + stop dot.
-    if (!full && track.a > 0) {
-      final start = hasInd ? indEnd + gap + stroke : half;
-      if (start < w - half) {
-        canvas.drawLine(Offset(start, cy), Offset(w - half, cy), p..color = track);
-      }
-      canvas.drawCircle(
-          Offset(w - half, cy), half, Paint()..color = indicator);
-    }
-
-    if (!hasInd) return;
-    p.color = indicator;
-    if (!wavy || indEnd - half < 6) {
-      canvas.drawLine(Offset(half, cy), Offset(indEnd - half, cy), p);
-      return;
-    }
-    // Wavy indicator: amplitude 3, wavelength 24.
-    const amp = 3.0, lambda = 24.0;
-    final phase = (wave?.value ?? 0) * 2 * math.pi;
-    final path = Path();
-    for (var x = half; x <= indEnd - half; x += 1) {
-      final y = cy - amp * math.sin((x - half) / lambda * 2 * math.pi - phase);
-      x == half ? path.moveTo(x, y) : path.lineTo(x, y);
-    }
-    canvas.drawPath(path, p..strokeJoin = StrokeJoin.round);
-  }
+  void paint(Canvas canvas, Size size) => paintLinearProgress(
+        canvas,
+        size,
+        value: value,
+        stroke: stroke,
+        indicator: indicator,
+        track: track,
+        amplitude: wavy ? waveAmplitude : 0,
+      );
 
   @override
   bool shouldRepaint(_LinearPainter o) =>
@@ -158,8 +119,63 @@ class _LinearPainter extends CustomPainter {
       o.stroke != stroke ||
       o.indicator != indicator ||
       o.track != track ||
-      o.wavy != wavy ||
-      o.wave != wave;
+      o.wavy != wavy;
+}
+
+/// Height of the wave from its middle line.
+const double waveAmplitude = 3;
+
+/// The linear indicator: round ends, a gap before the track, a stop dot.
+/// [amplitude] 0 is flat; [phase] 0..1 moves the wave one wavelength.
+void paintLinearProgress(
+  Canvas canvas,
+  Size size, {
+  required double value,
+  required double stroke,
+  required Color indicator,
+  required Color track,
+  double amplitude = 0,
+  double phase = 0,
+}) {
+  final w = size.width;
+  final cy = size.height / 2;
+  final full = value >= 1;
+  final half = stroke / 2;
+  const gap = 4.0;
+  final p = Paint()
+    ..strokeWidth = stroke
+    ..strokeCap = StrokeCap.round
+    ..style = PaintingStyle.stroke;
+
+  final indEnd = full ? w : (value * w - gap / 2);
+  final hasInd = value > 0 && indEnd > half;
+
+  // Track + stop dot.
+  if (!full && track.a > 0) {
+    final start = hasInd ? indEnd + gap + stroke : half;
+    if (start < w - half) {
+      canvas.drawLine(Offset(start, cy), Offset(w - half, cy), p..color = track);
+    }
+    canvas.drawCircle(Offset(w - half, cy), half,
+        Paint()..color = indicator.withValues(alpha: track.a));
+  }
+
+  if (!hasInd) return;
+  p.color = indicator;
+  if (amplitude <= 0 || indEnd - half < 6) {
+    canvas.drawLine(Offset(half, cy), Offset(indEnd - half, cy), p);
+    return;
+  }
+  // Wavelength 24.
+  const lambda = 24.0;
+  final shift = phase * 2 * math.pi;
+  final path = Path();
+  for (var x = half; x <= indEnd - half; x += 1) {
+    final y =
+        cy - amplitude * math.sin((x - half) / lambda * 2 * math.pi - shift);
+    x == half ? path.moveTo(x, y) : path.lineTo(x, y);
+  }
+  canvas.drawPath(path, p..strokeJoin = StrokeJoin.round);
 }
 
 /// M3 ring progress: 4 stroke (6 for rings 72+, 8 for the 96 score ring),

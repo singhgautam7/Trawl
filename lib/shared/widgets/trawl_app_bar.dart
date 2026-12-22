@@ -365,7 +365,12 @@ class _TrawlAppBarState extends State<TrawlAppBar> {
                   floating ? scope.progress : null,
                   _Fh.subtitleFadeEnd,
                   Padding(
-                    padding: EdgeInsets.only(left: hasLeading ? 4 : 0),
+                    // Under the title, past the leading buttons and their gap.
+                    padding: EdgeInsetsDirectional.only(
+                      start: hasLeading
+                          ? TrawlSpace.tapTarget * ((showBack ? 1 : 0) + (showHome ? 1 : 0)) + 6
+                          : 0,
+                    ),
                     child: Transform.translate(
                       offset: const Offset(0, -4),
                       child: Text(

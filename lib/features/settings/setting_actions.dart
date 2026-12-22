@@ -13,8 +13,6 @@ import '../../shared/widgets/trawl_bottom_sheet.dart';
 import '../add/kit.dart' show showSheet, sheetButtons;
 import 'settings_model.dart';
 
-const _notYet = 'Not available yet';
-
 void _say(BuildContext context, String message, {bool error = false}) {
   if (context.mounted) showTrawlSnackBar(context, message, isError: error);
 }
@@ -80,8 +78,6 @@ Future<void> runAction(BuildContext context, WidgetRef ref, String key) async {
   final system = ref.read(systemApiProvider);
   final browser = ref.read(browserApiProvider);
   switch (key) {
-    case 'fs.typeMap':
-      context.push(Routes.settingsPage(SpecialPages.fileTypes));
     case 'fs.storageInfo':
       context.push(Routes.settingsPage(SpecialPages.storage));
     case 'br.siteSettings':
@@ -149,9 +145,6 @@ Future<void> runAction(BuildContext context, WidgetRef ref, String key) async {
           if (context.mounted) _say(context, 'Settings reset');
         });
       }
-    // No call for these in the channel yet.
-    default:
-      _say(context, _notYet);
   }
 }
 

@@ -18,6 +18,7 @@ import '../../shared/widgets/trawl_empty_state.dart';
 import '../../shared/widgets/trawl_list.dart';
 import '../../shared/widgets/trawl_skeleton.dart';
 import '../add/kit.dart';
+import '../downloads/widgets/row_text.dart' as rows;
 import 'details_actions.dart';
 import 'details_widgets.dart';
 import 'fix_actions.dart';
@@ -236,7 +237,7 @@ class _BodyState extends ConsumerState<_Body> {
             Row(
               spacing: TrawlSpace.lg,
               children: [
-                BigKindTile(kind: row.kind),
+                BigKindTile(kind: rows.toneKind(row)),
                 Expanded(
                   child: Text(softPath(row.name), maxLines: 3, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
                 ),
@@ -349,7 +350,7 @@ class _BodyState extends ConsumerState<_Body> {
             Row(
               spacing: TrawlSpace.lg,
               children: [
-                BigKindTile(kind: row.kind, icon: Icons.check_rounded, completed: true),
+                BigKindTile(kind: rows.toneKind(row), icon: Icons.check_rounded, completed: true),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

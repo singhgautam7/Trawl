@@ -230,6 +230,9 @@ class _Reading extends ConsumerWidget {
   }
 }
 
+/// The tick of a finished step and the box of its dots (board SpeedTestRun).
+const double _markSize = 20;
+
 class _Steps extends ConsumerWidget {
   const _Steps();
 
@@ -251,11 +254,11 @@ class _Steps extends ConsumerWidget {
                 spacing: TrawlSpace.md,
                 children: [
                   // One width for the tick and the dots, so the names line up.
-                  SizedBox(
-                    width: TrawlSpace.xl,
+                  SizedBox.square(
+                    dimension: _markSize,
                     child: Icon(
                       i < now ? Icons.check_circle_rounded : Icons.circle,
-                      size: i < now ? TrawlSpace.xl : TrawlSpace.md,
+                      size: i < now ? _markSize : TrawlSpace.md,
                       color: i < now ? context.trawl.completed : (i == now ? cs.primary : cs.outline),
                     ),
                   ),
@@ -265,7 +268,7 @@ class _Steps extends ConsumerWidget {
                   Text(
                     i < now
                         ? (i == 0 && ping != null ? '$ping ms' : 'Done')
-                        : (i > now ? 'Next' : (left != null ? '$left s left' : '$percent%')),
+                        : (i > now ? 'Next' : (left != null ? '${left < 1 ? 1 : left} s left' : '$percent%')),
                     style: tt.bodyMedium!.copyWith(
                       color: cs.onSurfaceVariant,
                       fontFeatures: const [FontFeature.tabularFigures()],

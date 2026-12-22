@@ -216,7 +216,7 @@ void main() {
 
   // New components.
   goldenBoth('download_bar', () => _col([
-        for (final m in DownloadBarMode.values)
+        for (final m in DownloadBarMode.values.where((m) => m != DownloadBarMode.done))
           DownloadBar(mode: m, value: m == DownloadBarMode.probe ? null : .63),
         const DownloadBar(mode: DownloadBarMode.merge),
         const DownloadBar(mode: DownloadBarMode.down, value: 0),

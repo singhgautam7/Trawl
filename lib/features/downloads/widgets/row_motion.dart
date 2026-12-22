@@ -3,9 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/theme/app_theme.dart';
 
-/// How long a finished row shows its check before it leaves (HANDOFF section 9).
-const finishHold = Duration(milliseconds: 600);
-
 /// False for a page that is not in front: what changes there just shows its new state.
 bool rowOnScreen(BuildContext context) => TickerMode.valuesOf(context).enabled;
 

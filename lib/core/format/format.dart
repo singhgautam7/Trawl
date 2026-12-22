@@ -50,7 +50,8 @@ String formatTimeLeft(int sec, {bool approx = false}) {
   if (sec < 0) return '';
   final String t;
   if (sec < 60) {
-    t = '$sec s';
+    // Something is still left while it says so.
+    t = '${sec < 1 ? 1 : sec} s';
   } else {
     final m = (sec / 60).round();
     if (m < 60) {
