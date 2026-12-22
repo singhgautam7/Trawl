@@ -21,15 +21,18 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 | More, backup, analytics, speed test, about | `ui-more.md` M | Merged |
 | Backup, speed test, widgets | `extras.md` | Waits for engine wiring |
 | Torrent library size and 16 KB test | | Done: arm64 18.6 MB, all libraries aligned to 16 KB |
-| Torrent engine | `torrent-engine.md` | Being built |
-| Torrent screens | `torrent-ui.md` | Being built |
-| Onboarding, device checks | `onboarding.md` | Being built |
+| Torrent engine | `torrent-engine.md` | Merged. Loopback swarm passed on `trawl_a` |
+| Torrent screens | `torrent-ui.md` | Merged |
+| Onboarding | `onboarding.md` | Merged |
+| Settings that did nothing | `settings-gaps.md` | Being built |
 | Whole-app test on a device, sizes | | Last |
 
 Needs the owner: the icon export (D9).
 
 ## Left to do
-Everything in the plan for version 1 is built and merged. What is left is testing, and these small gaps:
+What is left is testing, and these small gaps:
+- Torrents and web downloads each get the whole global speed limit. Tracker rows can't say when the next announce is.
+- Seen on a real phone (Android 17, OnePlus) on 22 Dec 2026: first run, share, 7 links at once, scrolling with 3 running (no slow frame), pause and resume motion, page sign-in, long press on an image, dark page, file types editor, crash in the middle of a background download (came back by itself, hash matched).
 - Not seen on a device yet: page sign-in sheet, pull to refresh, long press on an image, always-dark pages, share link, the file types editor, floating window size options, weekly backup, link import, usage access, WorkManager path, `onTimeout`, reboot, storage that refuses `rw`, pause and resume motion of the new bar, Android 10, 12 and 13.
 - A kill just after an HTTP download creates its partial file can leave a stray `.trawlpart`.
 - Move lists no recent folders: the channel has none. Folder picker only.
