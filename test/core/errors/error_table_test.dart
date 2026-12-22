@@ -22,7 +22,7 @@ void main() {
       expect(def.id, id);
       expect(def.title, isNotEmpty);
       final msgs = RegExp(r'"([^"]+)"').allMatches(r[r.length - 4]).map((m) => m[1]!).toList();
-      expect([if (def.message.isNotEmpty) def.message, ...def.variants.values], msgs);
+      expect([if (def.template.isNotEmpty) def.template, ...def.variants.values], msgs);
       final btns = RegExp(r'\*\*(.+?)\*\*').allMatches(r[r.length - 3]).map((m) => m[1]!).toList();
       expect(def.buttons.map((b) => b.label), btns);
     });
@@ -41,11 +41,17 @@ void main() {
 
   test('placeholders are filled and byte values formatted', () {
     expect(
-      fillMessage(errorFor('E-03').message, {'size': '5905580032', 'free': '412000000'}),
+      fillMessage(errorFor('E-03').template, {'size': '5905580032', 'free': '412000000'}),
       "Not enough space. This download needs 5.5 GB, and 393 MB is free.",
     );
-    expect(fillMessage(errorFor('E-18').message, {'name': 'a.zip'}), 'A file called a.zip is already here.');
-    expect(fillMessage('Using {n} at a time {x}', {'n': '3'}), 'Using 3 at a time {x}');
+    expect(fillMessage(errorFor('E-18').template, {'name': 'a.zip'}), 'A file called a.zip is already here.');
+    expect(fillMessage('Few allowed. Using {n} at a time.', {'n': '3'}), 'Few allowed. Using 3 at a time.');
+    expect(fillMessage('Few allowed. Using {n} at a time.'), 'Few allowed.');
+    expect(fillMessage('Saved as {name}. Type {type}.', {'name': 'a{b}. c.zip'}), 'Saved as a{b}. c.zip.');
+    for (final e in errorTable) {
+      expect(e.message, isNot(contains('{')), reason: e.id);
+      expect(e.message.isEmpty, e.template.isEmpty, reason: e.id);
+    }
     expect(fillMessage('Plain'), 'Plain');
   });
 }

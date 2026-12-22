@@ -79,7 +79,7 @@ enum FixButton {
 }
 
 class ErrorDef {
-  const ErrorDef(this.id, this.title, this.message, this.buttons, {this.variants = const {}});
+  const ErrorDef(this.id, this.title, this.template, this.buttons, {this.variants = const {}});
 
   /// `E-05`, `E-16a` and so on.
   final String id;
@@ -87,8 +87,11 @@ class ErrorDef {
   /// Short heading for the Fix sheet.
   final String title;
 
-  /// Empty when the catalogue says the case is silent.
-  final String message;
+  /// The words with their `{blanks}`, for [fillMessage]. Empty when the catalogue says the case is silent.
+  final String template;
+
+  /// The words when there is nothing to fill the blanks with.
+  String get message => template.split(_sentenceEnd).every(_blank.hasMatch) ? title : fillMessage(template);
   final List<FixButton> buttons;
 
   /// Other wordings of the same error: giveUp, gone, roaming, limit, fallback, alarm, scheme.
@@ -355,15 +358,21 @@ ErrorDef errorFor(String? id) => _byId[id] ?? internalError;
 
 const _byteKeys = {'size', 'free'};
 
+final _blank = RegExp(r'\{([^}]+)\}');
+final _sentenceEnd = RegExp(r'(?<=[.?!]) ');
+
 /// Fills `{placeholders}`. Values for size and free arrive as bytes and are formatted.
-/// A placeholder with no value stays as written.
+/// A sentence with a placeholder that has no value is left out, so a raw one is never shown.
 String fillMessage(String template, [Map<String, String>? args]) {
-  if (args == null || args.isEmpty) return template;
-  return template.replaceAllMapped(RegExp(r'\{([^}]+)\}'), (m) {
-    final k = m[1]!;
-    final v = args[k];
-    if (v == null) return m[0]!;
-    final n = _byteKeys.contains(k) ? int.tryParse(v) : null;
+  final known = template
+      .split(_sentenceEnd)
+      .where((s) => _blank.allMatches(s).every((m) => args?[m[1]] != null))
+      .join(' ');
+  if (known.isEmpty && template.isNotEmpty) return internalError.title;
+  return known.replaceAllMapped(_blank, (m) {
+    final v = args![m[1]]!;
+    final n = _byteKeys.contains(m[1]) ? int.tryParse(v) : null;
     return n == null ? v : formatBytes(n);
   });
 }
+

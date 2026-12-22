@@ -324,7 +324,7 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
 Widget _problem(IconData icon, ErrorDef e, VoidCallback retry) => Center(
   child: SingleChildScrollView(
     padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.screenMargin),
-    child: ProblemView(icon: icon, title: e.title, line: fillMessage(e.message), onRetry: retry),
+    child: ProblemView(icon: icon, title: e.title, line: fillMessage(e.template), onRetry: retry),
   ),
 );
 

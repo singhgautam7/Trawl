@@ -100,7 +100,7 @@ String _waitWords(DlRow r) {
     'dataLimit' => e.variants['limit'],
     _ => null,
   };
-  return fillMessage(v ?? e.message, r.errorArgs ?? {'size': '${r.totalBytes}'});
+  return fillMessage(v ?? e.template, r.errorArgs ?? {'size': '${r.totalBytes}'});
 }
 
 /// "3.7 of 5.9 GB" when both are in one unit, "640 MB of 2.3 GB" when they are not.

@@ -35,7 +35,7 @@ class LinkCheck extends StatelessWidget {
         for (final b in def.buttons)
           if (!_skipInAdd.contains(b)) ErrorBannerAction(b.label, () => onFix(b)),
       ];
-      final message = fillMessage(def.message, errorArgs);
+      final message = fillMessage(def.template, errorArgs);
       if (_quiet.contains(errorId)) return _QuietBanner(message: message, actions: actions);
       return ErrorBanner(
         message: message,

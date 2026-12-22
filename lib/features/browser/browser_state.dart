@@ -88,7 +88,7 @@ void showResult(BuildContext context, CommandResult? r, {String? done}) {
     if (done != null) showTrawlSnackBar(context, done);
     return;
   }
-  showTrawlSnackBar(context, fillMessage(errorFor(r.errorId).message, r.errorArgs?.cast<String, String>()), isError: true);
+  showTrawlSnackBar(context, fillMessage(errorFor(r.errorId).template, r.errorArgs?.cast<String, String>()), isError: true);
 }
 
 /// One row of a grouped card that is built lazily: only the first and last round off.

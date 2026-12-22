@@ -450,7 +450,7 @@ class _BodyState extends ConsumerState<_Body> {
   Widget _failBanner(BuildContext context, WidgetRef ref, DlRow row, int? pct) {
     final def = errorFor(row.errorId);
     final variant = row.errorArgs?['variant'];
-    final message = fillMessage(def.variants[variant] ?? def.message, row.errorArgs);
+    final message = fillMessage(def.variants[variant] ?? def.template, row.errorArgs);
     return ErrorBanner(
       title: message,
       message: pct == null || pct == 0 ? 'Nothing was lost.' : 'The $pct% you have is safe.',
@@ -476,7 +476,7 @@ class _BodyState extends ConsumerState<_Body> {
               ),
             ),
             title: d.checksumOk! ? 'Verified' : errorFor('E-15').title,
-            subtitle: d.checksumOk! ? 'Matches the value you gave' : errorFor('E-15').message,
+            subtitle: d.checksumOk! ? 'The file matches its checksum' : errorFor('E-15').message,
           ),
       ]),
     _section('File', [

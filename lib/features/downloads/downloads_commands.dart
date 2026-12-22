@@ -29,7 +29,7 @@ class DownloadCommands {
 
   Future<bool> _run(Future<CommandResult> call) async {
     final r = await call;
-    if (!r.ok) say(fillMessage(errorFor(r.errorId).message, r.errorArgs), isError: true);
+    if (!r.ok) say(fillMessage(errorFor(r.errorId).template, r.errorArgs), isError: true);
     return r.ok;
   }
 

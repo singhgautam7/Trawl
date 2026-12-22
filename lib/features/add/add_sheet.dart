@@ -343,8 +343,11 @@ class _AddSheetState extends ConsumerState<AddSheet> {
         ),
       );
     }
-    final folder = _info?.folderLabel ?? ref.watch(systemStateProvider).valueOrNull?.folderLabel ?? '';
-    final free = _info?.freeBytes ?? ref.watch(systemStateProvider).valueOrNull?.freeBytes;
+    // A failed check knows no folder.
+    final system = ref.watch(systemStateProvider).valueOrNull;
+    final known = _info != null && _info!.folderLabel.isNotEmpty;
+    final folder = known ? _info!.folderLabel : system?.folderLabel ?? '';
+    final free = known ? _info!.freeBytes : system?.freeBytes;
     return KitSheet(
       title: 'Add to Trawl',
       actions: sheetButtons(

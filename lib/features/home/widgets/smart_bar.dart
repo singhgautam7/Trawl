@@ -134,7 +134,7 @@ class _SmartSearchState extends ConsumerState<SmartSearch> {
     final r = await ref.read(downloadsApiProvider).add(AddSpec(url: p.url, headers: const [], startNow: true, scheduled: false));
     if (!ctx.mounted) return;
     widget.onClose();
-    showTrawlSnackBar(ctx, r.ok ? 'Download added' : fillMessage(errorFor(r.errorId).message, r.errorArgs), isError: !r.ok, overlay: overlay);
+    showTrawlSnackBar(ctx, r.ok ? 'Download added' : fillMessage(errorFor(r.errorId).template, r.errorArgs), isError: !r.ok, overlay: overlay);
   }
 
   @override

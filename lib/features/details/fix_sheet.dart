@@ -49,7 +49,7 @@ class FixSheet extends ConsumerWidget {
     if (row == null) return const SizedBox.shrink();
     final def = errorFor(row.errorId);
     final variant = row.errorArgs?['variant'];
-    final message = fillMessage(def.variants[variant] ?? def.message, row.errorArgs);
+    final message = fillMessage(def.variants[variant] ?? def.template, row.errorArgs);
     final cs = Theme.of(context).colorScheme;
     return KitSheet(
       title: def.title,

@@ -225,7 +225,7 @@ class _EditorSheetState extends ConsumerState<EditorSheet> {
           KitField(label: 'Name', controller: _name, suffix: _ext.isEmpty ? null : _ext),
           if (problem == 'E-03')
             ErrorBanner(
-              message: fillMessage(errorFor('E-03').message, {'size': '${i.size}', 'free': '$_free'}),
+              message: fillMessage(errorFor('E-03').template, {'size': '${i.size}', 'free': '$_free'}),
               actions: [
                 ErrorBannerAction(FixButton.freeUpSpace.label, () => ref.read(systemApiProvider).openSettings('storage')),
                 ErrorBannerAction(FixButton.changeFolder.label, _pickFolder),
@@ -293,7 +293,7 @@ class _EditorSheetState extends ConsumerState<EditorSheet> {
       subtitle: sub,
     );
     return KitSheet(
-      title: fillMessage(errorFor('E-18').message, {'name': i.existingFileName ?? i.name}),
+      title: fillMessage(errorFor('E-18').template, {'name': i.existingFileName ?? i.name}),
       actions: sheetButtons(
         secondary: 'Cancel',
         onSecondary: () => Navigator.of(context).pop(),
