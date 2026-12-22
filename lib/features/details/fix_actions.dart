@@ -10,6 +10,8 @@ import '../../core/data/downloads.dart';
 import '../../core/errors/error_table.dart';
 import '../../core/settings/settings_store.dart';
 import '../../shared/widgets/timed_snackbar.dart';
+import '../torrent/torrent_entry.dart';
+import '../torrent/torrent_sheets.dart';
 import '../add/field_pages.dart';
 import '../add/kit.dart';
 import 'refresh_link_sheet.dart';
@@ -129,6 +131,13 @@ Future<bool> runFix(BuildContext context, WidgetRef ref, int id, FixButton b, {V
       return false;
     case FixButton.stop:
       return report(await api.pause([id]));
+    case FixButton.addTrackers:
+      if (!context.mounted) return false;
+      return addTrackers(context, ref, id);
+    case FixButton.chooseAnotherFile:
+      closeSheet?.call();
+      if (root.mounted) await pickTorrent(root.context);
+      return false;
     case FixButton.cancel ||
         FixButton.notNow ||
         FixButton.okGotIt ||
@@ -138,7 +147,7 @@ Future<bool> runFix(BuildContext context, WidgetRef ref, int id, FixButton b, {V
         FixButton.pasteAgain:
       return true;
     default:
-      // Torrent and editor-only buttons have nothing to do here.
+      // Editor-only buttons have nothing to do here.
       return false;
   }
 }

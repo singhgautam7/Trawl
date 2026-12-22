@@ -46,7 +46,8 @@ enum DownloadBarMode {
 /// wave settles flat or rises, and the colour changes. Both only repaint.
 ///
 /// [value] is 0 to 1 and eases on springStandard (jumps at Off). Null means
-/// the total is unknown: the moving segment is drawn, never a made-up percent.
+/// the total is unknown, and no percent is made up: the moving segment while
+/// work is under way (see [_DownloadBarState._indeterminate]), else an empty track.
 class DownloadBar extends StatefulWidget {
   const DownloadBar({
     super.key,
@@ -118,7 +119,13 @@ class _DownloadBarState extends State<DownloadBar>
       bar.mode == DownloadBarMode.probe ||
       (bar.value == null && bar.mode != DownloadBarMode.done);
 
-  bool get _indeterminate => _unknown(widget);
+  /// The moving segment is for work that is under way. A row that waits, is paused or
+  /// failed with no size keeps a still, empty track.
+  bool get _indeterminate => switch (widget.mode) {
+        DownloadBarMode.probe => true,
+        DownloadBarMode.down || DownloadBarMode.verify || DownloadBarMode.merge => widget.value == null,
+        _ => false,
+      };
 
   double get _t => _change == null ? 1 : _curve.transform(_change!.value);
 
@@ -238,7 +245,7 @@ class _DownloadBarState extends State<DownloadBar>
     final to = _look(widget);
     final done = widget.mode == DownloadBarMode.done;
     final v = _held ?? (done ? widget.value ?? 1 : widget.value);
-    final percent = v == null || _indeterminate || done ? null : (v * 100).round();
+    final percent = v == null || v.isNaN || _indeterminate || done ? null : (v * 100).round();
     final Widget bar;
     if (_indeterminate) {
       bar = CustomPaint(
@@ -256,7 +263,7 @@ class _DownloadBarState extends State<DownloadBar>
         // Only a restart builds anew with a begin; else the first value just shows.
         tween: Tween(
           begin: _restarts > 0 ? 0 : null,
-          end: v!.isNaN ? 0.0 : v.clamp(0.0, 1.0),
+          end: v == null || v.isNaN ? 0.0 : v.clamp(0.0, 1.0),
         ),
         duration: level == MotionLevel.off ? Duration.zero : curve.settle,
         curve: curve.clamped,

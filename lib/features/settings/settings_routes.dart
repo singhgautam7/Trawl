@@ -7,7 +7,6 @@ import 'settings_model.dart';
 import 'settings_pages.dart';
 import 'theme_page.dart';
 
-export 'extra_pages.dart' show showSeedLimitsSheet;
 
 final List<RouteBase> settingsRoutes = [
   GoRoute(path: Routes.settings, builder: (_, _) => const SettingsIndexPage()),

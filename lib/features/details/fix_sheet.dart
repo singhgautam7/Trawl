@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../torrent/torrent_sheets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/channel/api.g.dart';
@@ -20,6 +21,8 @@ Future<void> showFixSheet(BuildContext context, int id) async {
   if (e == 'E-03' && affectedBy(c.read(rowsStoreProvider).values, 'E-03').length > 1) {
     return showStorageFull(context);
   }
+  final row = c.read(rowProvider(id));
+  if (row != null && row.errorId == null && (row.torrent?.quiet ?? false)) return showNobodySharing(context, id);
   return showSheet<void>(context, (_) => FixSheet(id: id));
 }
 

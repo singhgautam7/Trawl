@@ -10,6 +10,7 @@ import '../core/settings/settings_store.dart';
 import '../features/add/add_entry.dart';
 import '../features/details/fix_pages.dart';
 import '../features/details/fix_sheet.dart';
+import '../features/torrent/torrent_entry.dart';
 import '../shared/widgets/timed_snackbar.dart';
 import 'router.dart';
 import 'routes.dart';
@@ -77,6 +78,10 @@ Future<void> runLaunchAction(BuildContext context, SystemApi system, LaunchActio
       context.push(Routes.details(a.id!));
     case 'fix' when a.id != null:
       showFixSheet(context, a.id!);
+    case 'torrent' when a.text != null:
+      openTorrent(context, source: a.text!);
+    case 'torrent':
+      pickTorrent(context);
     case 'queue':
       context.push(Routes.queue);
     default:

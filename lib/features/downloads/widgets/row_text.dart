@@ -20,7 +20,22 @@ class RowText {
 }
 
 /// The one button of a row (design rule 1, board R1).
-enum RowButton { none, cancel, pause, resume, startNow, retryNow, retry, fix, open }
+enum RowButton { none, cancel, pause, resume, startNow, retryNow, retry, fix, open, stopSharing }
+
+bool isTorrent(DlRow r) => r.type == DlType.torrent;
+
+/// A finished torrent that is still giving to others.
+bool isSharing(DlRow r) => r.state == DlState.completed && (r.torrent?.sharing ?? false);
+
+/// Nobody has shared anything for a while (E-56).
+bool isQuiet(DlRow r) => r.state == DlState.downloading && (r.torrent?.quiet ?? false);
+
+/// A magnet link has no name until its file list arrives (board T3).
+String rowName(DlRow r) => r.name.isEmpty && (r.torrent?.gettingInfo ?? false) ? 'Getting torrent info' : r.name;
+
+/// "0.42 of 1.0", or "0.42" with no ratio limit.
+String ratioText(TorrentLive t) =>
+    t.seedRatio > 0 ? '${t.ratio.toStringAsFixed(2)} of ${t.seedRatio.toStringAsFixed(1)}' : t.ratio.toStringAsFixed(2);
 
 /// The tone tile of a row: torrents and streams have their own, the rest follow the file kind.
 FileKind toneKind(DlRow r) {
@@ -51,6 +66,7 @@ DownloadBarMode? barMode(DlRow r) => switch (r.state) {
   DlState.waitingForNetwork || DlState.waitingForSlot || DlState.paused => DownloadBarMode.wait,
   DlState.retrying => DownloadBarMode.retry,
   DlState.verifying => DownloadBarMode.verify,
+  DlState.completed when isSharing(r) => DownloadBarMode.seed,
   DlState.merging => DownloadBarMode.merge,
   DlState.needsAction || DlState.failed => DownloadBarMode.fail,
   _ => null,
@@ -69,7 +85,7 @@ RowButton buttonFor(DlRow r) => switch (r.state) {
   DlState.queued || DlState.scheduled => RowButton.startNow,
   DlState.retrying => RowButton.retryNow,
   DlState.verifying => RowButton.none,
-  DlState.completed => RowButton.open,
+  DlState.completed => isSharing(r) ? RowButton.stopSharing : RowButton.open,
   DlState.needsAction => RowButton.fix,
   DlState.failed => _plainRetry(r) ? RowButton.retry : RowButton.fix,
 };
@@ -120,10 +136,22 @@ String _percent(int p) => p < 0 ? '' : ' · ${(p / 10).floor()}%';
 /// [progress] is `size`, `percent` or `both` (the `ui.progressText` setting).
 RowText rowText(DlRow r, DlProgress p, {bool bits = false, String progress = 'both', DateTime? now}) {
   final done = p.doneBytes;
+  final live = p.torrent ?? r.torrent;
   switch (r.state) {
     case DlState.probing:
+      if (live != null && live.gettingInfo) {
+        return RowText(r.name.isEmpty ? 'Asking peers for the file list' : 'Getting torrent info', RowTone.neutral);
+      }
       return const RowText('Checking the link', RowTone.neutral);
     case DlState.downloading:
+      if (live != null) {
+        if (live.quiet) return RowText('${errorFor('E-56').message}\n${_size(r, done)}', RowTone.neutral);
+        return RowText(
+          '${_size(r, done)} · ${countWord(live.peers, 'peer')}',
+          RowTone.neutral,
+          speed: p.speed > 0 ? formatSpeed(p.speed, bits: bits) : null,
+        );
+      }
       final left = formatTimeLeft(p.etaSec);
       final head = progress == 'percent' && p.percent >= 0
           ? '${(p.percent / 10).floor()}%${r.totalBytes < 0 ? '' : ' of ${formatBytes(r.totalBytes)}'}'
@@ -152,6 +180,9 @@ RowText rowText(DlRow r, DlProgress p, {bool bits = false, String progress = 'bo
     case DlState.merging:
       return RowText('Merging video and audio${_percent(p.percent)}', RowTone.merging);
     case DlState.completed:
+      if (live != null && live.sharing) {
+        return RowText('Sharing · ratio ${ratioText(live)}\n${countWord(live.peers, 'peer')}', RowTone.completed);
+      }
       final size = r.totalBytes < 0 ? formatBytes(done) : formatBytes(r.totalBytes);
       final at = r.completedAt;
       return RowText(at == null ? size : '$size · ${formatRowDate(at, now: now)}', RowTone.neutral);

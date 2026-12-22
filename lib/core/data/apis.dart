@@ -5,6 +5,7 @@ import '../channel/api.g.dart';
 /// The host APIs as providers, so tests and demo mode can override them.
 final downloadsApiProvider = Provider<DownloadsApi>((ref) => DownloadsApi());
 final streamsApiProvider = Provider<StreamsApi>((ref) => StreamsApi());
+final torrentsApiProvider = Provider<TorrentsApi>((ref) => TorrentsApi());
 final queueApiProvider = Provider<QueueApi>((ref) => QueueApi());
 final settingsApiProvider = Provider<SettingsApi>((ref) => SettingsApi());
 final browserApiProvider = Provider<BrowserApi>((ref) => BrowserApi());

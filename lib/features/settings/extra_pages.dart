@@ -13,11 +13,10 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_icon_button.dart';
 import '../../shared/widgets/settings_section.dart';
 import '../../shared/widgets/timed_snackbar.dart';
-import '../../shared/widgets/trawl_bottom_sheet.dart';
 import '../../shared/widgets/trawl_chips.dart';
 import '../../shared/widgets/trawl_empty_state.dart';
 import '../../shared/widgets/trawl_skeleton.dart';
-import '../add/kit.dart' show kindName, kindTile, showSheet;
+import '../add/kit.dart' show kindName, kindTile;
 import 'setting_actions.dart';
 import 'setting_rows.dart';
 import 'setting_sheets.dart';
@@ -399,23 +398,6 @@ class _MyRulesPageState extends ConsumerState<MyRulesPage> {
     );
   }
 }
-
-/// Board `SeedLimits`, off until torrents ship.
-Future<void> showSeedLimitsSheet(BuildContext context) => showSheet<void>(
-  context,
-  (_) => Consumer(
-    builder: (context, ref, _) => TrawlBottomSheet(
-      title: 'Seeding limits',
-      description: 'Coming soon',
-      child: SettingsBlock(
-        children: [
-          for (final k in ['tr.seed', 'tr.seedRatio', 'tr.seedMinutes', 'tr.seedWifiOnly'])
-            SettingRow(ref.watch(catalogProvider)[k]),
-        ],
-      ),
-    ),
-  ),
-);
 
 /// The page at [name], built by hand where the catalogue's rows are not enough.
 Widget settingsPageNamed(String name, String? highlight) => switch (name) {

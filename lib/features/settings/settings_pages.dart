@@ -204,7 +204,6 @@ class SettingsGenericPage extends ConsumerWidget {
       parent: path.length > 1 ? path.first : null,
       highlight: highlight,
       children: [
-        if (path.first == 'Torrents') const ComingSoonNote(),
         if (linksFirst) ?links,
         for (final MapEntry(key: group, value: rows) in groups.entries)
           SettingsBlock(
@@ -213,40 +212,6 @@ class SettingsGenericPage extends ConsumerWidget {
           ),
         if (!linksFirst) ?links,
       ],
-    );
-  }
-}
-
-/// Above every torrent page: the rows are listed, and off (D7).
-class ComingSoonNote extends StatelessWidget {
-  const ComingSoonNote({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: TrawlSpace.sectionGap),
-      padding: const EdgeInsets.all(TrawlSpace.cardPadding),
-      decoration: BoxDecoration(color: cs.secondaryContainer, borderRadius: TrawlShape.cardR),
-      child: Row(
-        spacing: TrawlSpace.md,
-        children: [
-          Icon(Icons.schedule_rounded, color: cs.onSecondaryContainer),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Coming soon', style: tt.titleMedium!.copyWith(color: cs.onSecondaryContainer)),
-                Text(
-                  'Torrents are not in this version of Trawl.',
-                  style: tt.bodyMedium!.copyWith(color: cs.onSecondaryContainer),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

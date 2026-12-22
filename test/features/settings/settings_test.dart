@@ -311,11 +311,11 @@ void main() {
     });
   });
 
-  testWidgets('torrent rows are listed and off under Coming soon', (t) async {
+  testWidgets('torrent rows work, with no coming soon note', (t) async {
     final f = await open(t, Routes.settingsPage('Torrents'));
-    expect(find.text('Coming soon'), findsOneWidget);
+    expect(find.textContaining('soon'), findsNothing);
     await tapRow(t, 'Show peer list');
-    expect(f.engineSettings, isEmpty);
+    expect(f.engineSettings['tr.showPeers'], true);
   });
 
   testWidgets('theme: a family card sets the accent', (t) async {
@@ -365,6 +365,9 @@ void main() {
     golden('SetDownloads', Routes.settingsPage('Downloads'), height: 1240);
     golden('SetAppearanceTheme', Routes.settingsPage(SpecialPages.theme), height: 2160);
     golden('SetTorrents', Routes.settingsPage('Torrents'));
+    golden('SetTorrentsSharing', Routes.settingsPage('Torrents › Sharing'));
+    golden('SetTorrentsTrackers', Routes.settingsPage('Torrents › Trackers'));
+    golden('SetTorrentsAdvanced', Routes.settingsPage('Torrents › Advanced'));
     golden(
       'SettingsSearch',
       Routes.settingsSearch,

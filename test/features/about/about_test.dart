@@ -54,9 +54,10 @@ void main() {
     expect(bundle.reads, 2);
   });
 
-  testWidgets('how to says torrents are coming soon', (t) async {
+  testWidgets('how to explains torrents', (t) async {
     await openPage(t, const HowToPage(), height: 1000);
-    expect(find.text('Coming soon.'), findsOneWidget);
+    expect(find.textContaining('Paste a magnet link'), findsOneWidget);
+    expect(find.textContaining('soon'), findsNothing);
   });
 
   testWidgets('about fits 320 dp at 200% text', (t) => fitsSmall(t, const AboutPage()));

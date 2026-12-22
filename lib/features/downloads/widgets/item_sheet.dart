@@ -72,8 +72,29 @@ class _ItemSheet extends ConsumerWidget {
     final redo = _Item(Icons.replay_rounded, 'Re-download', act(() => cmd.redownload(id)));
     final remove = _Item(Icons.delete_outline_rounded, 'Remove', act(() => confirmRemove(pageContext, [id])), destructive: true);
 
+    // A torrent has a magnet link and no web page, checksum or link to refresh.
+    final torrent = isTorrent(r);
+    final magnet = _Item(Icons.content_copy_rounded, 'Copy magnet', act(() => cmd.copyLink(id, said: 'Magnet link copied')));
+    final recheck = _Item(Icons.rule_rounded, 'Recheck', act(() => cmd.recheck(id)));
+    final reannounce = _Item(Icons.campaign_rounded, 'Reannounce', act(() => cmd.reannounce(id)));
+
     final groups = <List<_Item>>[
-      if (done) ...[
+      if (torrent) ...[
+        [
+          if (done) _Item(Icons.file_open_rounded, 'Open', act(() => cmd.open(id))),
+          if (done) _Item(Icons.share_rounded, 'Share', act(() => cmd.share([id]))),
+          ?switch (buttonFor(r)) {
+            RowButton.pause => _Item(Icons.pause_rounded, 'Pause', act(() => cmd.pause([id]))),
+            RowButton.resume => _Item(Icons.play_arrow_rounded, 'Resume', act(() => cmd.start([id]))),
+            RowButton.startNow => _Item(Icons.play_arrow_rounded, 'Start now', act(() => cmd.start([id]))),
+            RowButton.retryNow => _Item(Icons.refresh_rounded, 'Retry now', act(() => cmd.start([id]))),
+            RowButton.stopSharing => _Item(Icons.stop_rounded, 'Stop sharing', act(() => cmd.stopSharing(id))),
+            _ => null,
+          },
+          details,
+        ],
+        [magnet, recheck, reannounce, rename, move],
+      ] else if (done) ...[
         [
           _Item(Icons.file_open_rounded, 'Open', act(() => cmd.open(id))),
           _Item(Icons.share_rounded, 'Share', act(() => cmd.share([id]))),
@@ -112,7 +133,7 @@ class _ItemSheet extends ConsumerWidget {
     ];
 
     return TrawlBottomSheet(
-      title: r.name,
+      title: rowName(r),
       description: rowSummary(r, bits: bits),
       leadingIcon: FileTypeTile(kind: toneKind(r)),
       bodyPadding: const EdgeInsets.fromLTRB(TrawlSpace.screenMargin, TrawlSpace.xs, TrawlSpace.screenMargin, TrawlSpace.xl),

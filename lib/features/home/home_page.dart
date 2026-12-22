@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../torrent/torrent_entry.dart';
+import '../torrent/torrent_pill.dart';
 import '../../app/routes.dart';
 import '../../core/channel/api.g.dart' hide FileKind;
 import '../../core/data/apis.dart';
@@ -17,7 +19,6 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_icon_button.dart';
 import '../../shared/widgets/download_bar.dart';
 import '../../shared/widgets/state_button.dart';
-import '../../shared/widgets/timed_snackbar.dart';
 import '../../shared/widgets/trawl_app_bar.dart';
 import '../../shared/widgets/trawl_list.dart';
 import '../add/add_entry.dart';
@@ -118,7 +119,7 @@ class _Shortcuts extends StatelessWidget {
       spacing: TrawlSpace.md,
       children: [
         tile(Icons.public_rounded, 'Browser', () => context.push(Routes.browser)),
-        tile(Icons.swap_vert_rounded, 'Torrent', () => showTrawlSnackBar(context, 'Torrents are coming soon.')),
+        tile(Icons.swap_vert_rounded, 'Torrent', () => pickTorrent(context)),
         tile(Icons.speed_rounded, 'Speed test', () => context.push(Routes.speedTest)),
         tile(Icons.schedule_rounded, 'Scheduler', () => context.push(Routes.queue)),
       ],
@@ -426,7 +427,14 @@ class _Hero extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.only(top: 2, bottom: 10, right: 12),
-            child: Text(row.name, style: text.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: TrawlSpace.xs,
+              children: [
+                Text(rowName(row), style: text.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                if (isTorrent(row)) const TorrentPill(),
+              ],
+            ),
           ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -475,6 +483,12 @@ class _CompactRow extends StatelessWidget {
       RowButton.pause => StateButton(kind: StateButtonKind.pause, onPressed: () => cmd.pause([id])),
       RowButton.resume => StateButton(kind: StateButtonKind.resume, onPressed: () => cmd.start([id])),
       RowButton.open => StateButton(kind: StateButtonKind.open, onPressed: () => cmd.open(id)),
+      RowButton.stopSharing => AppIconButton(
+        icon: Icons.stop_rounded,
+        semanticLabel: 'Stop sharing',
+        kind: AppIconButtonKind.tonal,
+        onPressed: () => cmd.stopSharing(id),
+      ),
       _ => null,
     };
     return InkWell(
@@ -498,7 +512,7 @@ class _CompactRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(r.name, style: text.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(rowName(r), style: text.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
                       BarSlot(
                         child: mode == null
                             ? null
@@ -508,7 +522,7 @@ class _CompactRow extends StatelessWidget {
                         padding: const EdgeInsets.only(top: TrawlSpace.xs),
                         child: Consumer(
                           builder: (context, ref, _) {
-                            final p = ref.watch(progressProvider(id)) ?? DlProgress(id: id, doneBytes: r.doneBytes, speed: r.speed, etaSec: r.etaSec, percent: r.percent);
+                            final p = ref.watch(progressProvider(id)) ?? DlProgress(id: id, doneBytes: r.doneBytes, speed: r.speed, etaSec: r.etaSec, percent: r.percent, torrent: r.torrent);
                             final bits = ref.watch(settingProvider('ui.speedUnit')) == 'bits';
                             final line = r.state != DlState.downloading
                                 ? rowText(r, p, bits: bits).line
@@ -525,6 +539,7 @@ class _CompactRow extends StatelessWidget {
                           },
                         ),
                       ),
+                      if (isTorrent(r)) const Padding(padding: EdgeInsets.only(top: TrawlSpace.xs), child: TorrentPill()),
                     ],
                   ),
                 ),
