@@ -50,14 +50,14 @@ class SetupStep extends ConsumerWidget {
             trailing: const TrawlChevron(),
             onTap: () => _folder(context, ref),
           ),
-          TrawlListRow(
-            title: 'Sort into folders by type',
-            subtitle: 'Videos, Music, Documents and more',
-            titleLines: 2,
-            subtitleLines: 2,
-            onTap: () => ref.read(settingsProvider.notifier).setSetting('fs.useTypeFolders', !typed),
-            trailing: ExcludeSemantics(
-              child: Switch(value: typed, onChanged: (v) => ref.read(settingsProvider.notifier).setSetting('fs.useTypeFolders', v)),
+          MergeSemantics(
+            child: TrawlListRow(
+              title: 'Sort into folders by type',
+              subtitle: 'Videos, Music, Documents and more',
+              titleLines: 2,
+              subtitleLines: 2,
+              onTap: () => ref.read(settingsProvider.notifier).setSetting('fs.useTypeFolders', !typed),
+              trailing: Switch(value: typed, onChanged: (v) => ref.read(settingsProvider.notifier).setSetting('fs.useTypeFolders', v)),
             ),
           ),
         ]),

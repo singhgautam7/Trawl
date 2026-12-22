@@ -746,6 +746,8 @@ class FakeBrowser extends BrowserApi {
   @override
   Future<void> closeTab(int id) async {}
   @override
+  Future<void> reopenTab(int id) async {}
+  @override
   Future<void> closeAllTabs(bool incognito) async {}
   @override
   Future<void> load(String input) async {

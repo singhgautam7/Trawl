@@ -172,12 +172,14 @@ class SwitchRow extends StatelessWidget {
   final ValueChanged<bool>? onChanged;
 
   @override
-  Widget build(BuildContext context) => TrawlListRow(
-    title: title,
-    titleLines: 2,
-    subtitle: subtitle,
-    onTap: onChanged == null ? null : () => onChanged!(!value),
-    trailing: ExcludeSemantics(child: Switch(value: value, onChanged: onChanged)),
+  Widget build(BuildContext context) => MergeSemantics(
+    child: TrawlListRow(
+      title: title,
+      titleLines: 2,
+      subtitle: subtitle,
+      onTap: onChanged == null ? null : () => onChanged!(!value),
+      trailing: Switch(value: value, onChanged: onChanged),
+    ),
   );
 }
 

@@ -5329,6 +5329,8 @@ interface BrowserApi {
   suspend fun openTab(url: String?, incognito: Boolean, background: Boolean): Long
   fun selectTab(id: Long)
   fun closeTab(id: Long)
+  /** Undo for [closeTab], for a few seconds. Never for an incognito tab. */
+  fun reopenTab(id: Long)
   fun closeAllTabs(incognito: Boolean)
   /** An address or search words. */
   fun load(input: String)
@@ -5458,6 +5460,24 @@ interface BrowserApi {
             val idArg = args[0] as Long
             val wrapped: List<Any?> = try {
               api.closeTab(idArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              ApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.BrowserApi.reopenTab$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as Long
+            val wrapped: List<Any?> = try {
+              api.reopenTab(idArg)
               listOf(null)
             } catch (exception: Throwable) {
               ApiPigeonUtils.wrapError(exception)

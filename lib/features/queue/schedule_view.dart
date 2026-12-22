@@ -130,7 +130,10 @@ class _ScheduleViewState extends ConsumerState<ScheduleView> {
                         ],
                       ),
                     ),
-                    Switch(value: enabled, onChanged: (v) => _set('q.schedule.enabled', v)),
+                    Semantics(
+                      label: 'Schedule',
+                      child: Switch(value: enabled, onChanged: (v) => _set('q.schedule.enabled', v)),
+                    ),
                   ],
                 ),
                 Row(spacing: TrawlSpace.sm, children: [time('Start', start, 'q.schedule.start'), time('Stop', stop, 'q.schedule.stop')]),

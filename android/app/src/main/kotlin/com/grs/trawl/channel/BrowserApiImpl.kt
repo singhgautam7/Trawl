@@ -30,6 +30,7 @@ class BrowserApiImpl(private val browser: suspend () -> Browser) : BrowserApi {
     override suspend fun openTab(url: String?, incognito: Boolean, background: Boolean): Long = browser().openTab(url, incognito, background)
     override fun selectTab(id: Long) = act { select(id) }
     override fun closeTab(id: Long) = act { close(id) }
+    override fun reopenTab(id: Long) = act { reopen(id) }
     override fun closeAllTabs(incognito: Boolean) = act { closeAll(incognito) }
     override fun load(input: String) = act { load(input) }
     override fun reload() = act { reload() }

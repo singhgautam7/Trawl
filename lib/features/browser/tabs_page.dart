@@ -84,9 +84,9 @@ class _TabsPageState extends ConsumerState<TabsPage> with SingleTickerProviderSt
 
   /// [last]: no tab of this kind is left after it. The last tab leads to the start page, the last
   /// incognito one back to the tabs, if there are any.
-  Future<void> _close(Future<void> Function(BrowserApi api) call, {required bool last}) async {
+  Future<void> _close(Future<void> Function() call, {required bool last}) async {
     final others = (_tabs ?? const []).any((t) => t.incognito != _incognito);
-    await browse(context, ref, call);
+    await call();
     if (!mounted) return;
     if (!last || (_incognito && others)) {
       if (last) _show(false);
@@ -143,7 +143,7 @@ class _TabsPageState extends ConsumerState<TabsPage> with SingleTickerProviderSt
                               ),
                             ],
                           );
-                          if (v == true && mounted) await _close((api) => api.closeAllTabs(_incognito), last: true);
+                          if (v == true && mounted) await _close(() => browse(context, ref, (api) => api.closeAllTabs(_incognito)), last: true);
                         },
                       ),
                     ),
@@ -202,13 +202,22 @@ class _TabsPageState extends ConsumerState<TabsPage> with SingleTickerProviderSt
                               itemCount: shown.length,
                               itemBuilder: (context, i) {
                                 final t = shown[i];
-                                return KeyedSubtree(
+                                void close() => _close(
+                                  () => closeTab(context, ref, t.id, incognito: t.incognito, reopened: _load),
+                                  last: shown.length == 1,
+                                );
+                                return _SwipeAway(
                                   key: ValueKey(t.id),
+                                  onGone: () {
+                                    close();
+                                    // A swiped card has to leave the list at once.
+                                    setState(() => _tabs = [for (final o in all) if (o.id != t.id) o]);
+                                  },
                                   child: _slid(
                                     _TabCard(
                                       tab: t,
                                       onTap: () => _leave((api) => api.selectTab(t.id)),
-                                      onClose: () => _close((api) => api.closeTab(t.id), last: shown.length == 1),
+                                      onClose: close,
                                     ),
                                   ),
                                 );
@@ -226,6 +235,43 @@ class _TabsPageState extends ConsumerState<TabsPage> with SingleTickerProviderSt
       ),
     );
   }
+}
+
+/// A sideways swipe takes the card away. It fades as it goes, as it crosses the card beside it.
+class _SwipeAway extends StatefulWidget {
+  const _SwipeAway({super.key, required this.onGone, required this.child});
+  final VoidCallback onGone;
+  final Widget child;
+
+  @override
+  State<_SwipeAway> createState() => _SwipeAwayState();
+}
+
+class _SwipeAwayState extends State<_SwipeAway> {
+  final _gone = ValueNotifier(0.0);
+
+  @override
+  void dispose() {
+    _gone.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Dismissible(
+    key: widget.key!,
+    resizeDuration: null,
+    movementDuration: TrawlMotion.levelOf(context) == MotionLevel.off ? Duration.zero : TrawlMotion.fxDefault,
+    onUpdate: (d) {
+      _gone.value = d.progress;
+      if (d.reached && !d.previousReached) TrawlHaptics.threshold();
+    },
+    onDismissed: (_) => widget.onGone(),
+    child: ValueListenableBuilder(
+      valueListenable: _gone,
+      builder: (_, gone, child) => Opacity(opacity: 1 - gone, child: child),
+      child: widget.child,
+    ),
+  );
 }
 
 class _TabCard extends StatelessWidget {

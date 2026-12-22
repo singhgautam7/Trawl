@@ -714,6 +714,9 @@ abstract class BrowserApi {
   int openTab(String? url, bool incognito, bool background);
   void selectTab(int id);
   void closeTab(int id);
+
+  /// Undo for [closeTab], for a few seconds. Never for an incognito tab.
+  void reopenTab(int id);
   void closeAllTabs(bool incognito);
 
   /// An address or search words.

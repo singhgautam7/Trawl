@@ -537,4 +537,19 @@ void main() {
     await send(t, b, PageEvent(state: pageState()));
     expect(strip(), isNull);
   });
+
+  testWidgets('a screen reader hears whether the page tool switches are on', (t) async {
+    final handle = t.ensureSemantics();
+    await openBrowser(t);
+    await tap(t, button('Page tools'));
+    final desktop = find.bySemanticsLabel(RegExp('^Desktop site'));
+    await t.ensureVisible(find.text('Desktop site'));
+    await t.pumpAndSettle();
+    expect(t.getSemantics(desktop), isSemantics(hasToggledState: true, isToggled: false, hasTapAction: true));
+    expect(
+      t.getSemantics(find.byType(Switch).first),
+      isSemantics(label: 'Block ads on this site', hasToggledState: true, isToggled: true, hasTapAction: true),
+    );
+    handle.dispose();
+  });
 }

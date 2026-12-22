@@ -87,7 +87,6 @@ class PageToolsSheet extends ConsumerWidget {
         AppIconButton(icon: icon, semanticLabel: label, onPressed: onPressed);
     Widget value(String text) =>
         Text(text, style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: cs.onSurfaceVariant));
-    Widget toggle(bool v, ValueChanged<bool> set) => ExcludeSemantics(child: Switch(value: v, onChanged: set));
 
     return KitSheet(
       title: 'Page tools',
@@ -126,15 +125,21 @@ class PageToolsSheet extends ConsumerWidget {
                 'Block ads on this site',
                 () => go(_Tool.adBlock),
                 subtitle: ref.watch(settingProvider('ad.showCount')) == true ? 'Blocked: ${page!.blockedCount}' : null,
-                trailing: toggle(page!.blocking, (v) => browse(context, ref, (a) => a.setBlocking(v))),
+                // The row opens the ad settings, so a screen reader needs the switch on its own.
+                trailing: Semantics(
+                  label: 'Block ads on this site',
+                  child: Switch(value: page!.blocking, onChanged: (v) => browse(context, ref, (a) => a.setBlocking(v))),
+                ),
               ),
             if (onPage)
-              iconRow(
-                context,
-                Icons.desktop_windows_outlined,
-                'Desktop site',
-                () => browse(context, ref, (a) => a.setDesktop(!page.desktop)),
-                trailing: toggle(page!.desktop, (v) => browse(context, ref, (a) => a.setDesktop(v))),
+              MergeSemantics(
+                child: iconRow(
+                  context,
+                  Icons.desktop_windows_outlined,
+                  'Desktop site',
+                  () => browse(context, ref, (a) => a.setDesktop(!page.desktop)),
+                  trailing: Switch(value: page!.desktop, onChanged: (v) => browse(context, ref, (a) => a.setDesktop(v))),
+                ),
               ),
           ]),
           if (onPage)

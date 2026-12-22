@@ -140,6 +140,30 @@ Future<T?> guard<T>(BuildContext context, Future<T> Function() call) async {
 Future<T?> browse<T>(BuildContext context, WidgetRef ref, Future<T> Function(BrowserApi api) call) =>
     guard(context, () => call(ref.read(browserApiProvider)));
 
+/// Closes a tab and offers it back. An incognito tab is gone at once, so it gets no Undo.
+/// [reopened] runs after Undo, if the screen is still there.
+Future<void> closeTab(BuildContext context, WidgetRef ref, int id, {required bool incognito, VoidCallback? reopened}) async {
+  final overlay = Overlay.of(context, rootOverlay: true); // the last tab takes its screen with it
+  final api = ref.read(browserApiProvider);
+  final ok = await guard(context, () async {
+    await api.closeTab(id);
+    return true;
+  });
+  if (ok != true || !overlay.mounted) return;
+  showTrawlSnackBar(
+    overlay.context,
+    incognito ? 'Incognito tab closed' : 'Tab closed',
+    overlay: overlay,
+    actionLabel: incognito ? null : 'Undo',
+    onAction: incognito
+        ? null
+        : () async {
+            await guard(overlay.context, () => api.reopenTab(id));
+            if (context.mounted) reopened?.call();
+          },
+  );
+}
+
 /// A snack bar for a command that answered "not ok".
 void showResult(BuildContext context, CommandResult? r, {String? done}) {
   if (r == null) return;

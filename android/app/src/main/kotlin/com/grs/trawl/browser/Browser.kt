@@ -54,6 +54,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
@@ -353,13 +354,16 @@ class Browser private constructor(
 
     // ── tabs ─────────────────────────────────────────────────────────────
 
+    private fun homepage(): String? =
+        settings.string("br.homepageUrl").takeIf { settings.string("br.homepage") == "custom" && it.isNotBlank() }?.let(::resolve)
+
     /** [home]: an empty [input] opens the homepage. A window a page opened gets nothing of its own. */
     internal fun newTab(input: String?, incognito: Boolean, background: Boolean, home: Boolean = true): Tab {
         val t = Tab(nextId++, incognito)
         tabs += t
         val address = input?.takeIf { it.isNotBlank() }
-            ?: settings.string("br.homepageUrl").takeIf { home && settings.string("br.homepage") == "custom" && it.isNotBlank() }
-        if (address != null) t.url = resolve(address).also { t.pageHost = host(it) }
+        val start = if (address != null) resolve(address) else if (home) homepage() else null
+        if (start != null) t.url = start.also { t.pageHost = host(it) }
         if (!background || active == null) select(t.id) else if (t.url.isNotEmpty()) web(t)
         save()
         changed()
@@ -379,7 +383,51 @@ class Browser private constructor(
         changed()
     }
 
-    fun close(id: Long) = close(listOfNotNull(tabs.firstOrNull { it.id == id }))
+    /** The tab closed last. [spareFrom]: empty tabs from this id on only took its place. */
+    private class Closed(val tab: Tab, val at: Int, val wasActive: Boolean, val spareFrom: Long)
+    private var closed: Closed? = null
+    private var forgetting: Job? = null
+
+    /** Closes a tab, and keeps it for [UNDO_MS] in case the person wants it back. An incognito tab is gone at once. */
+    fun close(id: Long) {
+        val t = tabs.firstOrNull { it.id == id } ?: return
+        forgetClosed()
+        if (!t.incognito) {
+            if (t.web != null) {
+                snapshot(t)
+                sleep(t)
+            }
+            val alone = tabs.none { it !== t && !it.incognito }
+            closed = Closed(t, tabs.indexOf(t), id == activeId, if (alone) nextId else Long.MAX_VALUE)
+            forgetting = scope.launch {
+                delay(UNDO_MS)
+                forgetClosed()
+            }
+        }
+        close(listOf(t))
+    }
+
+    fun reopen(id: Long) {
+        val c = closed?.takeIf { it.tab.id == id } ?: return
+        closed = null
+        forgetting?.cancel()
+        tabs.add(c.at.coerceAtMost(tabs.size), c.tab)
+        val spare = tabs.filter { it.id >= c.spareFrom && !it.incognito && (it.url.isEmpty() || it.url == homepage()) }
+        if (c.wasActive || active in spare) select(id)
+        close(spare)
+        save()
+        changed()
+    }
+
+    private fun forgetClosed() {
+        closed?.let { deleteThumb(it.tab) }
+        closed = null
+        forgetting?.cancel()
+    }
+
+    private fun deleteThumb(t: Tab) {
+        data.thumbFile(t.id, t.incognito)?.let { f -> scope.launch(Dispatchers.IO) { f.delete() } }
+    }
 
     fun closeAll(incognito: Boolean) = close(tabs.filter { it.incognito == incognito })
 
@@ -392,7 +440,7 @@ class Browser private constructor(
             signIns.filterValues { it.first == t.id }.keys.toList().forEach { answerPrompt(it, false, false) }
             if (t.incognito) t.web?.clearCache(true)
             drop(t)
-            data.thumbFile(t.id, t.incognito)?.let { f -> scope.launch(Dispatchers.IO) { f.delete() } }
+            if (closed?.tab !== t) deleteThumb(t)
             tabs -= t
         }
         if (gone.any { it.incognito } && tabs.none { it.incognito }) wipePrivate()
@@ -834,6 +882,9 @@ class Browser private constructor(
         private const val THUMBS = "tabs"
         private const val ASKED = "askedForBlockList"
         private const val MAX_LIVE = 3
+
+        /** A second longer than the message with Undo stays. */
+        private const val UNDO_MS = 8000L
         private const val THUMB_SCALE = 3
         private const val PUSH_MS = 200L
         private const val ASK_DELAY_MS = 500L

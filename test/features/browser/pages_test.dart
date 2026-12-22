@@ -14,6 +14,13 @@ List<BrowserTab> tabs() => [
   BrowserTab(id: 3, title: 'Private page', url: 'https://example.org', incognito: true, active: false),
 ];
 
+/// Long enough for a card to leave and its message to show, not long enough for the message to run out.
+Future<void> leave(WidgetTester t) async {
+  for (var i = 0; i < 10; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   testWidgets('tabs: select, close, new, close all, incognito colours', (t) async {
     final b = await openBrowser(t, data: (w) => w.tabList = tabs());
@@ -34,6 +41,46 @@ void main() {
     await tap(t, button('2 tabs').evaluate().isEmpty ? button('3 tabs') : button('2 tabs'));
     await tap(t, 'Open Movie Night: Sintel');
     expect(b.log.last, 'selectTab:1');
+  });
+
+  testWidgets('a swipe closes a tab, and Undo brings it back', (t) async {
+    final b = await openBrowser(t, data: (w) => w.tabList = tabs());
+    await tap(t, button('3 tabs'));
+    await t.drag(find.text('Releases'), const Offset(-40, 0)); // too short
+    await t.pumpAndSettle();
+    expect(b.log, isEmpty);
+    await t.drag(find.text('Releases'), const Offset(-160, 0));
+    await leave(t);
+    expect(b.log, ['closeTab:2']);
+    expect(find.text('Tabs 1'), findsOneWidget);
+    expect(find.text('Tab closed'), findsOneWidget);
+    await t.tap(find.text('Undo'));
+    await t.pumpAndSettle();
+    expect(b.log.last, 'reopenTab:2');
+    expect(find.text('Tabs 2'), findsOneWidget);
+    expect(find.text('Releases'), findsOneWidget);
+  });
+
+  testWidgets('Undo still works after the last tab took its screen with it', (t) async {
+    final b = await openBrowser(t, data: (w) => w.tabList = tabs().sublist(0, 1));
+    await tap(t, button('3 tabs'));
+    await t.drag(find.text('Open Movie Night: Sintel').last, const Offset(160, 0));
+    await leave(t);
+    expect(find.byKey(pageKey), findsOneWidget);
+    await t.tap(find.text('Undo'));
+    await t.pumpAndSettle();
+    expect(b.log, ['closeTab:1', 'reopenTab:1']);
+  });
+
+  testWidgets('an incognito tab closes for good', (t) async {
+    await openBrowser(t, data: (w) => w.tabList = tabs());
+    await tap(t, button('3 tabs'));
+    await tap(t, 'Incognito 1');
+    await t.tap(find.byTooltip('Close tab'));
+    await leave(t);
+    expect(find.text('Incognito tab closed'), findsOneWidget);
+    expect(find.text('Undo'), findsNothing);
+    await t.pumpAndSettle(); // the message runs out
   });
 
   testWidgets('closing the last tab ends on the start page', (t) async {

@@ -120,7 +120,15 @@ class Web extends FakeBrowser {
   @override
   Future<void> closeTab(int id) async {
     await _do('closeTab:$id', null);
+    _closed = [for (final t in tabList) if (t.id == id) t];
     tabList.removeWhere((t) => t.id == id);
+  }
+
+  var _closed = <BrowserTab>[];
+  @override
+  Future<void> reopenTab(int id) async {
+    await _do('reopenTab:$id', null);
+    tabList.insertAll(0, _closed);
   }
 
   @override

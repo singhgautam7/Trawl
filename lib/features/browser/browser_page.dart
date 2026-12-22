@@ -171,7 +171,7 @@ class _BrowserPageState extends ConsumerState<BrowserPage> with TickerProviderSt
     }
     // ponytail: the contract has no "opened by" tab id, so any tab but the last is closed.
     if (s != null && s.tabCount > 1) {
-      await browse(context, ref, (api) => api.closeTab(s.tabId));
+      await closeTab(context, ref, s.tabId, incognito: s.incognito);
     } else {
       context.canPop() ? context.pop() : context.go(Routes.home);
     }
