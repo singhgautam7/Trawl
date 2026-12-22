@@ -28,4 +28,7 @@ Newest first. "User" means decided in chat; "Plan" means a recommendation the us
 | D21 | **Every torrent row has a "Torrent" pill**, and the Torrents type chip finds them | User | 22 Dec 2026. Kind stays `torrent` and the tile follows board T3 |
 | D22 | **Onboarding has four steps**: all-in-one welcome, setup, permissions with the reason for each, terms with required boxes as in Kuber | User | 22 Dec 2026. No boards for the last two, so they are built from existing components |
 | D23 | Repo is `github.com/singhgautam7/Trawl`, public. Privacy link: `https://github.com/singhgautam7/Trawl/blob/main/PRIVACY_POLICY.md` | User | 22 Dec 2026 |
+| D24 | **Settings search opens in the header, as on Downloads.** There is no search page, and More has no search button | User | 22 Dec 2026. Replaces the field and the header of boards `Settings` and `SettingsSearch`; their result rows stay |
+| D25 | **Back and a tab change close what is open in a tab first** (a search, a selection). Sheets cover the nav pill | User | 22 Dec 2026. `NavShell.closeIn` asks the tab, since the router gives Back to the root navigator only |
+| D26 | **Changing browser tab, and between Tabs and Incognito, is animated**: a short slide from its side, colours fade | User | 22 Dec 2026. The web view is one native view, so the old page can't slide out |
 | D15 | Study contradictions settled as in `plan.md` §9 | Plan | |

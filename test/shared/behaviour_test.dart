@@ -122,6 +122,7 @@ void main() {
             onSelect: (i) => set(() => index = i),
             onAdd: () => adds++,
             onBrowser: () => browser++,
+            closeIn: (_) async => false,
             child: const SizedBox.expand(),
           ),
         ),

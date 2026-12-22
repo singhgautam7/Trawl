@@ -38,6 +38,7 @@ Widget kindTile(FileKind k, {double size = 40}) => FileTypeTile(kind: toneKind(k
 Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
   context: context,
   isScrollControlled: true,
+  useRootNavigator: true, // over the nav pill
   useSafeArea: true,
   backgroundColor: Colors.transparent,
   elevation: 0,

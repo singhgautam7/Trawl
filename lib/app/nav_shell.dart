@@ -298,6 +298,9 @@ class _WarmTabState extends State<WarmTab> {
   }
 }
 
+/// The search on Home is open, so Back closes it and does not leave the app.
+final homeSearchingProvider = StateProvider<bool>((ref) => false);
+
 /// True while a full-screen surface wants the pill gone (the selection
 /// header, a full-screen viewer). The pill leaves downward on `navHide`.
 final navHiddenProvider = StateProvider<bool>((ref) => false);
@@ -316,7 +319,12 @@ class NavShell extends ConsumerStatefulWidget {
     required this.onSelect,
     required this.onAdd,
     required this.onBrowser,
+    required this.closeIn,
   });
+
+  /// Asks what is open inside a tab (a search, a selection) to close, through its [PopScope].
+  /// The router gives Back to the root navigator only, so a tab never hears it by itself.
+  final Future<bool> Function(int tab) closeIn;
 
   /// The second round button of `ui.fabLayout`.
   final VoidCallback onBrowser;
@@ -355,6 +363,8 @@ class _NavShellState extends ConsumerState<NavShell> {
     if (widget.index != old.index) {
       _lastOffset = 0;
       _scrollHidden = false;
+      // After the frame: closing changes providers.
+      WidgetsBinding.instance.addPostFrameCallback((_) => widget.closeIn(old.index));
     }
   }
 
@@ -385,9 +395,11 @@ class _NavShellState extends ConsumerState<NavShell> {
     final browser = TrawlNavFab(onTap: widget.onBrowser, icon: Icons.language_rounded, semanticLabel: 'Browser');
     final fabs = !two ? [add] : (layout == 'both' ? [add, browser] : [browser, add]);
     final body = PopScope(
-      canPop: widget.index == 0,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) widget.onSelect(0);
+      canPop: widget.index == 0 && !ref.watch(homeSearchingProvider),
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final tab = widget.index;
+        if (!await widget.closeIn(tab) && tab != 0) widget.onSelect(0);
       },
       child: widget.child,
     );

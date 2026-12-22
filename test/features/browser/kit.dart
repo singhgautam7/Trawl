@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:trawl/app/routes.dart';
+import 'package:trawl/core/motion/motion.dart';
 import 'package:trawl/core/channel/api.g.dart';
 import 'package:trawl/core/data/apis.dart';
 import 'package:trawl/features/browser/browser_routes.dart';
@@ -224,6 +225,7 @@ Future<Browser> openBrowser(
   double textScale = 1,
   Size size = const Size(360, 780),
   GrabberApi? grabber,
+  MotionLevel level = MotionLevel.off,
 }) async {
   final fake = FakeTrawl(catalog: catalog)
     ..engineSettings.addAll(engine)
@@ -239,6 +241,7 @@ Future<Browser> openBrowser(
     brightness: brightness,
     textScale: textScale,
     size: size,
+    level: level,
     routes: [
       ...browserRoutes,
       ...grabberRoutes,

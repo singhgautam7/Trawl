@@ -43,7 +43,11 @@ class _WebPage extends StatelessWidget {
 }
 
 final _incognitoThemeProvider = Provider<ThemeData>(
-  (ref) => AppTheme.incognito(ref.watch(themeSettingsProvider.select((s) => s.variant))),
+  (ref) {
+    final theme = AppTheme.incognito(ref.watch(themeSettingsProvider.select((s) => s.variant)));
+    // As `Theme.of` gives the other one: text styles of the two kinds can't fade into each other.
+    return ThemeData.localize(theme, theme.typography.geometryThemeFor(ScriptCategory.englishLike));
+  },
 );
 
 /// The incognito colours when [incognito]. The Theme widget is always there, so switching
@@ -55,7 +59,12 @@ class BrowserTheme extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
-      Theme(data: incognito ? ref.watch(_incognitoThemeProvider) : Theme.of(context), child: child);
+      AnimatedTheme(
+        data: incognito ? ref.watch(_incognitoThemeProvider) : Theme.of(context),
+        duration: TrawlMotion.of(context, TrawlMotion.tabSlide),
+        curve: TrawlMotion.curveEffects,
+        child: child,
+      );
 }
 
 /// Whether the tab in front is incognito.

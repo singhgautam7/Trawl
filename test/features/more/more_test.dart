@@ -25,9 +25,6 @@ void main() {
       await tap(t, find.text(title));
       expect(visited, [path], reason: title);
     }
-    await openPage(t, const MorePage());
-    await tap(t, find.bySemanticsLabel('Search settings'));
-    expect(visited, [Routes.settingsSearch]);
   });
 
   testWidgets('fits 320 dp at 200% text', (t) => fitsSmall(t, const MorePage()));

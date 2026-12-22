@@ -96,6 +96,7 @@ Future<Rig> rig(
   Size size = const Size(360, 780),
   Map<String, Object> prefsValues = const {},
   List<Override> overrides = const [],
+  MotionLevel level = MotionLevel.off,
 }) async {
   await loadGoldenFonts();
   await _loadMono();
@@ -135,7 +136,7 @@ Future<Rig> rig(
           routerConfig: router,
           builder: (context, c) => MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
-            child: MotionScope(level: MotionLevel.off, systemOff: false, child: c!),
+            child: MotionScope(level: level, systemOff: false, child: c!),
           ),
         );
       },

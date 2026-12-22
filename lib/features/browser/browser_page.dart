@@ -12,6 +12,7 @@ import '../../core/channel/api.g.dart';
 import '../../core/data/events.dart';
 import '../../core/errors/error_table.dart';
 import '../../core/settings/settings_store.dart';
+import '../../core/motion/motion.dart';
 import '../../core/theme/app_theme.dart' hide FileKind;
 import '../../core/utils/breakpoints.dart';
 import '../../shared/widgets/app_button.dart';
@@ -37,7 +38,13 @@ class BrowserPage extends ConsumerStatefulWidget {
   ConsumerState<BrowserPage> createState() => _BrowserPageState();
 }
 
-class _BrowserPageState extends ConsumerState<BrowserPage> {
+class _BrowserPageState extends ConsumerState<BrowserPage> with SingleTickerProviderStateMixin {
+  /// Another tab came to the front: it slides in a little from its side while a cover fades off it.
+  /// The web view is one native view, so there is no old page left to slide out.
+  late final _turn = AnimationController(vsync: this, value: 1, duration: TrawlMotion.tabSlide);
+  late final _turnIn = CurvedAnimation(parent: _turn, curve: TrawlMotion.curveEffects);
+  var _from = 1;
+
   /// Built once: a rebuild of this screen never rebuilds the web view.
   late final Widget _page = Builder(builder: ref.read(pageViewProvider));
   final _address = FocusNode();
@@ -72,6 +79,8 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
   @override
   void dispose() {
     if (_barsHidden) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    _turnIn.dispose();
+    _turn.dispose();
     _address.dispose();
     _typed.dispose();
     super.dispose();
@@ -156,6 +165,11 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
       _showBars();
       if (_finding) _closeFind();
       if (_popup != null) setState(() => _popup = null);
+    }
+    if (old.tabId != now.tabId && (ModalRoute.of(context)?.isCurrent ?? false) && TrawlMotion.levelOf(context) != MotionLevel.off) {
+      // ponytail: ids grow with each new tab, so they stand for the order; send positions if tabs can be moved.
+      _from = now.tabId > old.tabId ? 1 : -1;
+      _turn.forward(from: 0);
     }
     if (old.foundCount == 0 && now.foundCount > 0 && old.tabId == now.tabId && ref.read(settingProvider('br.media.sheetAuto')) == true) {
       if (ModalRoute.of(context)?.isCurrent ?? false) showFoundSheet(context, now.incognito);
@@ -243,6 +257,12 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
       child: _finding ? FindBar(onClose: _closeFind) : AddressBar(focus: _address, typed: _typed),
     );
 
+    Widget turning(Widget child) => AnimatedBuilder(
+      animation: _turnIn,
+      builder: (_, child) => FractionalTranslation(translation: Offset((1 - _turnIn.value) * _from / 4, 0), child: child),
+      child: child,
+    );
+
     return Stack(
       children: [
         Positioned(
@@ -250,7 +270,7 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
           right: 0,
           top: pageTop,
           bottom: pageBottom,
-          child: Listener(onPointerDown: (_) => _down = _up = 0, onPointerMove: _onDrag, child: _page),
+          child: turning(Listener(onPointerDown: (_) => _down = _up = 0, onPointerMove: _onDrag, child: _page)),
         ),
         if (ready && (errorCode != null || url.isEmpty))
           Positioned(
@@ -258,11 +278,27 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
             right: 0,
             top: pageTop,
             bottom: pageBottom,
-            child: ColoredBox(
-              color: cs.surface,
-              child: errorCode != null ? CantLoad(errorCode: errorCode) : StartPage(incognito: incognito),
+            child: turning(
+              ColoredBox(
+                color: cs.surface,
+                child: errorCode != null ? CantLoad(errorCode: errorCode) : StartPage(incognito: incognito),
+              ),
             ),
           ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: pageTop,
+          bottom: pageBottom,
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _turnIn,
+              builder: (_, _) => _turnIn.value == 1
+                  ? const SizedBox.shrink()
+                  : ColoredBox(color: cs.surface.withValues(alpha: 1 - _turnIn.value)),
+            ),
+          ),
+        ),
         Positioned(left: 0, right: 0, top: pageTop, child: const PageProgress()),
         Positioned(
           left: 0,

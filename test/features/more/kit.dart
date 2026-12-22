@@ -63,7 +63,6 @@ Future<void> openPage(
         Routes.analytics,
         Routes.backup,
         Routes.settings,
-        Routes.settingsSearch,
         Routes.permissions,
         Routes.howTo,
         Routes.about,

@@ -6,8 +6,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trawl/app/app.dart';
 import 'package:trawl/app/launch.dart';
 import 'package:trawl/app/router.dart';
+import 'package:trawl/app/routes.dart';
 import 'package:trawl/core/channel/api.g.dart';
 import 'package:trawl/core/settings/settings_store.dart';
+import 'package:trawl/features/downloads/downloads_state.dart';
+import 'package:trawl/shared/widgets/trawl_nav_bar.dart';
+import 'package:trawl/shared/widgets/trawl_search_filter_bar.dart';
 
 import '../fakes/fake_trawl.dart';
 import '../features/support.dart';
@@ -62,6 +66,68 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Add download'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('Back and another tab close what is open in a tab first', (tester) async {
+    final (_, c) = await start(tester, onboarded: true);
+    Future<void> wait() async {
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+    Future<void> go(String to) async {
+      c.read(routerProvider).go(to);
+      await wait();
+    }
+    Future<bool> back() async {
+      final handled = await tester.binding.handlePopRoute();
+      await wait();
+      return handled;
+    }
+    final field = find.byType(TextField);
+    Future<void> openSearch() async {
+      await tester.tap(find.bySemanticsLabel('Search downloads'));
+      await wait();
+      await tester.enterText(field, 'iso');
+      await wait();
+    }
+
+    await go(Routes.downloads);
+    await openSearch();
+    await back();
+    expect(field, findsNothing);
+    expect(c.read(listFilterProvider).text, '');
+    expect(path(c), Routes.downloads);
+
+    await openSearch();
+    await go(Routes.more);
+    expect(c.read(listFilterProvider).text, '');
+    await go(Routes.downloads);
+    expect(field, findsNothing);
+
+    c.read(selectingProvider.notifier).state = true;
+    await wait();
+    await back();
+    expect(c.read(selectingProvider), false);
+    expect(path(c), Routes.downloads);
+
+    await back();
+    expect(path(c), Routes.home);
+    await tester.tap(find.bySemanticsLabel('Paste a link or search the web'));
+    await wait();
+    expect(field, findsOneWidget);
+    expect(await back(), true);
+    expect(field, findsNothing);
+    expect(path(c), Routes.home);
+
+    // The filter covers the nav pill.
+    await go(Routes.downloads);
+    await tester.tap(find.byType(TrawlFilterButton));
+    await wait();
+    expect(find.byType(TrawlNavPill).hitTestable(), findsNothing);
     await tester.pumpWidget(const SizedBox());
     c.dispose();
     await tester.pump(const Duration(seconds: 5));

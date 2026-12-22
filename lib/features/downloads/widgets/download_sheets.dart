@@ -18,6 +18,7 @@ import '../downloads_commands.dart';
 Future<T?> _sheet<T>(BuildContext context, Widget Function(BuildContext) builder) => showModalBottomSheet<T>(
   context: context,
   isScrollControlled: true,
+  useRootNavigator: true, // over the nav pill
   useSafeArea: true,
   sheetAnimationStyle: trawlSheetStyle(context),
   builder: (_) => UncontrolledProviderScope(

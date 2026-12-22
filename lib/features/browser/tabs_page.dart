@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/channel/api.g.dart';
 import '../../core/data/apis.dart';
 import '../../core/data/events.dart';
+import '../../core/motion/motion.dart';
 import '../../core/theme/app_theme.dart' hide FileKind;
 import '../../core/utils/breakpoints.dart';
 import '../../shared/widgets/app_icon_button.dart';
@@ -31,7 +32,10 @@ class TabsPage extends ConsumerStatefulWidget {
   ConsumerState<TabsPage> createState() => _TabsPageState();
 }
 
-class _TabsPageState extends ConsumerState<TabsPage> {
+class _TabsPageState extends ConsumerState<TabsPage> with SingleTickerProviderStateMixin {
+  /// The cards of the other side come in from it: incognito from the right, tabs from the left.
+  late final _side = AnimationController(vsync: this, value: 1, duration: TrawlMotion.tabSlide);
+  late final _in = CurvedAnimation(parent: _side, curve: TrawlMotion.curveEffects);
   List<BrowserTab>? _tabs;
   var _failed = false;
   late var _incognito = ref.read(pageStateProvider).valueOrNull?.incognito ?? false;
@@ -41,6 +45,28 @@ class _TabsPageState extends ConsumerState<TabsPage> {
     super.initState();
     _load();
   }
+
+  @override
+  void dispose() {
+    _in.dispose();
+    _side.dispose();
+    super.dispose();
+  }
+
+  void _show(bool incognito) {
+    if (incognito == _incognito) return;
+    setState(() => _incognito = incognito);
+    if (TrawlMotion.levelOf(context) != MotionLevel.off) _side.forward(from: 0);
+  }
+
+  Widget _slid(Widget child) => AnimatedBuilder(
+    animation: _in,
+    builder: (_, child) => Transform.translate(
+      offset: Offset((1 - _in.value) * (_incognito ? 1 : -1) * TrawlSpace.listItem3, 0),
+      child: child,
+    ),
+    child: child,
+  );
 
   Future<void> _load() async {
     try {
@@ -127,7 +153,7 @@ class _TabsPageState extends ConsumerState<TabsPage> {
                             selected: _incognito,
                             showCheck: false,
                             height: 40,
-                            onSelected: (v) => setState(() => _incognito = v),
+                            onSelected: _show,
                           ),
                           if (_incognito)
                             Padding(
@@ -140,16 +166,20 @@ class _TabsPageState extends ConsumerState<TabsPage> {
                         ],
                       ),
                     ),
-                    SliverPadding(
+                    SliverFadeTransition(
+                      opacity: _in,
+                      sliver: SliverPadding(
                       padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.screenMargin),
                       sliver: _failed || shown.isEmpty
                           ? stateSliver(
                               loading: _tabs == null,
                               failed: _failed,
                               retry: _load,
-                              empty: Padding(
-                                padding: const EdgeInsets.all(TrawlSpace.xxl),
-                                child: Text(_incognito ? 'No incognito tabs' : 'No tabs open', textAlign: TextAlign.center),
+                              empty: _slid(
+                                Padding(
+                                  padding: const EdgeInsets.all(TrawlSpace.xxl),
+                                  child: Text(_incognito ? 'No incognito tabs' : 'No tabs open', textAlign: TextAlign.center),
+                                ),
                               ),
                             )
                           : SliverGrid.builder(
@@ -162,14 +192,19 @@ class _TabsPageState extends ConsumerState<TabsPage> {
                               itemCount: shown.length,
                               itemBuilder: (context, i) {
                                 final t = shown[i];
-                                return _TabCard(
+                                return KeyedSubtree(
                                   key: ValueKey(t.id),
-                                  tab: t,
-                                  onTap: () => _leave((api) => api.selectTab(t.id)),
-                                  onClose: () => _change((api) => api.closeTab(t.id)),
+                                  child: _slid(
+                                    _TabCard(
+                                      tab: t,
+                                      onTap: () => _leave((api) => api.selectTab(t.id)),
+                                      onClose: () => _change((api) => api.closeTab(t.id)),
+                                    ),
+                                  ),
                                 );
                               },
                             ),
+                      ),
                     ),
                     SliverToBoxAdapter(child: SizedBox(height: systemNavBarInset(context) + TrawlSpace.xxl)),
                   ],
@@ -184,7 +219,7 @@ class _TabsPageState extends ConsumerState<TabsPage> {
 }
 
 class _TabCard extends StatelessWidget {
-  const _TabCard({super.key, required this.tab, required this.onTap, required this.onClose});
+  const _TabCard({required this.tab, required this.onTap, required this.onClose});
   final BrowserTab tab;
   final VoidCallback onTap;
   final VoidCallback onClose;

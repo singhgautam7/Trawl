@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trawl/app/routes.dart';
+import 'package:trawl/core/motion/motion.dart';
 import 'package:trawl/core/theme/trawl_tokens.dart' show TrawlIncognito;
 import 'package:trawl/features/browser/bookmarks_page.dart';
 
@@ -32,6 +33,28 @@ void main() {
     await tap(t, button('2 tabs').evaluate().isEmpty ? button('3 tabs') : button('2 tabs'));
     await tap(t, 'Open Movie Night: Sintel');
     expect(b.log.last, 'selectTab:1');
+  });
+
+  testWidgets('tabs and incognito slide in from their side, and so does another tab', (t) async {
+    final b = await openBrowser(t, level: MotionLevel.expressive, data: (w) => w.tabList = tabs());
+    double left(Finder f) => t.getTopLeft(f).dx;
+    final page = find.byKey(pageKey);
+    final rest = left(page);
+    b.fake.emit(PageEvent(state: b.fake.page = pageState(tabId: 2)));
+    await t.pump();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 60));
+    expect(left(page), greaterThan(rest));
+    await t.pumpAndSettle();
+    expect(left(page), rest);
+    await tap(t, button('3 tabs'));
+    await t.tap(find.text('Incognito 1'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 60));
+    final card = find.text('Private page');
+    final moving = left(card);
+    await t.pumpAndSettle();
+    expect(moving, greaterThan(left(card)));
   });
 
   testWidgets('a sideways swipe on the address bar changes tab', (t) async {

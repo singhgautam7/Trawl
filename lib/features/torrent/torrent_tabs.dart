@@ -379,6 +379,8 @@ class _TorrentTabsState extends ConsumerState<TorrentTabs> {
       KV('Ratio', d.live.ratio.toStringAsFixed(2)),
       KV('Uploaded', formatBytes(d.uploaded)),
       if (d.isPrivate) const KV('Private', 'Yes'),
+      // Nothing left to order once the files are here.
+      if (ref.watch(rowProvider(id).select((r) => r?.state != DlState.completed)))
       SwitchRow(
         title: 'Download in order',
         subtitle: 'For previewing media',

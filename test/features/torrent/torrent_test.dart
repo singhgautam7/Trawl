@@ -375,6 +375,14 @@ void main() {
       expect(r.fake.log, containsAll(['reannounce:8', 'addTrackers:8:udp://new.example:1', 'removeTracker:8:https://tracker.example.org/announce']));
     });
 
+    testWidgets('info: a finished torrent has nothing to download in order', (t) async {
+      final r = await _details(t, TorrentTab.info, height: 1100);
+      r.fake.emit(RowsEvent(changed: [r.fake.rows[8]!..state = DlState.completed], removed: [], counts: r.fake.counts()));
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text('Seeding limits'), findsOneWidget);
+      expect(find.text('Download in order'), findsNothing);
+    });
+
     testWidgets('info: download in order and seeding limits', (t) async {
       final r = await _details(t, TorrentTab.info, height: 1100);
       await _tap(t, find.text('Download in order'));

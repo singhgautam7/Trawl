@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../torrent/torrent_entry.dart';
 import '../torrent/torrent_pill.dart';
+import '../../app/nav_shell.dart';
 import '../../app/routes.dart';
 import '../../core/channel/api.g.dart' hide FileKind;
 import '../../core/data/apis.dart';
@@ -40,25 +41,26 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-  bool _searching = false;
+  void _search(bool on) => ref.read(homeSearchingProvider.notifier).state = on;
 
   @override
   Widget build(BuildContext context) {
     final system = ref.watch(systemStateProvider).valueOrNull;
     final offline = system?.network == 'none';
     final counts = ref.watch(countsProvider);
-    return TrawlHeaderPage(
+    final searching = ref.watch(homeSearchingProvider);
+    final page = TrawlHeaderPage(
       header: TrawlAppBar(
         title: greeting(ref.watch(nowProvider)),
-        subtitle: _searching ? null : homeSubtitle(counts, offline: offline),
+        subtitle: searching ? null : homeSubtitle(counts, offline: offline),
         showBrand: true,
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(TrawlSpace.screenMargin, 0, TrawlSpace.screenMargin, navBarBottomPadding(context)),
         children: [
           TrawlHeaderPage.gap(),
-          if (_searching)
-            SmartSearch(onClose: () => setState(() => _searching = false))
+          if (searching)
+            SmartSearch(onClose: () => _search(false))
           else
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -68,7 +70,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: TrawlSpace.lg,
                   children: [
-                    SmartBarField(onTap: () => setState(() => _searching = true)),
+                    SmartBarField(onTap: () => _search(true)),
                     const _Shortcuts(),
                     if (offline) const _OfflineBanner(),
                     if (system != null && !system.notifications && !ref.watch(notifBannerDismissedProvider)) const _NotifBanner(),
@@ -79,6 +81,13 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
         ],
       ),
+    );
+    return PopScope(
+      canPop: !searching,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _search(false);
+      },
+      child: page,
     );
   }
 }

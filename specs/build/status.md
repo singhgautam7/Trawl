@@ -24,7 +24,7 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 | Torrent engine | `torrent-engine.md` | Merged. Loopback swarm passed on `trawl_a` |
 | Torrent screens | `torrent-ui.md` | Merged |
 | Onboarding | `onboarding.md` | Merged |
-| Settings that did nothing | `settings-gaps.md` | Being built |
+| Settings that did nothing | `settings-gaps.md` | Merged. A test fails when a shown setting is read nowhere |
 | Whole-app test on a device, sizes | | Last |
 
 Needs the owner: the icon export (D9).
@@ -32,8 +32,10 @@ Needs the owner: the icon export (D9).
 ## Left to do
 What is left is testing, and these small gaps:
 - Torrents and web downloads each get the whole global speed limit. Tracker rows can't say when the next announce is.
-- Seen on a real phone (Android 17, OnePlus) on 22 Dec 2026: first run, share, 7 links at once, scrolling with 3 running (no slow frame), pause and resume motion, page sign-in, long press on an image, dark page, file types editor, crash in the middle of a background download (came back by itself, hash matched).
-- Not seen on a device yet: page sign-in sheet, pull to refresh, long press on an image, always-dark pages, share link, the file types editor, floating window size options, weekly backup, link import, usage access, WorkManager path, `onTimeout`, reboot, storage that refuses `rw`, pause and resume motion of the new bar, Android 10, 12 and 13.
+- Seen on a real phone (Android 17, OnePlus) on 22 Dec 2026: first run, share, 7 links at once, scrolling with 3 running (no slow frame), pause and resume motion, page sign-in, long press on an image, dark page, file types editor, crash in the middle of a background download (came back by itself, hash matched). Torrents: Debian's image from 54 peers with a pause, a crash and an app update on the way, hash matched; a web seed; all four tabs.
+- Seen on `trawl_a` on 22 Dec 2026: the four onboarding steps, a magnet link from another app ("Open with"), its file list from the DHT.
+- A magnet whose trackers are down relies on the DHT alone. A first try on a cold DHT can pass the 2 minutes (seen on the phone and the emulator when Debian's tracker was down); the next try took 8 seconds.
+- Not seen on a device yet: sharing (seeding) with real peers, weekly backup, link import, usage access, floating window sizes, WorkManager path, `onTimeout`, reboot, storage that refuses `rw`, 32-bit, Android 10, 12 and 13. From the settings work: daily clean-up, the notification of an auto-removed download, close when done, keep screen on, log sharing.
 - A kill just after an HTTP download creates its partial file can leave a stray `.trawlpart`.
 - Move lists no recent folders: the channel has none. Folder picker only.
 - Release key and Play listing image: need the person.

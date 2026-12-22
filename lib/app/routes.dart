@@ -34,7 +34,6 @@ abstract final class Routes {
         path: '/settings/page/${Uri.encodeComponent(page)}',
         queryParameters: highlight == null ? null : {'key': highlight},
       ).toString();
-  static const settingsSearch = '/settings/search';
   static const backup = '/backup';
   static const analytics = '/analytics';
   static const speedTest = '/speed-test';

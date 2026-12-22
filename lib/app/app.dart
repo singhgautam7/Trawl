@@ -133,7 +133,7 @@ class _SystemBars extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final incognito = ref.watch(statusStripProvider.select((m) => m.isEmpty ? null : m.values.last));
+    final (browsing, incognito) = ref.watch(statusStripProvider.select((m) => (m.isNotEmpty, m.isEmpty ? null : m.values.last)));
     final scheme = incognito ?? Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -142,7 +142,10 @@ class _SystemBars extends ConsumerWidget {
         statusBarBrightness: dark ? Brightness.dark : Brightness.light,
         systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
       ),
-      child: ColoredBox(
+      child: AnimatedContainer(
+        // With the page under it, between tabs and incognito.
+        duration: browsing ? TrawlMotion.of(context, TrawlMotion.tabSlide) : Duration.zero,
+        curve: TrawlMotion.curveEffects,
         color: scheme.surface,
         child: SafeArea(bottom: false, left: false, right: false, child: child),
       ),

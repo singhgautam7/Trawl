@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/breakpoints.dart';
-import '../../shared/widgets/app_icon_button.dart';
 import '../../shared/widgets/trawl_app_bar.dart';
 import '../../shared/widgets/trawl_list.dart';
 
@@ -31,16 +30,7 @@ class MorePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TrawlHeaderPage(
-      header: TrawlAppBar(
-        title: 'More',
-        actions: [
-          AppIconButton(
-            icon: Icons.search_rounded,
-            semanticLabel: 'Search settings',
-            onPressed: () => context.push(Routes.settingsSearch),
-          ),
-        ],
-      ),
+      header: const TrawlAppBar(title: 'More'),
       body: ListView(
         padding: EdgeInsets.fromLTRB(TrawlSpace.screenMargin, 0, TrawlSpace.screenMargin, navBarBottomPadding(context)),
         children: [

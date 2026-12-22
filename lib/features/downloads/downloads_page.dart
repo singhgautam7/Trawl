@@ -129,7 +129,7 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     final filter = ref.watch(listFilterProvider);
     final searching = filter.text.trim().isNotEmpty;
     final header = selecting ? _selectHeader() : _normalHeader(filter);
-    return Stack(
+    final page = Stack(
       children: [
         TrawlHeaderPage(
           header: header,
@@ -147,6 +147,13 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
         ),
         if (selecting) Positioned(left: 0, right: 0, bottom: 0, child: SelectionBar(onDone: _clearSelection)),
       ],
+    );
+    return PopScope(
+      canPop: !selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && selecting) _clearSelection();
+      },
+      child: page,
     );
   }
 

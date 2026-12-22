@@ -22,6 +22,7 @@ import 'row_text.dart';
 Future<void> showItemSheet(BuildContext context, int id) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
+  useRootNavigator: true, // over the nav pill
   useSafeArea: true,
   sheetAnimationStyle: trawlSheetStyle(context),
   builder: (_) => UncontrolledProviderScope(

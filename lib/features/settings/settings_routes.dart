@@ -2,7 +2,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import 'extra_pages.dart';
-import 'search_page.dart';
 import 'settings_model.dart';
 import 'settings_pages.dart';
 import 'theme_page.dart';
@@ -10,7 +9,6 @@ import 'theme_page.dart';
 
 final List<RouteBase> settingsRoutes = [
   GoRoute(path: Routes.settings, builder: (_, _) => const SettingsIndexPage()),
-  GoRoute(path: Routes.settingsSearch, builder: (_, _) => const SettingsSearchPage()),
   GoRoute(
     path: Routes.settingsPagePattern,
     builder: (_, state) {

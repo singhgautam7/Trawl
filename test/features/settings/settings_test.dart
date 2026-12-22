@@ -165,7 +165,6 @@ void main() {
   testWidgets('every page fits 320 dp at 200% text', (t) async {
     for (final at in [
       Routes.settings,
-      Routes.settingsSearch,
       for (final p in pages) Routes.settingsPage(p),
       for (final p in [
         SpecialPages.typeFolders,
@@ -181,7 +180,9 @@ void main() {
   });
 
   testWidgets('a search hit opens the page, scrolls to the row and marks it', (t) async {
-    await open(t, Routes.settingsSearch);
+    await open(t, Routes.settings);
+    await t.tap(find.bySemanticsLabel('Search settings'));
+    await settle(t);
     await t.enterText(find.byType(TextField), 'zzz');
     await settle(t);
     expect(find.text('Clear search'), findsOneWidget);
@@ -370,8 +371,10 @@ void main() {
     golden('SetTorrentsAdvanced', Routes.settingsPage('Torrents › Advanced'));
     golden(
       'SettingsSearch',
-      Routes.settingsSearch,
+      Routes.settings,
       before: (t) async {
+        await t.tap(find.bySemanticsLabel('Search settings'));
+        await settle(t);
         await t.enterText(find.byType(TextField), 'wi-fi');
         await settle(t);
       },

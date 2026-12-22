@@ -31,6 +31,7 @@ const typeChips = <(api.FileKind, String, IconData)>[
 Future<void> showFilterSheet(BuildContext context) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
+  useRootNavigator: true, // over the nav pill
   useSafeArea: true,
   sheetAnimationStyle: trawlSheetStyle(context),
   builder: (_) => UncontrolledProviderScope(

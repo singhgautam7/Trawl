@@ -10,7 +10,7 @@ import '../../core/utils/breakpoints.dart';
 import '../../shared/widgets/settings_anchor.dart';
 import '../../shared/widgets/settings_section.dart';
 import '../../shared/widgets/trawl_app_bar.dart';
-import '../../shared/widgets/trawl_ink_well.dart';
+import 'search_page.dart';
 import 'setting_rows.dart';
 import 'settings_model.dart';
 
@@ -111,63 +111,67 @@ class _LinkTile extends ConsumerWidget {
       '${chosen('q.schedule.days')}, ${chosen('q.schedule.start')} to ${chosen('q.schedule.stop')}';
 }
 
-/// Board `Settings`.
-class SettingsIndexPage extends StatelessWidget {
+/// Board `Settings`, with its search in the header as on Downloads.
+class SettingsIndexPage extends StatefulWidget {
   const SettingsIndexPage({super.key});
 
   @override
+  State<SettingsIndexPage> createState() => _SettingsIndexPageState();
+}
+
+class _SettingsIndexPageState extends State<SettingsIndexPage> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
-    return SettingsFrame(
-      title: 'Settings',
-      children: [
-        // Looks like the search pill and opens the search page.
-        Semantics(
-          button: true,
-          child: Material(
-            color: cs.surfaceContainerHigh,
-            shape: const StadiumBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: TrawlInkWell(
-              onTap: () => context.push(Routes.settingsSearch),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: TrawlSpace.tapTarget),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.lg, vertical: TrawlSpace.md),
-                  child: Row(
-                    spacing: TrawlSpace.md,
-                    children: [
-                      Icon(Icons.search_rounded, color: cs.onSurfaceVariant),
-                      Expanded(
-                        child: Text('Search settings', style: tt.bodyLarge!.copyWith(color: cs.onSurfaceVariant)),
+    final query = _search.text.trim();
+    return Scaffold(
+      body: TrawlHeaderPage(
+        header: TrawlAppBar(
+          showBack: true,
+          title: 'Settings',
+          search: TrawlHeaderSearch(controller: _search, hint: 'Search settings', onChanged: (_) => setState(() {})),
+        ),
+        body: CustomScrollView(
+          slivers: [
+            TrawlHeaderPage.sliverGap(),
+            if (query.isNotEmpty)
+              SettingsHits(query: query, onClear: () => setState(_search.clear))
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(TrawlSpace.screenMargin, TrawlSpace.xs, TrawlSpace.screenMargin, 0),
+                sliver: SliverList.list(
+                  children: [
+                    for (final MapEntry(key: title, value: pages) in settingsIndex.entries)
+                      SettingsBlock(
+                        title: title,
+                        children: [
+                          for (final MapEntry(key: name, value: info) in pages.entries)
+                            _LinkTile(
+                              page: name,
+                              name: name,
+                              info: info,
+                              route: switch (name) {
+                                'Backup' => Routes.backup,
+                                'About' => Routes.about,
+                                _ => Routes.settingsPage(name),
+                              },
+                            ),
+                        ],
                       ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
-            ),
-          ),
+            SliverToBoxAdapter(child: SizedBox(height: navBarBottomPadding(context))),
+          ],
         ),
-        const SizedBox(height: TrawlSpace.xl),
-        for (final MapEntry(key: title, value: pages) in settingsIndex.entries)
-          SettingsBlock(
-            title: title,
-            children: [
-              for (final MapEntry(key: name, value: info) in pages.entries)
-                _LinkTile(
-                  page: name,
-                  name: name,
-                  info: info,
-                  route: switch (name) {
-                    'Backup' => Routes.backup,
-                    'About' => Routes.about,
-                    _ => Routes.settingsPage(name),
-                  },
-                ),
-            ],
-          ),
-      ],
+      ),
     );
   }
 }
