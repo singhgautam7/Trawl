@@ -1905,16 +1905,6 @@
   "default": []
  },
  {
-  "key": "br.stripHeaders",
-  "label": "Remove identifying headers",
-  "type": "toggle",
-  "sub": "Hides which app you're using",
-  "page": "Browser › Advanced",
-  "group": "Advanced",
-  "store": "engine",
-  "default": false
- },
- {
   "key": "br.clearOnExit",
   "label": "Clear when leaving the browser",
   "type": "multi",

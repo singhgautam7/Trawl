@@ -62,7 +62,7 @@ const subPages = <String, Map<String, PageInfo>>{
     'Privacy': PageInfo(Icons.lock_rounded, 'Cookies and clearing'),
     'Sites': PageInfo(Icons.public_rounded, 'What sites can ask for'),
     'Bookmarks': PageInfo(Icons.bookmark_rounded, 'Import, export, order'),
-    'Advanced': PageInfo(Icons.tune_rounded, 'JavaScript, headers'),
+    'Advanced': PageInfo(Icons.tune_rounded, 'JavaScript'),
   },
   'Torrents': {
     'Sharing': PageInfo(Icons.share_rounded, 'After a download ends'),

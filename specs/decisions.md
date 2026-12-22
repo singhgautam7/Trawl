@@ -39,4 +39,5 @@ Newest first. "User" means decided in chat; "Plan" means a recommendation the us
 | D32 | **Re-download asks first when it would delete a finished file** | Plan | 22 Dec 2026. It can't be undone |
 | D33 | **Desktop site keeps the phone's identity on sites with a robot check**, and still lays the page out wide | User (it must work), Plan (how) | 22 Dec 2026. Trawl does not disguise itself further to get past such checks |
 | D34 | **A closed tab can be brought back for 7 seconds**, with its history, however it was closed (swipe, X or Back). An incognito tab, and "Close all", can't be undone | User (swipe, Undo), Plan (the rest) | 22 Dec 2026. An incognito tab's data is wiped when it closes |
+| D35 | **"Remove identifying headers" is gone** (`br.stripHeaders`), though the board shows it | User | 22 Dec 2026. WebView dropped the feature it needed, so it did nothing |
 | D15 | Study contradictions settled as in `plan.md` §9 | Plan | |

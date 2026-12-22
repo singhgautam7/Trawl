@@ -157,8 +157,8 @@ class Browser private constructor(
             settings.changes.filter { it.startsWith("br.") }.collect { tabs.forEach { t -> t.web?.let { configure(it, t) } } }
         }
         scope.launch {
-            // A WebView reads these when it is made.
-            settings.changes.filter { it == "br.darkMode" || it == "br.stripHeaders" }.collect { remake() }
+            // A WebView reads this when it is made.
+            settings.changes.filter { it == "br.darkMode" }.collect { remake() }
         }
         scope.launch(Dispatchers.IO) { blocker.reload() }
     }
@@ -332,7 +332,6 @@ class Browser private constructor(
     private var ownHints: UserAgentMetadata? = null
 
     /** The user agent and the client hints together: sites that check for robots turn away a browser whose two differ. */
-    @Suppress("DEPRECATION") // newer WebViews drop X-Requested-With themselves
     private fun identify(s: WebSettings, agent: String) {
         val hints = if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
             ownHints ?: WebSettingsCompat.getUserAgentMetadata(s).also { ownHints = it }
@@ -341,9 +340,6 @@ class Browser private constructor(
         if (hints != null) WebSettingsCompat.setUserAgentMetadata(
             s, hintsFor(agent, hints, WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA_FORM_FACTORS)),
         )
-        if (settings.bool("br.stripHeaders") && WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
-            WebSettingsCompat.setRequestedWithHeaderOriginAllowList(s, emptySet())
-        }
     }
 
     internal fun signalHeaders(): Map<String, String> = buildMap {

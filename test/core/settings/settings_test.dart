@@ -51,7 +51,7 @@ void main() {
   final valued = cat.byKey.values.where((d) => d.hasValue).toList();
 
   test('the file loads and typeFolder expands to nine keys', () {
-    expect(cat.defs.length, 226);
+    expect(cat.defs.length, 225);
     final folders = cat.byKey.keys.where((k) => k.startsWith('fs.typeFolder.')).toList();
     expect(folders, [
       for (final k in [
