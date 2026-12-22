@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="splash_ground">#FFE2CE</color>
+    <color name="splash_ink">#682C00</color>
+    <color name="splash_arrow">#D56405</color>
+    <color name="ic_launcher_ground">#FFE2CE</color>
+</resources>
