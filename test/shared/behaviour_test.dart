@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trawl/app/nav_shell.dart';
 import 'package:trawl/core/motion/motion.dart';
 import 'package:trawl/core/utils/breakpoints.dart';
+import 'package:trawl/shared/widgets/password_focus.dart';
 import 'package:trawl/shared/widgets/app_button.dart';
 import 'package:trawl/shared/widgets/status_tabs.dart';
 import 'package:trawl/shared/widgets/trawl_list.dart';
@@ -143,5 +144,33 @@ void main() {
     expect(index, 2);
     await t.tap(find.bySemanticsLabel('Add download'));
     expect(adds, 1);
+  });
+
+  testWidgets('a password field asks for the keyboard to close once more after it is left, unless another field took it', (t) async {
+    final first = FocusNode(), other = FocusNode();
+    addTearDown(first.dispose);
+    addTearDown(other.dispose);
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Column(children: [
+          PasswordFocus(child: TextField(focusNode: first, obscureText: true)),
+          TextField(focusNode: other),
+        ]),
+      ),
+    ));
+    int hides() => t.testTextInput.log.where((c) => c.method == 'TextInput.hide').length;
+    first.requestFocus();
+    await t.pump();
+    other.requestFocus();
+    await t.pump();
+    await t.pump(PasswordFocus.settle);
+    expect(hides(), 0);
+    first.requestFocus();
+    await t.pump();
+    first.unfocus();
+    await t.pump();
+    final atOnce = hides();
+    await t.pump(PasswordFocus.settle);
+    expect(hides(), atOnce + 1);
   });
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/settings/setting_def.dart';
 import '../../core/theme/app_theme.dart';
+import '../../shared/widgets/password_focus.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/settings_choice_sheet.dart';
 import '../../shared/widgets/trawl_bottom_sheet.dart';
@@ -185,6 +186,8 @@ class _FieldSheetState extends State<_FieldSheet> {
     Navigator.of(context).pop();
   }
 
+  Widget _field(Widget field) => widget.obscure ? PasswordFocus(child: field) : field;
+
   @override
   Widget build(BuildContext context) => TrawlBottomSheet(
     title: widget.def.label,
@@ -198,7 +201,7 @@ class _FieldSheetState extends State<_FieldSheet> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
+        _field(TextField(
           controller: _text,
           autofocus: true,
           obscureText: widget.obscure,
@@ -206,7 +209,7 @@ class _FieldSheetState extends State<_FieldSheet> {
           maxLength: widget.def.maxLength,
           onSubmitted: (s) => _done(widget.parse(s)),
           decoration: InputDecoration(suffixText: widget.suffix, errorText: _error),
-        ),
+        )),
         if (widget.presets.isNotEmpty) ...[
           const SizedBox(height: TrawlSpace.md),
           Wrap(

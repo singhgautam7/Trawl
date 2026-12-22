@@ -8,6 +8,7 @@ import '../../core/motion/motion.dart';
 import '../../core/theme/app_theme.dart' hide FileKind;
 import '../../core/theme/app_theme.dart' as th show FileKind;
 import '../../core/utils/locale_font.dart';
+import '../../shared/widgets/password_focus.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/file_type_tile.dart';
 import '../../shared/widgets/timed_snackbar.dart';
@@ -232,6 +233,8 @@ class _KitFieldState extends State<KitField> {
     super.dispose();
   }
 
+  Widget _field(Widget field) => widget.obscure ? PasswordFocus(child: field) : field;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -268,7 +271,7 @@ class _KitFieldState extends State<KitField> {
               Expanded(
                 child: Semantics(
                   label: widget.label,
-                  child: TextField(
+                  child: _field(TextField(
                     controller: widget.controller,
                     focusNode: _focus,
                     autofocus: widget.autofocus,
@@ -290,7 +293,7 @@ class _KitFieldState extends State<KitField> {
                       hintText: widget.hint,
                       hintStyle: style.copyWith(color: cs.onSurfaceVariant),
                     ),
-                  ),
+                  )),
                 ),
               ),
               if (widget.suffix != null)

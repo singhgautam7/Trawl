@@ -88,6 +88,7 @@ class _FilterSheet extends ConsumerWidget {
                 label: 'Show ${countWord(count, 'download')}',
                 type: AppButtonType.primary,
                 horizontalPadding: TrawlSpace.lg,
+                fitLabel: true,
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),
