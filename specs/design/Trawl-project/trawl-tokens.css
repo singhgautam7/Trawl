@@ -17,6 +17,7 @@
 --t-compressed:#855300;--t-compressed-bg:#FFE4C7;--t-compressed-viz:#AE6E00;--t-programs:#006B5F;--t-programs-bg:#CAF0E8;--t-programs-viz:#008C7D;
 --t-subtitles:#575E6F;--t-subtitles-bg:#E1E8FC;--t-subtitles-viz:#757C8E;--t-torrents:#416900;--t-torrents-bg:#DFEEC6;--t-torrents-viz:#568A00;
 --t-others:#655E4C;--t-others-bg:#F2E7D1;--t-others-viz:#837B69;--t-streams:#494BD6;--t-streams-bg:#E8E6FF;--t-streams-viz:#686BF6;
+--t-parts:rgba(178,79,0,.08);--t-parts-paused:rgba(111,96,85,.08);
 --k-float-shadow:0 1px 2px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.10);
 }
 [data-mode="dark"]{
@@ -34,6 +35,7 @@
 --t-compressed:#FFB95F;--t-compressed-bg:#523F27;--t-compressed-viz:#FFA92A;--t-programs:#4FDBC8;--t-programs-bg:#2E4742;--t-programs-viz:#41D0BD;
 --t-subtitles:#BFC6DA;--t-subtitles-bg:#3B4252;--t-subtitles-viz:#B4BBCF;--t-torrents:#91DB2A;--t-torrents-bg:#3C452F;--t-torrents-viz:#87CF1B;
 --t-others:#D0C6B0;--t-others-bg:#484232;--t-others-viz:#C4BBA6;--t-streams:#C0C1FF;--t-streams-bg:#404054;--t-streams-viz:#B3B5FF;
+--t-parts:rgba(232,147,98,.10);--t-parts-paused:rgba(173,162,156,.10);
 --k-float-shadow:0 1px 2px rgba(0,0,0,.40),0 4px 16px rgba(0,0,0,.50);
 }
 /* Incognito: browser only, the same in light and dark. Dark roles with cool neutrals. */
@@ -52,5 +54,6 @@
 --t-compressed:#FFB95F;--t-compressed-bg:#523F27;--t-compressed-viz:#FFA92A;--t-programs:#4FDBC8;--t-programs-bg:#2E4742;--t-programs-viz:#41D0BD;
 --t-subtitles:#BFC6DA;--t-subtitles-bg:#3B4252;--t-subtitles-viz:#B4BBCF;--t-torrents:#91DB2A;--t-torrents-bg:#3C452F;--t-torrents-viz:#87CF1B;
 --t-others:#D0C6B0;--t-others-bg:#484232;--t-others-viz:#C4BBA6;--t-streams:#C0C1FF;--t-streams-bg:#404054;--t-streams-viz:#B3B5FF;
+--t-parts:rgba(232,147,98,.10);--t-parts-paused:rgba(173,162,156,.10);
 --k-float-shadow:0 1px 2px rgba(0,0,0,.40),0 4px 16px rgba(0,0,0,.50);
 }

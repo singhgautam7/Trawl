@@ -359,6 +359,8 @@ Kuber's `accessible()` guard lowers light primary to L 0.545 (#B24F00). One valu
 | `--t-streams` | #494BD6 | #C0C1FF |
 | `--t-streams-bg` | #E8E6FF | #404054 |
 | `--t-streams-viz` | #686BF6 | #B3B5FF |
+| `--t-parts` | rgba(178,79,0,.08) | rgba(232,147,98,.10) |
+| `--t-parts-paused` | rgba(111,96,85,.08) | rgba(173,162,156,.10) |
 
 Rules:
 - Light `primary` as text: use on `surface`, `surface-container-low` and `surface-container` only. On `surface-container-high` it is 4.23:1, so the snackbar action uses `secondary`.
@@ -399,6 +401,8 @@ Margin 20, section gap 28, card padding 16, nav clearance 108. Corners 4, 8, 12,
 13. **Refresh link is on every item sheet** and in the details menu, also for finished files. The source page opens in Trawl's browser, so a sign-in or session on that site is used for the new link. For a running or failed file it carries on; for a finished file it downloads again and keeps the old file until the new one is done.
 14. A choice that changes what a form does is a dropdown inside the form (Restore strategy, M7), not buttons beside the submit buttons.
 15. Long file names take two lines in Downloads and end with an ellipsis elsewhere. Keep the extension visible in the editor.
+16. **A faint tint behind the row shows which ranges are finished.** The row's full width is the whole file. Tint `t-parts` while downloading, `t-parts-paused` while paused, nothing in any other state and nothing for a single-part file. Gaps under 8 dp are merged, inner edges fade over 6 dp. Torrents tint by density in 20 cells. The progress bar is unchanged and shows the total. In a tinted row the speed text uses `secondary` and neutral button circles use `surface-container-highest`.
+17. **Exact part numbers are in Details**, in the Parts list: range, percent and speed for each part. Up to 8 rows, then "Show all".
 
 ## 7. Settings map
 
@@ -478,6 +482,8 @@ Margin 20, section gap 28, card padding 16, nav clearance 108. Corners 4, 8, 12,
 | `SmartBar` | Paste a link or search in one field | H1, H6, H7 |
 | `StatusTabs` | All, Downloading, Queued, Downloaded, Failed, with counts | D1 to D6 |
 | `PartMap` | One cell per connection, filled by progress | I1 |
+| `PartsTint` | Finished ranges behind the row, rule 16 | R1, D1, D3 |
+| `PartsList` | Range, percent and speed for each part, rule 17 | I1 |
 | `PiecesMap` | Same idea for stream pieces and torrent pieces | I6, I11 |
 | `MergeSteps` | Tracks with checks, bytes written | I7 |
 | `LinkCheck` | Result under the link field while and after checking | A2 to A6 |
@@ -503,6 +509,7 @@ Everything not listed uses Kuber's motion, unchanged: springs fast 800/.6, defau
 | Progress bar | New bytes, at most 4 times a second | springStandard to the new value, no overshoot | Same | Jumps |
 | Speed and time left | Once a second | 300 ms digit roll | 150 ms cross-fade | Changes |
 | Wave | Bytes are moving and the row is on screen | Kuber's wavy progress loop | Flat bar | Flat bar |
+| Parts tint | With the progress bar; fades out in 200 ms when the state ends | springStandard; pause and resume cross-fade 150 ms | Same | Jumps |
 | Part map, draw in | Details opens, first time only | 30 ms apart, 200 ms each | Fades in together, 150 ms | Final state |
 | Part finishes | A part reaches 100% | Tone change, 200 ms | Same | Changes |
 | Part splits | The slowest part is split | Gap opens, springDefault | 150 ms cross-fade | Changes |
