@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trawl/app/routes.dart';
 
@@ -9,6 +10,7 @@ class Grabs extends FakeGrabber {
   var found = <GrabFile>[];
   var stops = 0;
   var broken = false;
+  PlatformException? refused;
 
   @override
   Future<void> start(GrabSpec s) async {
@@ -19,7 +21,7 @@ class Grabs extends FakeGrabber {
   @override
   Future<void> stop() async => stops++;
   @override
-  Future<List<GrabFile>> results() async => [...found];
+  Future<List<GrabFile>> results() async => refused != null ? throw refused! : [...found];
 }
 
 GrabFile file(String name, int size, {FileKind kind = FileKind.document, bool inList = false}) =>
@@ -40,6 +42,21 @@ Future<void> scan(WidgetTester t, Browser b, {required bool running, int files =
     send(t, b, GrabEvent(files: files, pagesRead: 9, pagesTotal: 23, running: running));
 
 void main() {
+  testWidgets('a start page that cannot be read says why', (t) async {
+    final g = Grabs()..refused = PlatformException(code: 'E-21');
+    final b = await open(t, g);
+    await tap(t, 'Find files');
+    await scan(t, b, running: false, files: 0);
+    expect(find.text('Site not found'), findsOneWidget);
+    expect(find.text('No files of these types'), findsNothing);
+    await tap(t, 'Change what to look for');
+    g.refused = PlatformException(code: 'E-28', details: <Object?, Object?>{'code': '200'});
+    await tap(t, 'Find files');
+    await scan(t, b, running: false, files: 0);
+    expect(find.textContaining('(code 200)'), findsOneWidget);
+    await drain(t);
+  });
+
   testWidgets('set up, look, pick and download', (t) async {
     final g = Grabs()..found = boardFiles();
     final b = await open(t, g);

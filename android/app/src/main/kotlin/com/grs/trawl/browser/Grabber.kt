@@ -92,8 +92,18 @@ class Grabber(
     private val robots = HashMap<String, Robots>()
     private val lastAt = HashMap<String, Long>()
 
-    suspend fun run(spec: GrabRequest, found: (Grabbed) -> Unit, progress: (GrabProgress) -> Unit) {
-        val starts = spec.urls.mapNotNull { Address.url(it)?.toHttpUrlOrNull() }
+    /** Why the last request got no answer. Null after [fetch] means robots.txt said no. */
+    private var failure: ListProblem? = null
+
+    /** Null when a start page was read, else why the first one was not. */
+    suspend fun run(spec: GrabRequest, found: (Grabbed) -> Unit, progress: (GrabProgress) -> Unit): ListProblem? {
+        val given = spec.urls.mapNotNull { Address.url(it)?.toHttpUrlOrNull() }
+        val starts = given.filterNot { Finder.unsupported(it.host) }
+        if (starts.isEmpty()) {
+            return if (given.isEmpty()) ListProblem("E-35") else ListProblem("E-35", mapOf("scheme" to "YouTube"))
+        }
+        var opened = false
+        var problem: ListProblem? = null
         val sites = starts.map { Domains.site(it.host) }.toSet()
         val filter = spec.filter?.takeIf { it.isNotBlank() }?.let { f ->
             runCatching { Regex(f, RegexOption.IGNORE_CASE) }.getOrElse { Regex(Regex.escape(f), RegexOption.IGNORE_CASE) }
@@ -109,19 +119,31 @@ class Grabber(
         while (pages.isNotEmpty() && files < spec.maxFiles && read < maxPages) {
             currentCoroutineContext().ensureActive()
             val (url, depth, hops) = pages.removeFirst()
+            failure = null
+            var why: ListProblem? = null
+            var moved = false
             val links = fetch(url, head = false) { r ->
                 if (r.isRedirect) {
                     val to = r.header("Location")?.let(url::resolve)
                     if (to != null && hops < MAX_HOPS && (!spec.sameSite || Domains.site(to.host) in sites) && seen.add(to)) {
                         pages.addFirst(Triple(to, depth, hops + 1))
                         total++
+                        moved = true
+                    } else {
+                        why = if (hops >= MAX_HOPS) ListProblem("E-17a") else unusable(r.code)
                     }
                     null
                 } else if (r.isSuccessful && r.body.contentType()?.subtype?.contains("html") == true) {
                     links(url, r.peekBody(MAX_PAGE).string())
                 } else {
+                    why = status(r.code)
                     null
                 }
+            }
+            if (depth == 0) {
+                if (links != null) opened = true
+                // The table has no words for robots.txt, so E-05 ("isn't allowed") stands in.
+                else if (!moved) problem = problem ?: why ?: failure ?: ListProblem("E-05")
             }
             read++
             report()
@@ -151,7 +173,28 @@ class Grabber(
             }
         }
         report()
+        return problem.takeUnless { opened }
     }
+
+    private fun unusable(code: Int) = ListProblem("E-28", mapOf("code" to code.toString()))
+
+    /** A page that answered, but not with one we can read. */
+    private fun status(code: Int) = when (code) {
+        401, 407 -> ListProblem("E-08")
+        403 -> ListProblem("E-05")
+        404, 410 -> ListProblem("E-25")
+        in 500..599, 429 -> ListProblem("E-27")
+        else -> unusable(code)
+    }
+
+    private fun network(e: IOException) = ListProblem(
+        when (e) {
+            is java.net.UnknownHostException, is java.net.ConnectException -> "E-21"
+            is javax.net.ssl.SSLException -> "E-23"
+            is java.net.SocketTimeoutException -> "E-16a"
+            else -> "E-22"
+        },
+    )
 
     private suspend fun <T> fetch(url: HttpUrl, head: Boolean, read: (Response) -> T?): T? {
         if (!allowed(url)) return null
@@ -166,6 +209,7 @@ class Grabber(
         return try {
             runInterruptible(Dispatchers.IO) { client.newCall(request).execute().use(read) }
         } catch (e: IOException) {
+            failure = network(e)
             null
         }
     }
@@ -183,7 +227,7 @@ class Grabber(
                         r.isSuccessful -> Robots.parse(r.peekBody(MAX_ROBOTS).string())
                         r.isRedirect -> { moved = r.header("Location")?.let(at::resolve); null }
                         r.code in 400..499 && r.code != 429 -> Robots.OPEN
-                        else -> Robots.CLOSED
+                        else -> { failure = status(r.code); Robots.CLOSED }
                     }
                 }
                 val to = moved
@@ -197,20 +241,25 @@ class Grabber(
     private fun origin(url: HttpUrl) = "${url.scheme}://${url.host}:${url.port}"
 
     private fun links(page: HttpUrl, html: String): List<HttpUrl> {
-        val base = BASE.find(html)?.groupValues?.get(1)?.let(page::resolve) ?: page
+        val base = BASE.find(html)?.value()?.let(page::resolve) ?: page
         return LINK.findAll(html).mapNotNull { m ->
-            val raw = m.groupValues[1].ifEmpty { m.groupValues[2] }.trim().replace("&amp;", "&")
+            val raw = m.value().trim().replace("&amp;", "&")
             raw.takeIf { it.length < Finder.MAX_URL && !it.startsWith("#") }?.let(base::resolve)?.newBuilder()?.fragment(null)?.build()
         }.distinct().take(MAX_LINKS).toList()
     }
+
+    /** The one of the three value groups that matched: double quoted, single quoted or bare. */
+    private fun MatchResult.value() = groupValues.drop(1).firstOrNull { it.isNotEmpty() }.orEmpty()
 
     private companion object {
         const val MAX_PAGE = 2L * 1024 * 1024
         const val MAX_ROBOTS = 500L * 1024
         const val MAX_LINKS = 3000
         const val MAX_HOPS = 5
-        val LINK = Regex("""<(?:a|area|source|video|audio|img|iframe|track|embed)\b[^>]*?\s(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')""", RegexOption.IGNORE_CASE)
-        val BASE = Regex("""<base\b[^>]*?\shref\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+        /** An attribute's value; HTML allows it without quotes when it holds no space. */
+        const val VALUE = """\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))"""
+        val LINK = Regex("""<(?:a|area|source|video|audio|img|iframe|track|embed)\b[^>]*?\s(?:href|src)$VALUE""", RegexOption.IGNORE_CASE)
+        val BASE = Regex("""<base\b[^>]*?\shref$VALUE""", RegexOption.IGNORE_CASE)
         val PAGES = setOf("html", "htm", "php", "asp", "aspx", "jsp", "cgi", "shtml")
         val ASSETS = setOf("css", "js", "ico", "woff", "woff2", "ttf")
     }

@@ -1,5 +1,6 @@
 // Site grabber (boards G1 to G4): what to look for, looking, the files, nothing found.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/channel/api.g.dart';
@@ -54,6 +55,9 @@ class _GrabberPageState extends ConsumerState<GrabberPage> {
 
   var _step = _Step.setup;
   String? _error;
+
+  /// Why the start page could not be read.
+  PlatformException? _problem;
   var _files = const <GrabFile>[];
   var _found = 0, _read = 0, _total = 0;
   final _picked = <String>{};
@@ -76,6 +80,7 @@ class _GrabberPageState extends ConsumerState<GrabberPage> {
     setState(() {
       _step = _Step.looking;
       _error = null;
+      _problem = null;
       _files = const [];
       _found = _read = _total = 0;
       _picked.clear();
@@ -119,6 +124,15 @@ class _GrabberPageState extends ConsumerState<GrabberPage> {
         }
         if (done) _step = _Step.results;
       });
+    } on PlatformException catch (e) {
+      // results() throws the table id when the start page could not be read.
+      if (errorFor(e.code) == internalError && e.code != internalError.id) return _fail();
+      if (mounted && _step != _Step.setup) {
+        setState(() {
+          _problem = e;
+          _step = _Step.results;
+        });
+      }
     } catch (_) {
       _fail();
     }
@@ -287,11 +301,14 @@ class _GrabberPageState extends ConsumerState<GrabberPage> {
         return [
           SliverList.list(
             children: [
-              const TrawlEmptyState(
-                icon: Icons.search_off_rounded,
-                title: 'No files of these types',
-                description: 'Look one link deeper, or choose more file types.',
-              ),
+              if (_problem case final p?)
+                _cantRead(p)
+              else
+                const TrawlEmptyState(
+                  icon: Icons.search_off_rounded,
+                  title: 'No files of these types',
+                  description: 'Look one link deeper, or choose more file types.',
+                ),
               Center(child: AppButton(label: 'Change what to look for', height: 40, onPressed: _toSetup)),
             ],
           ),
@@ -325,6 +342,18 @@ class _GrabberPageState extends ConsumerState<GrabberPage> {
           _fileList(shown),
         ];
     }
+  }
+
+  Widget _cantRead(PlatformException p) {
+    final def = errorFor(p.code);
+    final args = (p.details as Map?)?.cast<String, String>() ?? const {};
+    final line = args.containsKey('scheme') ? def.variants['scheme']! : def.template;
+    return TrawlEmptyState(
+      icon: Icons.public_off_rounded,
+      title: def.title,
+      // These two promise another try, which the grabber does not make.
+      description: const {'E-16a', 'E-22'}.contains(def.id) ? '' : fillMessage(line, args),
+    );
   }
 
   Widget _progress() {
