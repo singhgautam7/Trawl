@@ -26,7 +26,7 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 Needs the owner: the icon export (D9), and a public GitHub repo before the Play release, for the privacy policy link (D17).
 
 ## Polish list (one motion and polish pass after the screens are in)
-- Row motion from HANDOFF section 9 is missing: new row scales in, finished row leaves, part and merge transitions. Use `lib/core/motion/animated_list.dart`.
+- Row motion from HANDOFF section 9 is being built with D18.
 - A row's sentence ends with a full stop before the dot: "Waiting for Wi-Fi. · 158 of 880 MB".
 - H2 (Home scrolled) has no real golden.
 - Move lists no recent folders: the channel has none. Folder picker only.
@@ -40,7 +40,7 @@ Needs the owner: the icon export (D9), and a public GitHub repo before the Play 
 - Streams: the disk filling up during a merge has no test (ST-16); "Stop" on a missing piece still asks; the E-10 comment for protected media in `pigeons/api.dart` is stale (it is E-11, live is E-52).
 - Browser, to wire once C is merged: `installBrowser(Graph)` in `TrawlApp.onCreate` before `Graph.start`; `registerBrowserViews(this, flutterEngine)` in `MainActivity.configureFlutterEngine` after `super`; for `Browser.ACTION_BROWSE`, `LaunchAction("browser", intent.getStringExtra(Browser.EXTRA_URL))`, through `pendingLaunch` on a cold start; manifest `CAMERA`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `ACCESS_COARSE_LOCATION`, with camera and microphone `uses-feature required="false"`.
 - Browser, to finish: a page sign-in uses a plain Android dialog; `br.stripHeaders`, `ad.lists` and `br.pullRefresh` do nothing yet; `darkMode=on` follows the theme; `externalApps=allow` still asks. `lib/app/launch.dart` must use E-35's scheme wording when `scheme` is given.
-- Download row: owner likes compact rows (Open, then menu, side by side) only where there is no bar, stacked buttons where there is one, and an animated height on a state change. Waiting for their go-ahead. An uncommitted trial for all rows sits in the `agent-a7571da8de08a6be0` worktree; don't merge it.
+- Download row: D18, being built. The uncommitted trial in the `agent-a7571da8de08a6be0` worktree is obsolete; don't merge it.
 
 ## Where the merged work is
 Finished pieces are collected on branch `worktree-agent-aca971a4fa8af9b29` first, then `main` is fast-forwarded to it.
