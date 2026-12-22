@@ -282,10 +282,16 @@ class Browser private constructor(
 
     internal fun desktop(t: Tab) = data.rule(t.pageHost, t.incognito)?.desktop ?: (settings.string("br.userAgent") == "desktop")
 
+    /**
+     * Sites whose robot check turned the desktop identity away. They get the wide page but the phone's own identity,
+     * which the check accepts. Kept until Trawl closes; the next visit learns it again.
+     */
+    internal val phoneOnly: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
     private fun userAgent(t: Tab): String {
         val normal = WebSettings.getDefaultUserAgent(app).replace("; wv", "").replace(" Version/4.0", "")
         val choice = settings.string("br.userAgent")
-        if (desktop(t)) {
+        if (desktop(t) && t.pageHost !in phoneOnly) {
             val chrome = Regex("Chrome/(\\d+)").find(normal)?.groupValues?.get(1) ?: "140"
             return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chrome.0.0.0 Safari/537.36"
         }

@@ -37,4 +37,5 @@ Newest first. "User" means decided in chat; "Plan" means a recommendation the us
 | D30 | **Selecting downloads changes only the rows' colour and tile**, as in Kuber's History. The bar shows what fits the selected files' states, the rest is under More | User | 22 Dec 2026. Replaces the compact rows of board D9. `selection_actions.dart` holds the rules |
 | D31 | **Search engines show their real logos**, on a light tile in both themes | User | 22 Dec 2026. From Lobe Icons (MIT), listed in the licences. Startpage has none there, so it shows a letter |
 | D32 | **Re-download asks first when it would delete a finished file** | Plan | 22 Dec 2026. It can't be undone |
+| D33 | **Desktop site keeps the phone's identity on sites with a robot check**, and still lays the page out wide | User (it must work), Plan (how) | 22 Dec 2026. Trawl does not disguise itself further to get past such checks |
 | D15 | Study contradictions settled as in `plan.md` §9 | Plan | |

@@ -65,6 +65,12 @@ class PageRulesTest {
         assertFalse(opensUnasked("allow", tapped = true, namesComponent = true))
     }
 
+    @Test fun `a robot check is known by its header`() {
+        assertTrue(isRobotCheck(mapOf("Server" to "cloudflare", "Cf-Mitigated" to "challenge")))
+        assertFalse(isRobotCheck(mapOf("Server" to "cloudflare")))
+        assertFalse(isRobotCheck(emptyMap()))
+    }
+
     @Test fun `client hints say the same as the user agent`() {
         fun brand(name: String) = UserAgentMetadata.BrandVersion.Builder().setBrand(name).setMajorVersion("159").setFullVersion("159.0.1.2").build()
         val own = UserAgentMetadata.Builder().setBrandVersionList(listOf(brand("Android WebView"), brand("Chromium")))

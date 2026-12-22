@@ -348,6 +348,10 @@ class RuleSet {
     }
 }
 
+/** Whether an answer is Cloudflare's "verify you are human" page, which it marks with this header. */
+internal fun isRobotCheck(headers: Map<String, String>) =
+    headers.any { (name, value) -> name.equals("cf-mitigated", ignoreCase = true) && value.equals("challenge", ignoreCase = true) }
+
 /** Client hints that say the same as [agent]: no WebView, and a computer when it names one. */
 internal fun hintsFor(agent: String, own: UserAgentMetadata, formFactors: Boolean = true): UserAgentMetadata {
     val b = UserAgentMetadata.Builder(own)

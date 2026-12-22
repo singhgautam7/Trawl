@@ -59,16 +59,17 @@ internal fun Browser.intercept(t: Tab?, request: WebResourceRequest): WebResourc
     return null
 }
 
+private const val WIDEN = """(function(){
+function widen(){document.querySelectorAll('meta[name=viewport]').forEach(function(m){if(m.content!=='width=980')m.content='width=980'})}
+var o=new MutationObserver(widen);o.observe(document,{childList:true,subtree:true});widen();
+addEventListener('load',function(){widen();o.disconnect()});
+})()"""
+
 /**
  * Desktop mode lays the page out 980 wide, as other browsers do. WebView always obeys a page that asks for the
  * phone's width, so the page's wish is rewritten. The user agent tells the mode: the script is added only once.
  */
-private const val WIDE_PAGE = """(function(){
-if(self!==top||/Android|Mobile/.test(navigator.userAgent))return;
-function widen(){document.querySelectorAll('meta[name=viewport]').forEach(function(m){if(m.content!=='width=980')m.content='width=980'})}
-var o=new MutationObserver(widen);o.observe(document,{childList:true,subtree:true});
-addEventListener('load',function(){widen();o.disconnect()});
-})()"""
+private const val WIDE_PAGE = "if(self===top&&!/Android|Mobile/.test(navigator.userAgent))$WIDEN"
 
 private var finderScript: String? = null
 
@@ -145,7 +146,22 @@ private class PageClient(private val browser: Browser, private val tab: Tab) : W
         browser.changed()
     }
 
-    override fun onPageCommitVisible(view: WebView, url: String) = hide(view)
+    override fun onPageCommitVisible(view: WebView, url: String) {
+        hide(view)
+        // These keep the phone's user agent, so the script that goes by it leaves them narrow.
+        if (tab.pageHost in browser.phoneOnly && browser.desktop(tab)) view.evaluateJavascript(WIDEN, null)
+    }
+
+    /** A WebView can't pass a robot check as a computer: it would ask again without end. */
+    override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
+        if (!request.isForMainFrame || request.method != "GET" || !isRobotCheck(response.responseHeaders.orEmpty())) return
+        val host = Browser.host(request.url.toString())
+        tab.pageHost = host // a redirect may have led here
+        if (!browser.desktop(tab) || !browser.phoneOnly.add(host)) return
+        view.stopLoading()
+        browser.configure(view, tab)
+        view.loadUrl(request.url.toString(), browser.signalHeaders())
+    }
 
     override fun onPageFinished(view: WebView, url: String) {
         tab.loading = false
