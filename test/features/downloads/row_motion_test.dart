@@ -1,9 +1,11 @@
 // The one row layout (D18) and its motion (HANDOFF section 9).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trawl/core/channel/api.g.dart';
 import 'package:trawl/core/motion/motion.dart';
+import 'package:trawl/core/settings/settings_store.dart';
 import 'package:trawl/features/downloads/downloads_page.dart';
 import 'package:trawl/features/downloads/widgets/download_row.dart';
 import 'package:trawl/features/downloads/widgets/row_motion.dart';
@@ -196,6 +198,28 @@ void main() {
         await run(t);
         expect(find.byType(DownloadRow), findsNothing);
         expect(find.text('No downloads yet'), findsOneWidget);
+      });
+
+      testWidgets('a new sort order moves the rows there and holds the scroll', (t) async {
+        final rows = [for (var i = 1; i <= 40; i++) row(i, DlState.paused, name: 'file-${(41 - i).toString().padLeft(2, '0')}.mp4')];
+        await pumpScreen(t, const DownloadsPage(), fake: fakeOf(rows), level: level);
+        await t.drag(find.byType(CustomScrollView), const Offset(0, -600));
+        await run(t);
+        double offset() => t.state<ScrollableState>(find.byType(Scrollable).first).position.pixels;
+        final before = offset();
+        final shownBefore = t.widgetList<DownloadRow>(find.byType(DownloadRow)).map((r) => r.id).toList();
+        final settings = ProviderScope.containerOf(t.element(find.byType(DownloadsPage))).read(settingsProvider.notifier);
+        settings.setSetting('ui.sortOrder', 'name');
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 20));
+        expect(t.hasRunningAnimations, level != MotionLevel.off);
+        await run(t);
+        expect(offset(), before);
+        final shown = t.widgetList<DownloadRow>(find.byType(DownloadRow)).map((r) => r.id).toList();
+        expect(shown, isNot(shownBefore));
+        expect(shown, [...shown]..sort((a, b) => b.compareTo(a)));
+        expect(t.hasRunningAnimations, isFalse);
+        expect(t.takeException(), isNull);
       });
 
       testWidgets('nothing animates on first build, scroll or tab change', (t) async {

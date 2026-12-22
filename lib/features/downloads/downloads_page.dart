@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -262,12 +263,31 @@ class _SearchCount extends ConsumerWidget {
   }
 }
 
-class _Body extends ConsumerWidget {
+class _Body extends ConsumerStatefulWidget {
   const _Body();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final entries = ref.watch(_entriesProvider);
+  ConsumerState<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends ConsumerState<_Body> {
+  /// The list on screen: it stays while the same rows are asked for in another order.
+  (DlQuery, List<ListEntry>)? _last;
+
+  static bool _sameRows(DlQuery a, DlQuery b) =>
+      a.tab == b.tab && a.text == b.text && a.onlyErrors == b.onlyErrors && listEquals(a.kinds, b.kinds);
+
+  @override
+  Widget build(BuildContext context) {
+    var entries = ref.watch(_entriesProvider);
+    var query = ref.watch(listQueryProvider);
+    final group = ref.watch(settingProvider('ui.groupBy'));
+    final last = _last;
+    if (entries.hasValue) {
+      _last = (query, entries.requireValue);
+    } else if (entries.isLoading && last != null && _sameRows(last.$1, query)) {
+      (query, entries) = (last.$1, AsyncData(last.$2));
+    }
     return entries.when(
       loading: () => const SliverToBoxAdapter(child: _Skeleton()),
       error: (e, _) => SliverToBoxAdapter(
@@ -284,8 +304,9 @@ class _Body extends ConsumerWidget {
         ),
       ),
       data: (list) => AnimatedRows(
-        // A new tab, filter, sort or grouping is another list: nothing moves.
-        scope: (ref.watch(listQueryProvider), ref.watch(settingProvider('ui.groupBy'))),
+        // A new tab, filter or grouping is another list: nothing moves.
+        scope: (query.tab, query.kinds.join(), query.onlyErrors, query.text, group),
+        order: query.sort,
         entries: list,
         hold: (e) => e.id != null && ref.read(rowProvider(e.id!))?.state == DlState.completed,
         empty: SliverToBoxAdapter(child: _Empty()),
