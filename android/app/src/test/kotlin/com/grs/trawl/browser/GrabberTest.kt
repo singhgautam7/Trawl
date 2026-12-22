@@ -131,9 +131,9 @@ class GrabberTest {
         answers(MockResponse(code = 418))
         assertEquals(ListProblem("E-28", mapOf("code" to "418")), problem())
         answers(MockResponse(body = "plain words"))
-        assertEquals(ListProblem("E-28", mapOf("code" to "200")), problem())
+        assertEquals(ListProblem("E-67"), problem())
         robots = MockResponse(body = "User-agent: *\nDisallow: /")
-        assertEquals("E-05", problem()?.id)
+        assertEquals("E-66", problem()?.id)
         robots = MockResponse(code = 503)
         assertEquals("E-27", problem()?.id)
     }
