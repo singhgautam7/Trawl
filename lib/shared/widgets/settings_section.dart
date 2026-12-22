@@ -18,7 +18,11 @@ class SettingsSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: TrawlSpace.sectionHeaderGap),
-      child: Text(label.toUpperCase(), style: sectionHeaderStyle(context)),
+      child: Semantics(
+        container: true,
+        header: true,
+        child: Text(label.toUpperCase(), style: sectionHeaderStyle(context)),
+      ),
     );
   }
 }

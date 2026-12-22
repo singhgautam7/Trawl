@@ -50,6 +50,8 @@ class TrawlSectionHeader extends StatelessWidget {
         for (final w in inline) ...[const SizedBox(width: 6), w],
       ],
     );
+    // Its own node, or a screen reader joins it with whatever is near.
+    head = Semantics(container: true, header: true, child: head);
     if (onTitleTap != null) {
       // tap-exempt: text link
       head = GestureDetector(
@@ -134,12 +136,15 @@ class TrawlCard extends StatelessWidget {
       side: BorderSide(color: borderColor ?? cs.outlineVariant),
     );
     if (onTap == null) {
-      return DecoratedBox(
-        decoration: ShapeDecoration(
-          color: color ?? cs.surfaceContainer,
-          shape: shape,
+      return Semantics(
+        container: true,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: color ?? cs.surfaceContainer,
+            shape: shape,
+          ),
+          child: Padding(padding: pad, child: child),
         ),
-        child: Padding(padding: pad, child: child),
       );
     }
     return Pressable(
