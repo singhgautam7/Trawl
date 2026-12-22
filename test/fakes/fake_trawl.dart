@@ -1,6 +1,7 @@
 // An in-memory Trawl: every host API and the event stream, holding the ten downloads the
 // design boards use. For screen tests (`overrides`) and for running the app on demo data.
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trawl/core/channel/api.g.dart';
@@ -269,6 +270,7 @@ class FakeTrawl {
   late final browser = FakeBrowser(this);
   late final systemApi = FakeSystem(this);
   late final events = FakeEvents(this);
+  late final torrents = FakeTorrents(this);
 
   List<Override> get overrides => [
     downloadsApiProvider.overrideWithValue(downloads),
@@ -280,6 +282,7 @@ class FakeTrawl {
     backupApiProvider.overrideWithValue(FakeBackup()),
     speedApiProvider.overrideWithValue(FakeSpeed()),
     systemApiProvider.overrideWithValue(systemApi),
+    torrentsApiProvider.overrideWithValue(torrents),
     eventsApiProvider.overrideWithValue(events),
     visibilityApiProvider.overrideWithValue(FakeVisibility(this)),
   ];
@@ -309,7 +312,199 @@ DlRow copyRow(DlRow r, {DlState? state, int? speed, bool clearError = false}) =>
   startAt: r.startAt,
   completedAt: r.completedAt,
   mime: r.mime,
+  torrent: r.torrent,
 );
+
+TorrentLive live({
+  int peers = 12,
+  int seeds = 31,
+  int upSpeed = 120 * 1024,
+  double ratio = 0.06,
+  bool sharing = false,
+  double seedRatio = 1,
+  bool gettingInfo = false,
+  bool quiet = false,
+}) => TorrentLive(
+  peers: peers,
+  seeds: seeds,
+  upSpeed: upSpeed,
+  ratio: ratio,
+  sharing: sharing,
+  seedRatio: seedRatio,
+  gettingInfo: gettingInfo,
+  quiet: quiet,
+);
+
+/// A torrent row, as Kotlin sends one.
+DlRow torrentRow(
+  int id,
+  String name, {
+  DlState state = DlState.downloading,
+  TorrentLive? torrent,
+  int total = 754 * _mb,
+  int done = 309 * _mb,
+  int speed = 0,
+  String? errorId,
+}) => DlRow(
+  id: id,
+  type: DlType.torrent,
+  state: state,
+  kind: FileKind.torrent,
+  name: name,
+  totalBytes: total,
+  doneBytes: done,
+  speed: speed,
+  etaSec: speed > 0 ? 234 : -1,
+  percent: total > 0 ? done * 1000 ~/ total : -1,
+  addedAt: DateTime.now().subtract(Duration(minutes: id)).millisecondsSinceEpoch,
+  host: '',
+  canResume: true,
+  wifiOnly: false,
+  scheduled: false,
+  errorId: errorId,
+  torrent: torrent ?? live(),
+);
+
+const sampleMagnet = 'magnet:?xt=urn:btih:3b245504cf5f11bbdbe1201cea6a6bf45aee1bc0';
+
+/// The three files of the boards. `README.txt` is not wanted.
+List<TorrentFile> sampleFiles() => [
+  TorrentFile(index: 0, path: 'debian-13/debian-13-netinst.iso', size: 754 * _mb, doneBytes: 309 * _mb, priority: 1),
+  TorrentFile(index: 1, path: 'debian-13/SHA256SUMS', size: 1024, doneBytes: 1024, priority: 1),
+  TorrentFile(index: 2, path: 'debian-13/README.txt', size: 4096, doneBytes: 0, priority: 0),
+];
+
+TorrentMeta sampleMeta({List<TorrentFile>? files, int? duplicateOf, String? errorId}) => TorrentMeta(
+  source: sampleMagnet,
+  infoHash: '3b245504cf5f11bbdbe1201cea6a6bf45aee1bc0',
+  name: 'debian-13',
+  totalBytes: 754 * _mb,
+  files: errorId == null ? files ?? sampleFiles() : [],
+  folderLabel: 'Download/Trawl/Torrents',
+  freeBytes: 41 * _gb,
+  duplicateOf: duplicateOf,
+  errorId: errorId,
+);
+
+TorrentDetails sampleDetails({
+  List<TorrentFile>? files,
+  List<TorrentPeer>? peers,
+  List<TorrentTracker>? trackers,
+  TorrentLive? torrent,
+}) => TorrentDetails(
+  live: torrent ?? live(),
+  infoHash: '3b245504cf5f11bbdbe1201cea6a6bf45aee1bc0',
+  magnet: sampleMagnet,
+  pieceCount: 3016,
+  pieceSize: 256 * 1024,
+  cells: Uint8List.fromList([for (var i = 0; i < 48; i++) i < 19 ? 100 : (i < 24 ? 40 : 0)]),
+  uploaded: 18 * _mb,
+  sequential: false,
+  isPrivate: false,
+  limits: SeedLimits(enabled: true, ratio: 1, minutes: 120, wifiOnly: true),
+  files: files ?? sampleFiles(),
+  peers: peers ?? [
+    TorrentPeer(address: '203.0.113.24', encrypted: true, downSpeed: 640 * 1024, percent: 1000),
+    TorrentPeer(address: '198.51.100.7', encrypted: true, downSpeed: 510 * 1024, percent: 1000),
+    TorrentPeer(address: '192.0.2.81', encrypted: false, downSpeed: 420 * 1024, percent: 740),
+    TorrentPeer(address: '203.0.113.190', encrypted: true, downSpeed: 330 * 1024, percent: 620),
+  ],
+  trackers: trackers ?? [
+    TorrentTracker(
+      url: 'https://tracker.example.org/announce',
+      status: 'working',
+      seeds: 31,
+      peers: 12,
+      nextAt: DateTime.now().millisecondsSinceEpoch + 24 * 60000 - 30000,
+    ),
+    TorrentTracker(
+      url: 'udp://tracker.example.net:6969',
+      status: 'failing',
+      seeds: -1,
+      peers: -1,
+      nextAt: DateTime.now().millisecondsSinceEpoch + 5 * 60000 - 30000,
+    ),
+  ],
+);
+
+class FakeTorrents extends TorrentsApi {
+  FakeTorrents(this.t);
+  final FakeTrawl t;
+
+  /// What [open] and [pickFile] answer. Null for [open] waits until [answer] is called.
+  TorrentMeta? meta = sampleMeta();
+  TorrentDetails? data = sampleDetails();
+  final _waiting = <Completer<TorrentMeta>>[];
+  final added = <TorrentSpec>[];
+  SeedLimits? limits;
+  var detailsCalls = 0;
+
+  void answer(TorrentMeta m) {
+    for (final c in _waiting) {
+      if (!c.isCompleted) c.complete(m);
+    }
+    _waiting.clear();
+  }
+
+  @override
+  Future<TorrentMeta> open(String source) {
+    t.log.add('open:$source');
+    if (meta != null) return Future.value(meta);
+    final c = Completer<TorrentMeta>();
+    _waiting.add(c);
+    return c.future;
+  }
+
+  @override
+  Future<void> cancelOpen(String source) async => t.log.add('cancelOpen:$source');
+
+  @override
+  Future<TorrentMeta?> pickFile() async {
+    t.log.add('pickFile');
+    return meta;
+  }
+
+  @override
+  Future<CommandResult> add(TorrentSpec spec) async {
+    added.add(spec);
+    t.log.add('torrentAdd:${spec.source}');
+    return ok(99);
+  }
+
+  @override
+  Future<TorrentDetails?> details(int id) async {
+    detailsCalls++;
+    return data;
+  }
+
+  Future<CommandResult> _log(String what) async {
+    t.log.add(what);
+    return ok();
+  }
+
+  @override
+  Future<CommandResult> setPriority(int id, List<int> fileIndexes, int priority) => _log('priority:$id:$fileIndexes:$priority');
+  @override
+  Future<CommandResult> addTrackers(int id, String text) => _log('addTrackers:$id:$text');
+  @override
+  Future<CommandResult> removeTracker(int id, String url) => _log('removeTracker:$id:$url');
+  @override
+  Future<CommandResult> reannounce(int id) => _log('reannounce:$id');
+  @override
+  Future<CommandResult> recheck(int id) => _log('recheck:$id');
+  @override
+  Future<CommandResult> setSequential(int id, bool sequential) => _log('sequential:$id:$sequential');
+  @override
+  Future<CommandResult> setLimits(int id, SeedLimits? limits) {
+    this.limits = limits;
+    return _log('setLimits:$id');
+  }
+
+  @override
+  Future<CommandResult> stopSharing(int id) => _log('stopSharing:$id');
+  @override
+  Future<CommandResult> saveTorrentFile(int id) => _log('saveTorrentFile:$id');
+}
 
 class FakeDownloads extends DownloadsApi {
   FakeDownloads(this.t);

@@ -6,6 +6,8 @@ import 'package:trawl/core/motion/motion.dart';
 import 'package:trawl/core/theme/app_theme.dart';
 import 'package:trawl/shared/widgets/download_bar.dart';
 
+import '../helpers/harness.dart';
+
 final theme = AppTheme.light();
 
 Future<void> show(WidgetTester t, MotionLevel level, DownloadBarMode mode, double? value, {bool inFront = true}) => t.pumpWidget(
@@ -71,5 +73,15 @@ void main() {
     await t.pump(const Duration(milliseconds: 150));
     await t.pump(const Duration(milliseconds: 50));
     expect(ticking(t), isFalse);
+  });
+
+  testWidgets('with no size, only work under way moves', (t) async {
+    const moving = {DownloadBarMode.probe, DownloadBarMode.down, DownloadBarMode.verify, DownloadBarMode.merge};
+    for (final mode in DownloadBarMode.values) {
+      if (mode == DownloadBarMode.done) continue;
+      await t.pumpWidget(themed(DownloadBar(key: ValueKey(mode), mode: mode), level: MotionLevel.expressive, boundary: false));
+      await t.pump(const Duration(seconds: 1));
+      expect(ticking(t), moving.contains(mode), reason: mode.name);
+    }
   });
 }

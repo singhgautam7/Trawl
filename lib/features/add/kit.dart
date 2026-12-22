@@ -173,6 +173,7 @@ class SwitchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TrawlListRow(
     title: title,
+    titleLines: 2,
     subtitle: subtitle,
     onTap: onChanged == null ? null : () => onChanged!(!value),
     trailing: ExcludeSemantics(child: Switch(value: value, onChanged: onChanged)),

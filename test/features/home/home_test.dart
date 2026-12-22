@@ -87,13 +87,13 @@ void main() {
     });
   }
 
-  testWidgets('torrent says coming soon', (t) async {
+  testWidgets('the torrent shortcut picks a torrent file and shows what it holds', (t) async {
     final f = _fake(system: _sys());
     await pumpScreen(t, const HomePage(), fake: f, overrides: homeOverrides(f));
     await t.tap(find.text('Torrent'));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('Torrents are coming soon.'), findsOneWidget);
-    await drainSnack(t);
+    await t.pumpAndSettle();
+    expect(f.log, contains('pickFile'));
+    expect(find.text('debian-13-netinst.iso'), findsOneWidget);
   });
 
   testWidgets('pause on the speed card pauses that download', (t) async {

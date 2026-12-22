@@ -133,11 +133,16 @@ class _TorrentTabsState extends ConsumerState<TorrentTabs> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.only(bottom: TrawlSpace.lg),
-            child: TrawlSegmentedControl<TorrentTab>(
-              values: TorrentTab.values,
-              labels: const ['Files', 'Peers', 'Trackers', 'Info'],
-              selected: _tab,
-              onSelected: (t) => setState(() => _tab = t),
+            // Each tab as wide as its word; they scroll when large text needs it.
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: TrawlSegmentedControl<TorrentTab>(
+                values: TorrentTab.values,
+                labels: const ['Files', 'Peers', 'Trackers', 'Info'],
+                selected: _tab,
+                compact: true,
+                onSelected: (t) => setState(() => _tab = t),
+              ),
             ),
           ),
         ),
@@ -189,7 +194,7 @@ class _TorrentTabsState extends ConsumerState<TorrentTabs> {
     // The tree is built again only when a fresh read brings other files.
     if (!identical(_files, d.files)) {
       _files = d.files;
-      _nodes = fileNodes(d.files);
+      _nodes = withoutRoot(fileNodes(d.files));
     }
     final byIndex = {for (final f in d.files) f.index: f};
     final wanted = {for (final f in d.files) if (f.priority > 0) f.index};
@@ -291,11 +296,12 @@ class _TorrentTabsState extends ConsumerState<TorrentTabs> {
             AppButton(
               label: 'Add trackers',
               icon: Icons.add_rounded,
+              height: TrawlSpace.tapTarget,
               onPressed: () async {
                 if (await addTrackers(context, ref, id) && mounted) ref.read(torrentDetailsProvider(id).notifier).refresh();
               },
             ),
-            AppButton(label: 'Reannounce', type: AppButtonType.outline, onPressed: () => _run(context, ref, id, api.reannounce(id))),
+            AppButton(label: 'Reannounce', type: AppButtonType.outline, height: TrawlSpace.tapTarget, onPressed: () => _run(context, ref, id, api.reannounce(id))),
           ],
         ),
       ),

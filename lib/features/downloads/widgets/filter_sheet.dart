@@ -23,7 +23,7 @@ const typeChips = <(api.FileKind, String, IconData)>[
   (api.FileKind.compressed, 'Compressed', Icons.folder_zip_rounded),
   (api.FileKind.program, 'Programs', Icons.android_rounded),
   (api.FileKind.subtitle, 'Subtitles', Icons.subtitles_rounded),
-  (api.FileKind.torrent, 'Torrents', Icons.swap_vert_rounded),
+  (api.FileKind.torrent, 'Torrents', Icons.hub_rounded),
   (api.FileKind.stream, 'Streams', Icons.live_tv_rounded),
   (api.FileKind.other, 'Others', Icons.insert_drive_file_rounded),
 ];

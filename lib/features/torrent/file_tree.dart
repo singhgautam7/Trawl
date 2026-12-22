@@ -65,6 +65,17 @@ List<FileNode> fileNodes(List<TorrentFile> files) {
   return out;
 }
 
+/// Without the folder that holds everything, as the details page draws it (board I8).
+List<FileNode> withoutRoot(List<FileNode> nodes) =>
+    nodes.length > 1 && nodes.first.isFolder && nodes.skip(1).every((n) => n.depth > 0)
+    ? [
+        for (final n in nodes.skip(1))
+          FileNode(n.name, n.depth - 1, n.file)
+            ..indexes.addAll(n.indexes)
+            ..size = n.size,
+      ]
+    : nodes;
+
 /// The files whose path holds [text], flat, each named by its whole path.
 List<FileNode> matchingFiles(List<TorrentFile> files, String text) {
   final q = text.toLowerCase();

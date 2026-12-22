@@ -78,7 +78,7 @@ class HeroNumbers extends ConsumerWidget {
     final sub = tt.bodyMedium!.copyWith(color: cs.onSurfaceVariant);
     final pct = p.percent < 0 ? null : (p.percent / 10).floor();
     final moving = p.speed > 0;
-    final eta = formatTimeLeft(p.etaSec, approx: row.type != DlType.http);
+    final eta = formatTimeLeft(p.etaSec, approx: row.type == DlType.hls || row.type == DlType.dash);
     final right = merging ? 'Merging' : (moving ? formatSpeed(p.speed) : null);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,

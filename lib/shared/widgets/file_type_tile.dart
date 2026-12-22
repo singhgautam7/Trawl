@@ -11,7 +11,7 @@ IconData fileKindIcon(FileKind k) => switch (k) {
       FileKind.compressed => Icons.folder_zip_rounded,
       FileKind.programs => Icons.android_rounded,
       FileKind.subtitles => Icons.subtitles_rounded,
-      FileKind.torrents => Icons.swap_vert_rounded,
+      FileKind.torrents => Icons.hub_rounded,
       FileKind.others => Icons.insert_drive_file_rounded,
       FileKind.streams => Icons.live_tv_rounded,
     };
