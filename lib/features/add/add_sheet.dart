@@ -204,7 +204,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   /// A stream asks for its quality first. Null means the person backed out.
   Future<(bool, StreamChoice?)> _choose() async {
     if (_info?.streamType == null) return (true, null);
-    final c = await showQualitySheet(context, url: _url!, cookies: _cookies, title: _info?.name);
+    final c = await showQualitySheet(context, url: _url!, cookies: _cookies, title: _info?.name, folder: _info?.folderLabel);
     return (c != null, c);
   }
 

@@ -23,18 +23,22 @@ Future<StreamChoice?> showQualitySheet(
   String? cookies,
   String? userAgent,
   String? title,
+  String? folder,
 }) => showSheet<StreamChoice>(
   context,
-  (_) => QualitySheet(url: url, headers: headers, cookies: cookies, userAgent: userAgent, title: title),
+  (_) => QualitySheet(url: url, headers: headers, cookies: cookies, userAgent: userAgent, title: title, folder: folder),
 );
 
 class QualitySheet extends ConsumerStatefulWidget {
-  const QualitySheet({super.key, required this.url, this.headers = const [], this.cookies, this.userAgent, this.title});
+  const QualitySheet({super.key, required this.url, this.headers = const [], this.cookies, this.userAgent, this.title, this.folder});
   final String url;
   final List<HeaderPair> headers;
   final String? cookies;
   final String? userAgent;
   final String? title;
+
+  /// Where it will be saved, when the caller knows; else the main folder is shown.
+  final String? folder;
 
   @override
   ConsumerState<QualitySheet> createState() => _QualitySheetState();
@@ -134,7 +138,7 @@ class _QualitySheetState extends ConsumerState<QualitySheet> {
                   group([
                     KitRow(
                       leading: const TrawlIconTile(icon: Icons.folder_rounded),
-                      title: free.folderLabel,
+                      title: widget.folder ?? free.folderLabel,
                       subtitle: '${formatBytes(free.freeBytes)} free',
                     ),
                   ]),

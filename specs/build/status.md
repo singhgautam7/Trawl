@@ -13,10 +13,10 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 | Store, `Graph`, channel | `system.md` B | Merged, a real download worked on the emulator |
 | Keep-alive, schedule, notifications, intents | `system.md` C | Merged, seen on the emulator (API 36). Not seen: WorkManager path, `onTimeout`, the service below Android 14, boot notice |
 | Streams | `streams.md` | Merged and wired. Ignores the Replace choice for an existing file (`Placing.finish`) |
-| Browser | `browser.md` | Merged and wired, device test next |
+| Browser | `browser.md` | Merged, wired, seen on the emulator: page, video, finder, add, download |
 | Home and Downloads list | `ui-downloads.md` A | Merged, see polish list |
 | Add, details, fixes, queue, first run | `ui-downloads.md` B | Merged and wired (`lib/app/launch.dart`) |
-| Browser screens | `ui-browser.md` | Merged, page view never run on a device |
+| Browser screens | `ui-browser.md` | Merged, seen on the emulator |
 | Settings screens | `ui-more.md` S | Done, reviewed |
 | More, backup, analytics, speed test, about | `ui-more.md` M | Merged |
 | Backup, speed test, widgets | `extras.md` | Waits for engine wiring |
@@ -44,7 +44,9 @@ Needs the owner: the icon export (D9), and a public GitHub repo before the Play 
 ## Where the merged work is
 Finished pieces are collected on branch `worktree-agent-aca971a4fa8af9b29` first, then `main` is fast-forwarded to it.
 
-Next: device test of the browser and the whole app, splash and icon in light and dark, fast-forward `main`, `extras.md`.
+Seen on `trawl_a` with the release build (arm64, 12.1 MB) on 22 Dec 2026: splash in light and dark, launcher icon, Home, Downloads row changes, Details, More, a shared link, an HLS video with quality choice (720p H.264 and AAC, decodes). Not seen yet: grabber, tabs, bookmarks, incognito, DASH, themed icon, Android 10 to 13.
+
+Next: `extras.md`, fast-forward `main` when the person says so, then the polish list.
 
 ## What the screens expect from Kotlin
 - `pickFolder` returns a pick with an empty uri when Android refuses the folder, null when cancelled.

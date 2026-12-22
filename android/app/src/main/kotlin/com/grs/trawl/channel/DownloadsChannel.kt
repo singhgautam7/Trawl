@@ -79,17 +79,20 @@ class DownloadsChannel(private val context: Context, private val core: suspend (
                 val folder = c.files.folderFor(kind)
                 val taken = runCatching { c.files.freeName(folder, p.name, emptySet()) != p.name }.getOrDefault(false)
                 val ext = Names.extension(p.name)
+                val stream = when {
+                    ext == "m3u8" || p.mime?.contains("mpegurl") == true -> DlType.HLS
+                    ext == "mpd" || p.mime == "application/dash+xml" -> DlType.DASH
+                    else -> null
+                }
+                // Size and checksum of a stream's link are the playlist's, not the video's.
+                val hash = p.hash.takeIf { stream == null }
                 ProbeInfo(
-                    url = url, finalUrl = p.finalUrl.toString(), name = p.name, size = p.total, canResume = p.resumable,
+                    url = url, finalUrl = p.finalUrl.toString(), name = p.name, size = if (stream == null) p.total else -1, canResume = p.resumable,
                     kind = Rows.kind(kind), folderLabel = c.files.label(folder),
                     freeBytes = runCatching { c.files.freeBytes(folder) }.getOrDefault(0), mime = p.mime,
                     duplicateOf = c.engine.snapshot().firstOrNull { it.url == url }?.id,
-                    existingFileName = p.name.takeIf { taken }, checksumType = p.hash?.first, checksum = p.hash?.second,
-                    streamType = when {
-                        ext == "m3u8" || p.mime?.contains("mpegurl") == true -> DlType.HLS
-                        ext == "mpd" || p.mime == "application/dash+xml" -> DlType.DASH
-                        else -> null
-                    },
+                    existingFileName = p.name.takeIf { taken }, checksumType = hash?.first, checksum = hash?.second,
+                    streamType = stream,
                 )
             }
         } catch (e: TrawlError) {
