@@ -23,7 +23,10 @@ final List<RouteBase> addRoutes = [
     pageBuilder: (context, state) => sheetPage(
       context,
       state,
-      ManyView(links: (state.extra as List?)?.cast<String>() ?? const [], onClose: () => Navigator.of(context).pop()),
+      // The builder's own context is above the navigator, so it can't close the page.
+      Builder(
+        builder: (page) => ManyView(links: (state.extra as List?)?.cast<String>() ?? const [], onClose: () => Navigator.of(page).pop()),
+      ),
     ),
   ),
 ];

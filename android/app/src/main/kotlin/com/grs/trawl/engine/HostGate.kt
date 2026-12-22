@@ -14,8 +14,13 @@ import java.util.concurrent.atomic.AtomicInteger
  * (kept 6 hours), and the `Retry-After` window. A caller that finds the host full waits; nothing is locked while waiting.
  */
 class HostGate(private val store: EngineStore, private val settings: Settings, private val clock: () -> Long) {
+    /** [firsts] are downloads waiting for their first connection. They go before extra parts of others. */
+    internal data class Load(val open: Int, val firsts: Int)
+
     internal class Slot {
-        val open = MutableStateFlow(0)
+        val load = MutableStateFlow(Load(0, 0))
+        /** Places a waiting first connection still asks for. See [HostGate.giveWay]. */
+        val asked = AtomicInteger()
         val healthy = AtomicInteger()
         @Volatile var blockedUntil = 0L
         @Volatile var maxParts: Int? = null
@@ -39,7 +44,7 @@ class HostGate(private val store: EngineStore, private val settings: Settings, p
         fun release() {
             if (!released.compareAndSet(false, true)) return
             if (healthy.get()) s.healthy.decrementAndGet()
-            s.open.update { it - 1 }
+            s.load.update { it.copy(open = it.open - 1) }
         }
     }
 
@@ -64,7 +69,7 @@ class HostGate(private val store: EngineStore, private val settings: Settings, p
     }
 
     fun healthy(host: String): Int = slot(host).healthy.get()
-    fun open(host: String): Int = slot(host).open.value
+    fun open(host: String): Int = slot(host).load.value.open
     fun cap(host: String): Int = minOf(settings.int("q.hostLimit"), slot(host).maxParts ?: Int.MAX_VALUE).coerceAtLeast(1)
 
     /** Learns that [host] allows [maxParts] connections. Never raises a limit within its 6 hours. */
@@ -86,17 +91,41 @@ class HostGate(private val store: EngineStore, private val settings: Settings, p
         }
     }
 
-    /** Waits for the `Retry-After` window and a free place, then takes it. */
-    suspend fun acquire(host: String): Permit {
+    /** Waits for the `Retry-After` window and a free place, then takes it. [first] is a download's first connection. */
+    suspend fun acquire(host: String, first: Boolean = false): Permit {
         val s = load(host)
+        if (!first) return take(host, s) { it.firsts == 0 }
+        s.load.update { it.copy(firsts = it.firsts + 1) }
+        s.asked.incrementAndGet()
+        try {
+            return take(host, s) { true }
+        } finally {
+            s.asked.getAndUpdate { (it - 1).coerceAtLeast(0) }
+            s.load.update { it.copy(firsts = it.firsts - 1) }
+        }
+    }
+
+    private suspend fun take(host: String, s: Slot, may: (Load) -> Boolean): Permit {
         while (true) {
             val wait = s.blockedUntil - clock()
             if (wait > 0) delay(wait)
-            val cap = cap(host)
-            val v = s.open.value
-            if (v < cap) {
-                if (s.open.compareAndSet(v, v + 1)) return Permit(s)
-            } else s.open.first { it < cap(host) }
+            val v = s.load.value
+            if (v.open < cap(host) && may(v)) {
+                if (s.load.compareAndSet(v, v.copy(open = v.open + 1))) return Permit(s)
+            } else s.load.first { it.open < cap(host) && may(it) }
+        }
+    }
+
+    /**
+     * True when a download is waiting for its first connection to a full [host], and the caller, which has others,
+     * must let go of one. Answers true once for each place asked for.
+     */
+    fun giveWay(host: String): Boolean {
+        val s = slot(host)
+        while (true) {
+            val n = s.asked.get()
+            if (n <= 0 || s.load.value.open < cap(host)) return false
+            if (s.asked.compareAndSet(n, n - 1)) return true
         }
     }
 

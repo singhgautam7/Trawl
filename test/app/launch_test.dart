@@ -64,4 +64,21 @@ void main() {
     c.dispose();
     await tester.pump(const Duration(seconds: 5));
   });
+
+  testWidgets('several shared links are added and the sheet closes', (tester) async {
+    final (fake, c) = await start(tester, onboarded: true);
+    fake.emit(LaunchEvent(action: LaunchAction(kind: 'addMany', text: 'https://a.example/1.zip\nhttps://a.example/2.zip')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(path(c), '/add/many');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.textContaining(RegExp(r'^Add \d+ download')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(path(c), '/');
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+    await tester.pump(const Duration(seconds: 5));
+  });
 }

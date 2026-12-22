@@ -1,6 +1,11 @@
 package com.grs.trawl.engine
 
 import com.grs.trawl.data.State
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicInteger
@@ -35,6 +40,24 @@ class RunnerNetTest : RunnerBase() {
         store.checkpoints.clear()
         assertNull(runOnce(id2))
         assertTrue(store.checkpoints.first().size <= 2)
+    }
+
+    @Test fun `a second download from a full site gets its first connection at once, and both finish whole`() = runBlocking {
+        settings.set("q.hostLimit", 4)
+        settings.set("dl.parts", 4)
+        val big = srv.add("/big.bin", Res(4_000_000)).also { it.onBody = { _, _ -> Thread.sleep(20) } }
+        val small = srv.add("/small.bin", Res(100_000))
+        val a = add("/big.bin")
+        val b = add("/small.bin")
+        val first = async(Dispatchers.IO) { runOnce(a) }
+        withTimeout(5_000) { while (gate.healthy(host) < 4) delay(5) }
+        val second = async(Dispatchers.IO) { runOnce(b) }
+        assertNull(withTimeout(5_000) { second.await() })
+        assertFalse("the small file had to wait for the big one", first.isCompleted)
+        assertNull(first.await())
+        assertDone(a, big)
+        assertDone(b, small)
+        assertEquals(0, gate.open(host))
     }
 
     @Test fun `TS-12 host allows 1 connection - limit falls to 1 and the download finishes`() {

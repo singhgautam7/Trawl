@@ -99,6 +99,9 @@ class HttpRunner(
         @Volatile var decode: String? = null
         val running = AtomicInteger()
         val allowed = AtomicInteger(Int.MAX_VALUE)
+        /** Connections this download holds. */
+        val connected = AtomicInteger()
+        val askingFirst = AtomicBoolean()
         val hostName get() = (if (useOriginal) originalUrl else startUrl).host
         val ifRange: String?
             get() = d.etag?.takeIf { it.startsWith("\"") } ?: d.lastModified
@@ -187,7 +190,7 @@ class HttpRunner(
         suspend fun freshStart(): Pair<Open?, HostGate.Permit?> {
             parts.clear()
             total.set(0)
-            val permit = gate.acquire(startUrl.host)
+            val permit = gate.acquire(startUrl.host, first = true)
             var pr: ProbeResult? = null
             try {
                 pr = try {
@@ -373,6 +376,7 @@ class HttpRunner(
         suspend fun runPart(p: P, firstOpen: Open?, firstPermit: HostGate.Permit?): Boolean {
             var open = firstOpen
             var permit = firstPermit
+            if (permit != null) connected.incrementAndGet()
             val perPart = if (settings.bool("dl.retry.enabled")) settings.int("dl.retry.perPart") else 0
             try {
                 while (true) {
@@ -381,15 +385,27 @@ class HttpRunner(
                         if (p.end >= 0 && p.pos.get() > p.end) { p.done = true; return false }
                         if (open == null) {
                             if (d.resumable == false && p.pos.get() > p.start) restartPart(p)
-                            permit = gate.acquire(hostName)
+                            // Resumed, and nothing connected yet: this is the download's first connection.
+                            val isFirst = connected.get() == 0 && askingFirst.compareAndSet(false, true)
+                            try {
+                                permit = gate.acquire(hostName, isFirst)
+                                connected.incrementAndGet()
+                            } finally {
+                                if (isFirst) askingFirst.set(false)
+                            }
                         }
                         fetch(p, open, permit!!, at)
                         return false
                     } catch (c: CancellationException) {
                         throw c
+                    } catch (_: GaveWay) {
+                        // [connected] was lowered when it gave way. The rest of the part is taken up again when there is room.
+                        permit?.release(); permit = null
+                        return false
                     } catch (t: Throwable) {
                         open?.close(); open = null
-                        permit?.release()
+                        if (permit != null) connected.decrementAndGet()
+                        permit?.release(); permit = null
                         val te = t as? TrawlError ?: if (t is IOException) classifyIo(t, at.headers, at.stalled.get()) else throw t
                         if (at.bytes > 0) { p.retries = 0; p.rejected = 0; p.badRange = 0 }
                         val ra = te.args["retryAfterMs"]?.toLongOrNull()
@@ -420,9 +436,23 @@ class HttpRunner(
                     }
                 }
             } finally {
+                if (permit != null) connected.decrementAndGet()
                 permit?.release()
                 open?.close()
                 p.active = false
+            }
+        }
+
+        /** Another download waits for its first connection to this site, and this one has more than one. */
+        fun mustGiveWay(): Boolean {
+            if (d.resumable != true) return false
+            while (true) {
+                val c = connected.get()
+                if (c <= 1) return false
+                if (!connected.compareAndSet(c, c - 1)) continue
+                if (gate.giveWay(hostName)) return true
+                connected.incrementAndGet()
+                return false
             }
         }
 
@@ -534,6 +564,7 @@ class HttpRunner(
                             at.bytes += keep
                             progressEver.set(true)
                             if (keep < n) break
+                            if (p.end >= p.pos.get() && mustGiveWay()) throw GaveWay()
                         }
                         if (eof) {
                             if (p.end < 0) { p.end = p.pos.get() - 1; p.done = true }
@@ -633,6 +664,8 @@ class HttpRunner(
             else -> classifyIo(e, true).takeIf { it.id == "E-03" } ?: TrawlError("E-60", cause = e)
         }
     }
+
+    private class GaveWay : RuntimeException()
 
     private companion object {
         const val ONE_MIB = 1L shl 20
