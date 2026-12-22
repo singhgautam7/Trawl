@@ -162,16 +162,24 @@ class _ThemePageState extends ConsumerState<ThemePage> {
               ),
               Padding(
                 padding: const EdgeInsets.all(TrawlSpace.md),
-                child: Wrap(
+                child: Row(
                   spacing: TrawlSpace.sm,
-                  runSpacing: TrawlSpace.sm,
                   children: [
                     for (final (label, type) in const [
                       ('Primary', AppButtonType.primary),
                       ('Tonal', AppButtonType.normal),
                       ('Outline', AppButtonType.outline),
                     ])
-                      AppButton(label: label, type: type, height: TrawlSpace.tapTarget, onPressed: () {}),
+                      Expanded(
+                        child: AppButton(
+                          label: label,
+                          type: type,
+                          height: TrawlSpace.tapTarget,
+                          horizontalPadding: TrawlSpace.sm,
+                          fitLabel: true,
+                          onPressed: () {},
+                        ),
+                      ),
                   ],
                 ),
               ),

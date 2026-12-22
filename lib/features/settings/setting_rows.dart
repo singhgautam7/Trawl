@@ -304,21 +304,25 @@ class _SliderBodyState extends State<_SliderBody> {
     final v = _drag ?? widget.value.toDouble().clamp(min, max);
     return Semantics(
       label: d.label,
-      child: Slider(
-        // ignore: deprecated_member_use
-        year2023: false,
-        padding: EdgeInsets.zero,
-        value: v,
-        min: min,
-        max: max,
-        divisions: ((max - min) / (d.step ?? 1)).round(),
-        label: d.display(v.round()),
-        semanticFormatterCallback: (x) => d.display(x.round()),
-        onChanged: widget.enabled ? (x) => setState(() => _drag = x) : null,
-        onChangeEnd: (x) {
-          widget.onDone(x.round());
-          setState(() => _drag = null);
-        },
+      // The board's bar has no step dots.
+      child: SliderTheme(
+        data: SliderTheme.of(context).copyWith(tickMarkShape: SliderTickMarkShape.noTickMark),
+        child: Slider(
+          // ignore: deprecated_member_use
+          year2023: false,
+          padding: EdgeInsets.zero,
+          value: v,
+          min: min,
+          max: max,
+          divisions: ((max - min) / (d.step ?? 1)).round(),
+          label: d.display(v.round()),
+          semanticFormatterCallback: (x) => d.display(x.round()),
+          onChanged: widget.enabled ? (x) => setState(() => _drag = x) : null,
+          onChangeEnd: (x) {
+            widget.onDone(x.round());
+            setState(() => _drag = null);
+          },
+        ),
       ),
     );
   }

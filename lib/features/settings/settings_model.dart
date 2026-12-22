@@ -91,6 +91,7 @@ const _order = [
   'dl.maxConcurrent', 'dl.parts', 'dl.speedLimit', 'dl.verifyChecksum', //
   'fs.lowSpace', 'fs.storageInfo', 'fs.tempLocation',
   'net.proxy.enabled', 'net.proxy.type',
+  'tr.sequential', 'tr.showPeers',
 ];
 
 /// The route name of the page a row is on: "Downloads › Advanced".
@@ -115,6 +116,22 @@ Map<String, List<SettingDef>> groupsOn(SettingsCatalog cat, String page) {
     if (sound != null) out['Privacy and sound'] = sound;
   }
   return out;
+}
+
+/// Search hits as the board lists them: matches in the label first, then the
+/// index's page order.
+List<SettingDef> searchHits(SettingsCatalog cat, String query) {
+  final pages = [for (final group in settingsIndex.values) ...group.keys];
+  final words = query.toLowerCase().split(RegExp(r'\s+'));
+  final hits = cat.search(query);
+  int rank(SettingDef d) =>
+      (words.every(d.label.toLowerCase().contains) ? 0 : pages.length) + pages.indexOf(d.pagePath.first);
+  final order = [for (var i = 0; i < hits.length; i++) i]
+    ..sort((a, b) {
+      final c = rank(hits[a]).compareTo(rank(hits[b]));
+      return c != 0 ? c : a.compareTo(b);
+    });
+  return [for (final i in order) hits[i]];
 }
 
 /// Where a search hit goes: the row's page, with the row marked.

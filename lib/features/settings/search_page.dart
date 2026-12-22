@@ -5,9 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../core/settings/settings_store.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/breakpoints.dart';
+import '../../shared/widgets/app_icon_button.dart';
 import '../../shared/widgets/trawl_app_bar.dart';
 import '../../shared/widgets/trawl_empty_state.dart';
-import '../../shared/widgets/trawl_search_pill.dart';
 import 'setting_rows.dart';
 import 'settings_model.dart';
 
@@ -31,11 +31,16 @@ class _SettingsSearchPageState extends ConsumerState<SettingsSearchPage> {
 
   void _set(String q) => setState(() => _query = q.trim());
 
+  void _clear() {
+    _text.clear();
+    _set('');
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final hits = ref.watch(catalogProvider).search(_query);
+    final hits = searchHits(ref.watch(catalogProvider), _query);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -45,16 +50,30 @@ class _SettingsSearchPageState extends ConsumerState<SettingsSearchPage> {
             const TrawlAppBar(showBack: true, title: 'Settings', floating: false),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.screenMargin),
-              child: TrawlSearchPill(
+              // Not TrawlSearchPill: the board keeps the search glyph, and the
+              // header already has the back arrow.
+              child: TextField(
                 controller: _text,
-                hint: 'Search settings',
+                autofocus: true,
                 onChanged: _set,
-                interceptBack: false,
-                backLabel: 'Clear search',
-                onClose: () {
-                  _text.clear();
-                  _set('');
-                },
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Search settings',
+                  filled: true,
+                  fillColor: cs.surfaceContainerHigh,
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : AppIconButton(icon: Icons.close_rounded, semanticLabel: 'Clear search', onPressed: _clear),
+                  enabledBorder: const OutlineInputBorder(
+                    borderRadius: TrawlShape.fullR,
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: TrawlShape.fullR,
+                    borderSide: BorderSide(color: cs.primary, width: 2),
+                  ),
+                ),
               ),
             ),
             Expanded(
@@ -65,10 +84,7 @@ class _SettingsSearchPageState extends ConsumerState<SettingsSearchPage> {
                         title: 'No match for \u2018$_query\u2019.',
                         description: 'Try another word.',
                         actionLabel: 'Clear search',
-                        onAction: () {
-                          _text.clear();
-                          _set('');
-                        },
+                        onAction: _clear,
                       ),
                     )
                   : ListView.builder(
