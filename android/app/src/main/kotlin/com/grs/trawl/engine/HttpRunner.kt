@@ -105,6 +105,13 @@ class HttpRunner(
         val overrides get() = Constraints.overrides(d)
 
         suspend fun go() {
+            // A kill after the file was put in place and before the row said so (SAF and copies change the uri).
+            if (d.state == State.MERGING && d.fileUri?.let(files::exists) == false) {
+                files.findFinished(d)?.let { saved ->
+                    d = host.update { it.copy(fileUri = saved.uri, finalName = saved.name) }
+                    return
+                }
+            }
             try {
                 startUrl = (d.finalUrl ?: d.url).toHttpUrl()
                 originalUrl = d.url.toHttpUrl()
@@ -118,7 +125,7 @@ class HttpRunner(
             var stored = store.parts(d.id).sortedBy { it.idx }
             if (d.fileUri == null) stored = emptyList()
             if ("keepPartial" in overrides && stored.isNotEmpty()) return finishPartial(stored)
-            if (stored.isNotEmpty() && d.resumable == false && d.downloadedBytes > 0) {
+            if (stored.any { !it.done } && d.resumable == false && d.downloadedBytes > 0) {
                 // R-RES-4: a single stream that can't continue.
                 if (settings.string("dl.nonResumable") != "restart" && d.downloadedBytes >= ONE_MIB) throw TrawlError("E-07")
                 stored = emptyList()
@@ -297,9 +304,7 @@ class HttpRunner(
 
         /** Snapshot, then flush, then store: saved positions never pass what is on disk. */
         suspend fun checkpoint() {
-            val snap = mutex.withLock {
-                parts.map { Part(downloadId = d.id, idx = it.idx, start = it.start, end = it.end, offset = it.pos.get(), done = it.done, retryCount = it.retries) }
-            }
+            val snap = snapshot()
             val bytes = snap.sumOf { it.offset - it.start }
             try {
                 withContext(io) { file.flush() }
@@ -307,6 +312,10 @@ class HttpRunner(
                 throw classifyLocal(e)
             }
             host.checkpoint(snap, bytes)
+        }
+
+        suspend fun snapshot(): List<Part> = mutex.withLock {
+            parts.map { Part(downloadId = d.id, idx = it.idx, start = it.start, end = it.end, offset = it.pos.get(), done = it.done, retryCount = it.retries) }
         }
 
         suspend fun worker(pre: P?, firstOpen: Open?, firstPermit: HostGate.Permit?) {
@@ -569,8 +578,17 @@ class HttpRunner(
                 d = host.update { it.copy(actualHash = actual) }
                 if (actual != want) throw TrawlError("E-15", mapOf("expected" to want, "actual" to actual))
             }
+            place()
+        }
+
+        /** Saves the intent (state and final name, on disk before anything moves), then puts the file in place. */
+        suspend fun place() {
             host.setState(State.MERGING)
-            val saved = files.finish(d, settings.string("fs.duplicate") == "replace")
+            val replace = settings.string("fs.duplicate") == "replace"
+            val name = files.finishName(d, replace)
+            d = host.update { it.copy(finalName = name) }
+            host.checkpoint(snapshot(), d.downloadedBytes)
+            val saved = files.finish(d, replace)
             d = host.update { it.copy(fileUri = saved.uri, finalName = saved.name) }
         }
 
@@ -606,9 +624,7 @@ class HttpRunner(
             d = host.update { it.copy(totalSize = upTo, downloadedBytes = upTo, warnings = listOfNotNull(it.warnings, "gaps").joinToString(","), expectedHash = null) }
             reopen { it.setLength(upTo) }
             file = files.openWork(d).also { it.close() }
-            host.setState(State.MERGING)
-            val saved = files.finish(d, settings.string("fs.duplicate") == "replace")
-            d = host.update { it.copy(fileUri = saved.uri, finalName = saved.name) }
+            place()
         }
 
         fun classifyLocal(e: IOException): TrawlError = when {

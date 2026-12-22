@@ -120,6 +120,7 @@ class MemFiles : FileStore {
     @Volatile var failWrite: ((position: Long, total: Long) -> IOException?)? = null
     @Volatile var writtenTotal = 0L
     @Volatile var vanish = false
+    @Volatile var afterFinish: (() -> Unit)? = null
     /** A killed process can't flush any more. */
     @Volatile var frozen = false
 
@@ -164,7 +165,14 @@ class MemFiles : FileStore {
         val name = download.finalName
         synchronized(w) { finished["mem://done/${download.folderUri}/$name"] = w.data.copyOf(w.len.toInt()) }
         works.remove(download.fileUri)
+        afterFinish?.invoke()
         return SavedFile("mem://done/${download.folderUri}/$name", name)
+    }
+    override fun finishName(download: Download, replace: Boolean) =
+        if (replace) download.finalName else freeName(download.folderUri, download.finalName, emptySet())
+    override fun findFinished(download: Download): SavedFile? {
+        val uri = "mem://done/${download.folderUri}/${download.finalName}"
+        return if (finished[uri]?.size?.toLong() == download.totalSize) SavedFile(uri, download.finalName) else null
     }
     override fun import(source: java.io.File, download: Download, replace: Boolean) = SavedFile("mem://done/${download.folderUri}/${download.finalName}", download.finalName)
     override fun delete(uri: String) = (works.remove(uri) != null) or (finished.remove(uri) != null)
@@ -172,7 +180,7 @@ class MemFiles : FileStore {
     override fun rename(uri: String, name: String) = SavedFile(uri, name)
     override fun move(uri: String, toFolder: String) = SavedFile(uri, uri.substringAfterLast('/'))
     override fun freeName(folderUri: String, name: String, taken: Set<String>): String {
-        fun used(n: String) = n.lowercase().let { l -> "$folderUri/$l".lowercase() in taken || finished.keys.any { it.lowercase() == "mem://done/$folderUri/$l" } }
+        fun used(n: String) = n.lowercase().let { l -> "$folderUri/$l".lowercase() in taken || finished.keys.any { it.equals("mem://done/$folderUri/$l", ignoreCase = true) } }
         if (!used(name)) return name
         val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
         return generateSequence(1) { it + 1 }.map { "${name.substring(0, dot)} ($it)${name.substring(dot)}" }.first { !used(it) }
