@@ -76,11 +76,24 @@ class DiskFileStore(
             return open(vol, known, download.totalSize)
         }
         val vol = forFolder(download.folderUri)
-        val uri = guard("E-14") {
-            try { vol.create(download.folderUri, workName(download), OCTET, true) } catch (e: IOException) { throw TrawlError("E-42", cause = e) }
-        }
-        return try { open(vol, uri, download.totalSize) } catch (e: Throwable) { runCatching { vol.delete(uri) }; throw e }
+        val uri = create(vol, download.folderUri, download)
+        return try {
+            if (seekable(vol, uri)) return open(vol, uri, download.totalSize)
+            // E-41 (some cloud and USB providers): build the file in private storage, [finish] copies it over in order.
+            vol.delete(uri)
+            val own = create(local, streamDir(download.id).path, download)
+            open(local, own, download.totalSize)
+        } catch (e: Throwable) { runCatching { vol.delete(uri) }; throw e }
     }
+
+    private fun create(vol: Volume, folder: String, d: Download): String = guard("E-14") {
+        try { vol.create(folder, workName(d), OCTET, true) } catch (e: IOException) { throw TrawlError("E-42", cause = e) }
+    }
+
+    // ponytail: only asks for the position. A provider that seeks but refuses positional writes still ends as E-60.
+    private fun seekable(vol: Volume, uri: String): Boolean = guard("E-40") { vol.open(uri) }.use(::seekable)
+
+    private fun seekable(pfd: ParcelFileDescriptor) = runCatching { FileInputStream(pfd.fileDescriptor).channel.position() }.isSuccess
 
     private fun open(vol: Volume, uri: String, size: Long): WorkFile {
         val pfd = guard("E-40") { vol.open(uri) }
@@ -184,7 +197,7 @@ class DiskFileStore(
                     var pos = 0L
                     val size = input.size()
                     while (pos < size) pos += input.transferTo(pos, size - pos, out)
-                    out.force(false)
+                    try { out.force(false) } catch (e: IOException) { if (seekable(to)) throw e } // a pipe can't sync
                 }
             }
             if (dst.size(made) != src.size(uri)) throw IOException("Copy is short")

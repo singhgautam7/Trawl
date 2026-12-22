@@ -89,6 +89,31 @@ class DiskFileStoreTest {
         assertEquals("movie.mp4", store.finishName(dl(uri = w.uri), replace = true))
     }
 
+    @Test fun aFolderThatCantBeWrittenByPositionGetsItsWorkFileInPrivateStorage() {
+        // E-41: some providers hand out a pipe. A FIFO is one, so every positional write on it fails.
+        val disk = FileVolume(root)
+        val pipes = object : Volume by disk {
+            override fun create(folder: String, name: String, mime: String, pending: Boolean): String {
+                if (!name.endsWith(".trawlpart")) return disk.create(folder, name, mime, pending)
+                val f = File(root, name)
+                assertEquals(0, ProcessBuilder("mkfifo", f.path).start().waitFor())
+                return "file://${f.path}"
+            }
+        }
+        val private = tmp.newFolder("private")
+        val s = DiskFileStore(ApplicationProvider.getApplicationContext(), settings, private, media = pipes, local = disk, mounts = { "" })
+        val w = s.openWork(dl())
+        assertTrue(file(w.uri).path.startsWith(private.path))
+        w.writeAt(10, bytes(10), 10)
+        w.writeAt(0, bytes(10, 3), 10)
+        w.flush(); w.close()
+        assertFalse(File(root, "movie.mp4.trawlpart").exists())
+        val saved = s.finish(dl(uri = w.uri), replace = false)
+        assertTrue(file(saved.uri).path.endsWith("Videos/movie.mp4"))
+        assertArrayEquals(bytes(10, 3) + bytes(10), file(saved.uri).readBytes())
+        assertFalse(file(w.uri).exists())
+    }
+
     @Test fun finishGivesTheRealName() {
         val w = store.openWork(dl())
         w.writeAt(0, bytes(100), 100); w.close()

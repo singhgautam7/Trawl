@@ -147,13 +147,15 @@ private val REDIRECTS = setOf(301, 302, 303, 307, 308)
 internal fun classifyIo(e: Throwable, afterHeaders: Boolean, stalled: Boolean = false): TrawlError {
     if (e is TrawlError) return e
     if (stalled) return TrawlError("E-16b", cause = e)
-    generateSequence(e) { it.cause }.take(8).forEach { c ->
+    // A host with several addresses: the failures after the first one are only "suppressed" on it.
+    generateSequence(listOf(e)) { level -> level.flatMap { listOfNotNull(it.cause) + it.suppressed }.ifEmpty { null } }
+        .flatten().take(16).forEach { c ->
         if (c is CertPathValidatorException || c is SSLPeerUnverifiedException || c is SSLHandshakeException && c.message?.contains("reset", true) != true)
             return TrawlError("E-23", cause = e)
         if (c is UnknownHostException) return TrawlError("E-21", cause = e)
         val m = c.message.orEmpty()
         if (m.contains("ENOSPC") || m.contains("No space left") || m.contains("EDQUOT")) return TrawlError("E-03", cause = e)
-    }
+        }
     return when {
         e is SocketTimeoutException -> TrawlError(if (afterHeaders) "E-16b" else "E-16a", cause = e)
         e is ConnectException -> TrawlError("E-22", cause = e)

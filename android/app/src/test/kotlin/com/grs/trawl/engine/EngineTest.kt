@@ -44,10 +44,10 @@ class EngineTest {
     fun add(path: String, name: String? = null, edit: (AddRequest) -> AddRequest = { it }) = runBlocking { engine.add(edit(AddRequest(srv.url(path), name = name)))!! }
     fun until(what: String, ms: Long = 20_000, ok: () -> Boolean) = runBlocking {
         val end = System.currentTimeMillis() + ms
-        while (!ok()) { if (System.currentTimeMillis() > end) fail("timeout waiting for $what"); delay(10) }
+        while (!ok()) { if (System.currentTimeMillis() > end) fail("timeout waiting for $what; rows ${engine.snapshot().map { "${it.id}=${it.state}/${it.subState}" }}"); delay(10) }
     }
     fun state(id: Long) = engine.row(id)?.state
-    fun awaitState(id: Long, s: State, ms: Long = 20_000) = until("$id to be $s (is ${state(id)})", ms) { state(id) == s }
+    fun awaitState(id: Long, s: State, ms: Long = 20_000) = until("$id to be $s", ms) { state(id) == s }
     fun sha(name: String) = files.sha(files.result(name)!!)
 
     @Test fun `add, run and complete - file, flows, counts, daily stat`() {
@@ -395,6 +395,62 @@ class EngineTest {
         cond.value = Conditions(online = false, validated = false)
         boot()
         awaitState(id, State.COMPLETED)
+    }
+
+    /** An HTTPS server with a certificate nobody trusts, made by the JDK's keytool. */
+    private fun tlsServer(): FileServer {
+        val file = java.io.File.createTempFile("trawl", ".p12").also { it.delete(); it.deleteOnExit() }
+        val pass = "test-only"
+        val keytool = java.io.File(System.getProperty("java.home"), "bin/keytool").path
+        val made = ProcessBuilder(
+            keytool, "-genkeypair", "-keystore", file.path, "-storetype", "PKCS12", "-storepass", pass, "-keyalg", "RSA",
+            "-keysize", "2048", "-dname", "CN=localhost", "-ext", "SAN=dns:localhost,ip:127.0.0.1", "-validity", "2",
+        ).inheritIO().start().waitFor()
+        check(made == 0) { "keytool failed" }
+        val keys = java.security.KeyStore.getInstance("PKCS12").apply { file.inputStream().use { load(it, pass.toCharArray()) } }
+        val kmf = javax.net.ssl.KeyManagerFactory.getInstance(javax.net.ssl.KeyManagerFactory.getDefaultAlgorithm())
+        kmf.init(keys, pass.toCharArray())
+        val ssl = javax.net.ssl.SSLContext.getInstance("TLS").apply { init(kmf.keyManagers, null, null) }
+        return FileServer().also { it.server.useHttps(ssl.socketFactory); it.start() }
+    }
+
+    @Test fun `TS-38b an untrusted certificate needs action, Download anyway completes that item only`() {
+        val tls = tlsServer()
+        try {
+            val res = tls.add("/c.bin", Res(400_000))
+            boot()
+            val d = runBlocking { engine.add(AddRequest(tls.url("/c.bin")))!! }
+            awaitState(d.id, State.NEEDS_ACTION)
+            assertEquals("CERTIFICATE", engine.row(d.id)!!.subState)
+            assertEquals(0, tls.log.size)
+            assertTrue(runBlocking { engine.fix(d.id, FixAction.ALLOW_CERT_ONCE) })
+            awaitState(d.id, State.COMPLETED)
+            assertEquals(res.sha, sha("c.bin"))
+            val other = runBlocking { engine.add(AddRequest(tls.url("/c.bin")))!! }
+            awaitState(other.id, State.NEEDS_ACTION)
+        } finally { tls.stop() }
+    }
+
+    @Test fun `TS-38 HTTPS to HTTP redirect - ask needs action, block fails, allow completes`() {
+        val tls = tlsServer()
+        try {
+            val res = srv.add("/r.bin", Res(400_000))
+            tls.add("/r.bin", Res(0)).hook = { _, _ -> resp(302, "Location" to srv.url("/r.bin")) }
+            boot()
+            fun go() = runBlocking { engine.add(AddRequest(tls.url("/r.bin"), allowBadCert = true))!! }
+            val ask = go()
+            awaitState(ask.id, State.NEEDS_ACTION)
+            assertEquals("HOST_BLOCKED_REDIRECT", engine.row(ask.id)!!.subState)
+            settings.set("net.redirectDowngrade", "block")
+            val block = go()
+            awaitState(block.id, State.FAILED)
+            assertEquals("E-17b", engine.row(block.id)!!.subState)
+            assertTrue("nothing went over plain HTTP", srv.log.isEmpty())
+            settings.set("net.redirectDowngrade", "allow")
+            val allow = go()
+            awaitState(allow.id, State.COMPLETED)
+            assertEquals(res.sha, sha(engine.row(allow.id)!!.finalName))
+        } finally { tls.stop() }
     }
 
     @Test fun `speed limit per download slows the transfer`() {
