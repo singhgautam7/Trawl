@@ -22,8 +22,11 @@ class BrowserData(private val db: TrawlDb, private val thumbDir: File, private v
     /** Choices made in private tabs, for as long as they are open. */
     private val privateRules = ConcurrentHashMap<String, SiteRuleEntity>()
 
+    /** Also run again after a restore. */
     suspend fun init() {
-        db.siteRules().everything().forEach { rules[it.host] = it }
+        val saved = db.siteRules().everything()
+        rules.keys.retainAll(saved.mapTo(HashSet()) { it.host })
+        saved.forEach { rules[it.host] = it }
     }
 
     // ── history ──────────────────────────────────────────────────────────

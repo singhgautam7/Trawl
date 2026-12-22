@@ -130,9 +130,30 @@ class SettingsStore(
     /** What changed from the default, for a backup. Secrets are left out. */
     fun export(): Map<String, Any?> = getAll().filter { (k, _) -> !defs.getValue(k).secret && cache[k]?.let { it != defs.getValue(k).default } == true }
 
-    /** Applies a backup; unknown, Flutter-side, secret and invalid entries are skipped. Returns how many were saved. */
-    suspend fun import(values: Map<String, Any?>): Int =
-        values.count { (k, v) -> defs[k]?.secret == false && runCatching { set(k, v) }.getOrDefault(false) }
+    /**
+     * Applies a backup in one write: [reset] keys go back to their default, then [values] are saved. Unknown,
+     * Flutter-side, secret and invalid entries are skipped. Returns how many were saved.
+     */
+    suspend fun restore(values: Map<String, Any?>, reset: Set<String> = emptySet()): Int {
+        val valid = values.mapNotNull { (k, v) ->
+            val d = defs[k]?.takeUnless { it.secret } ?: return@mapNotNull null
+            runCatching { k to validate(d, v) }.getOrNull()
+        }.toMap()
+        val gone = reset.filter { defs[it]?.secret == false }
+        store.edit { p ->
+            gone.forEach { p.remove(stringPreferencesKey(it)) }
+            valid.forEach { (k, v) -> p[stringPreferencesKey(k)] = v }
+        }
+        gone.forEach { cache.remove(it) }
+        cache.putAll(valid)
+        (gone + valid.keys).toSet().forEach { flow.tryEmit(it) }
+        return valid.size
+    }
+
+    suspend fun import(values: Map<String, Any?>): Int = restore(values)
+
+    /** Every key kept here, secrets left out. */
+    fun keys(): Set<String> = defs.values.filter { !it.secret }.mapTo(HashSet()) { it.key }
 
     private fun validate(d: Def, v: Any?): String = when (d.type) {
         T.BOOL -> (v as? Boolean ?: bad(d)).toString()

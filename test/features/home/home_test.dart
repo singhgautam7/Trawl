@@ -2,10 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trawl/app/routes.dart';
 import 'package:trawl/core/channel/api.g.dart';
+import 'package:trawl/core/data/apis.dart';
 import 'package:trawl/features/home/home_page.dart';
 
 import '../../fakes/fake_trawl.dart';
 import '../support.dart';
+
+class _CountingSystem extends DataSystem {
+  _CountingSystem(super.t);
+  var reads = 0;
+  @override
+  Future<List<KindBytes>> storageUse() {
+    reads++;
+    return super.storageUse();
+  }
+}
 
 FakeTrawl _fake({List<DlRow>? rows, SystemState? system}) {
   final f = FakeTrawl(rows: rows ?? boardRows(), catalog: catalog);
@@ -106,6 +117,20 @@ void main() {
     await settle(t);
     expect(v.paths, [Routes.browser]);
     expect(v.extras.single, 'open movie night');
+  });
+
+  testWidgets('storage used is read again when a finished download goes', (t) async {
+    final f = _fake(system: _sys());
+    final system = _CountingSystem(f);
+    await pumpScreen(t, const HomePage(), fake: f, overrides: [
+      for (final (i, o) in homeOverrides(f).indexed)
+        if (i != 1) o,
+      systemApiProvider.overrideWithValue(system),
+    ]);
+    final before = system.reads;
+    f.removeRows([f.rows.values.firstWhere((r) => r.state == DlState.completed).id]);
+    await settle(t);
+    expect(system.reads, greaterThan(before));
   });
 
   testWidgets('not now hides the notifications banner', (t) async {

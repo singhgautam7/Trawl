@@ -72,7 +72,8 @@ Future<Speeds> open(
 }
 
 Future<void> send(WidgetTester t, String phase, double mbps, double fraction, [SpeedResult? r]) async {
-  fake.emit(SpeedEvent(phase: phase, bps: (mbps * mb).round(), fraction: fraction, result: r));
+  final past = phase == 'ping' ? null : 18;
+  fake.emit(SpeedEvent(phase: phase, bps: (mbps * mb).round(), fraction: fraction, result: r, pingMs: past, secondsLeft: past == null ? null : 6));
   await settle(t);
 }
 
@@ -101,6 +102,14 @@ void main() {
   goldenPage('SpeedTestDone', (t, b) async {
     await open(t, brightness: b, height: 855);
     await finish(t);
+  });
+
+  testWidgets('running shows the ping and the seconds left', (t) async {
+    await open(t);
+    await run(t);
+    expect(find.text('18 ms'), findsOneWidget);
+    expect(find.text('6 s left'), findsOneWidget);
+    await tap(t, find.text('Stop'));
   });
 
   testWidgets('start pauses what is running, and stop stops', (t) async {

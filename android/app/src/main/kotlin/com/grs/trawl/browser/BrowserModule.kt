@@ -56,6 +56,11 @@ class BrowserModule(private val graph: Graph) : ChannelModule {
         messenger = null
     }
 
+    /** A running browser keeps site settings in memory. */
+    internal suspend fun reloadRules() {
+        made?.takeIf { it.isCompleted }?.await()?.data?.init()
+    }
+
     /** A blocker with no tabs or WebViews, for the weekly update. */
     internal suspend fun listBlocker(context: Context): Blocker {
         made?.takeIf { it.isCompleted }?.let { return it.await().blocker }
@@ -96,6 +101,11 @@ fun installBrowser(graph: Graph) {
     val m = BrowserModule(graph).also { module = it }
     graph.modules += m
     ListUpdateWorker.source = { context -> m.listBlocker(context) }
+}
+
+/** After a restore wrote site settings to the database. */
+suspend fun reloadBrowserRules() {
+    module?.reloadRules()
 }
 
 /** Registers the `trawl/browser` view. Call from `MainActivity.configureFlutterEngine`. */

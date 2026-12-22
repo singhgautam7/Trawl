@@ -2985,7 +2985,11 @@ data class SpeedEvent (
   val phase: String,
   val bps: Long,
   val fraction: Double,
-  val result: SpeedResult? = null
+  val result: SpeedResult? = null,
+  /** Set once the ping phase is over. */
+  val pingMs: Long? = null,
+  /** Of the running phase. */
+  val secondsLeft: Long? = null
 ) : TrawlEvent()
  {
   companion object {
@@ -2994,7 +2998,9 @@ data class SpeedEvent (
       val bps = pigeonVar_list[1] as Long
       val fraction = pigeonVar_list[2] as Double
       val result = pigeonVar_list[3] as SpeedResult?
-      return SpeedEvent(phase, bps, fraction, result)
+      val pingMs = pigeonVar_list[4] as Long?
+      val secondsLeft = pigeonVar_list[5] as Long?
+      return SpeedEvent(phase, bps, fraction, result, pingMs, secondsLeft)
     }
   }
   fun toList(): List<Any?> {
@@ -3003,6 +3009,8 @@ data class SpeedEvent (
       bps,
       fraction,
       result,
+      pingMs,
+      secondsLeft,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -3013,7 +3021,7 @@ data class SpeedEvent (
       return true
     }
     val other = other as SpeedEvent
-    return ApiPigeonUtils.deepEquals(this.phase, other.phase) && ApiPigeonUtils.deepEquals(this.bps, other.bps) && ApiPigeonUtils.deepEquals(this.fraction, other.fraction) && ApiPigeonUtils.deepEquals(this.result, other.result)
+    return ApiPigeonUtils.deepEquals(this.phase, other.phase) && ApiPigeonUtils.deepEquals(this.bps, other.bps) && ApiPigeonUtils.deepEquals(this.fraction, other.fraction) && ApiPigeonUtils.deepEquals(this.result, other.result) && ApiPigeonUtils.deepEquals(this.pingMs, other.pingMs) && ApiPigeonUtils.deepEquals(this.secondsLeft, other.secondsLeft)
   }
 
   override fun hashCode(): Int {
@@ -3022,10 +3030,12 @@ data class SpeedEvent (
     result = 31 * result + ApiPigeonUtils.deepHash(this.bps)
     result = 31 * result + ApiPigeonUtils.deepHash(this.fraction)
     result = 31 * result + ApiPigeonUtils.deepHash(this.result)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.pingMs)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.secondsLeft)
     return result
   }
   override fun toString(): String {
-    return "SpeedEvent(phase=$phase, bps=$bps, fraction=$fraction, result=$result)"
+    return "SpeedEvent(phase=$phase, bps=$bps, fraction=$fraction, result=$result, pingMs=$pingMs, secondsLeft=$secondsLeft)"
   }
 }
 

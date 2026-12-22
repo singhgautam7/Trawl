@@ -119,7 +119,7 @@ void main() {
     final api = await open(t);
     await tap(t, find.text('Import from another app'));
     expect(api.log, contains('import'));
-    expect(find.text('Imported'), findsOneWidget);
+    expect(find.text('Links added, paused'), findsOneWidget);
     await drainSnack(t);
   });
 

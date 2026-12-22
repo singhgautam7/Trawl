@@ -11,7 +11,7 @@ void main() {
   ];
 
   test('the table has one entry per catalogue row, in order', () {
-    expect(rows.length, 61);
+    expect(rows.length, 65);
     expect(errorTable.map((e) => e.id), rows.map((r) => r.first));
   });
 

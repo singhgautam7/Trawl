@@ -23,7 +23,11 @@ final recentIdsProvider = Provider<List<int>>(
   (ref) => (ref.watch(downloadsProvider(_q(ListTab.finished))).valueOrNull ?? const <int>[]).take(3).toList(),
 );
 
-final storageUseProvider = FutureProvider<List<KindBytes>>((ref) => ref.watch(systemApiProvider).storageUse());
+final storageUseProvider = FutureProvider<List<KindBytes>>((ref) {
+  // Read again when the finished list grows or shrinks.
+  ref.watch(downloadsProvider(_q(ListTab.finished)).select((v) => v.valueOrNull?.join(',')));
+  return ref.watch(systemApiProvider).storageUse();
+});
 
 /// Banner the person closed with Not now. Back on next start.
 final notifBannerDismissedProvider = StateProvider<bool>((ref) => false);

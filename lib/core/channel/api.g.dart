@@ -3342,6 +3342,8 @@ class SpeedEvent extends TrawlEvent {
     required this.bps,
     required this.fraction,
     this.result,
+    this.pingMs,
+    this.secondsLeft,
   });
 
   String phase;
@@ -3352,12 +3354,20 @@ class SpeedEvent extends TrawlEvent {
 
   SpeedResult? result;
 
+  /// Set once the ping phase is over.
+  int? pingMs;
+
+  /// Of the running phase.
+  int? secondsLeft;
+
   List<Object?> _toList() {
     return <Object?>[
       phase,
       bps,
       fraction,
       result,
+      pingMs,
+      secondsLeft,
     ];
   }
 
@@ -3371,6 +3381,8 @@ class SpeedEvent extends TrawlEvent {
       bps: result[1]! as int,
       fraction: result[2]! as double,
       result: result[3] as SpeedResult?,
+      pingMs: result[4] as int?,
+      secondsLeft: result[5] as int?,
     );
   }
 
@@ -3383,7 +3395,7 @@ class SpeedEvent extends TrawlEvent {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(phase, other.phase) && _deepEquals(bps, other.bps) && _deepEquals(fraction, other.fraction) && _deepEquals(result, other.result);
+    return _deepEquals(phase, other.phase) && _deepEquals(bps, other.bps) && _deepEquals(fraction, other.fraction) && _deepEquals(result, other.result) && _deepEquals(pingMs, other.pingMs) && _deepEquals(secondsLeft, other.secondsLeft);
   }
 
   @override
@@ -3392,7 +3404,7 @@ class SpeedEvent extends TrawlEvent {
 
   @override
   String toString() {
-    return 'SpeedEvent(phase: $phase, bps: $bps, fraction: $fraction, result: $result)';
+    return 'SpeedEvent(phase: $phase, bps: $bps, fraction: $fraction, result: $result, pingMs: $pingMs, secondsLeft: $secondsLeft)';
   }
 }
 
