@@ -81,7 +81,9 @@ internal fun libPriorities(p: IntArray): Array<Priority> = Array(p.size) {
 }
 
 /** The running torrents: the download runner, sharing and clean-up. Nothing here needs Flutter. */
-internal class Torrents(private val context: Context, val core: Core, val times: TorrentTimes) {
+internal class Torrents(private val context: Context, val core: Core) {
+    val times get() = torrentTimes
+
     val session = TorrentSession(core)
     private val dao = core.db.torrents()
     private val settings = core.settings
@@ -95,8 +97,11 @@ internal class Torrents(private val context: Context, val core: Core, val times:
     private val keepEmoji get() = settings.bool("fs.keepEmoji")
     private fun now() = System.currentTimeMillis()
 
-    /** libtorrent needs plain paths, so data is kept here until it is put in place. */
-    fun privateDir(hash: String) = File(context.getExternalFilesDir(null) ?: context.filesDir, "torrents/$hash")
+    /**
+     * libtorrent needs plain paths, so data is kept here until it is put in place. Internal storage: libtorrent's
+     * mapped files never pass through Android's FUSE layer, and nothing here goes into a cloud backup.
+     */
+    fun privateDir(hash: String) = File(context.noBackupFilesDir, "torrents/$hash")
 
     /** What removing a row has to know after the database has forgotten it. */
     private fun notes(id: Long) = File(context.filesDir, "torrent-notes/$id")

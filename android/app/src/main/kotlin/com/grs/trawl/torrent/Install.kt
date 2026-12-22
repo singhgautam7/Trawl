@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** Read once, when the first torrent call arrives. Tests shorten the waits. */
+/** Tests shorten the waits. */
 @Volatile internal var torrentTimes = TorrentTimes()
 
 private val lock = Mutex()
@@ -27,7 +27,7 @@ private val lock = Mutex()
 
 internal suspend fun torrents(app: Context): Torrents {
     val core = Graph.core()
-    return lock.withLock { instance ?: Torrents(app.applicationContext, core, torrentTimes).also { instance = it } }
+    return lock.withLock { instance ?: Torrents(app.applicationContext, core).also { instance = it } }
 }
 
 /** The alias in the manifest that claims magnet links and torrent files. */
