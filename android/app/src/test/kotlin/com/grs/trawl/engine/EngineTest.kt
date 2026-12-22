@@ -453,6 +453,15 @@ class EngineTest {
         } finally { tls.stop() }
     }
 
+    @Test fun `Start over keeps a checksum the person gave`() {
+        srv.add("/h.bin", Res(300_000))
+        boot()
+        val d = add("/h.bin", edit = { AddRequest(it.url, expectedHashType = "sha256", expectedHash = "0".repeat(64)) })
+        awaitState(d.id, State.FAILED)
+        assertTrue(runBlocking { engine.fix(d.id, FixAction.START_OVER) })
+        assertEquals("0".repeat(64), engine.row(d.id)!!.expectedHash)
+    }
+
     @Test fun `speed limit per download slows the transfer`() {
         srv.add("/lim.bin", Res(600_000))
         boot()

@@ -259,7 +259,7 @@ class DownloadEngine(
                     activeName = key(folder, name), mimeType = r.mimeType, kind = r.kind, expectedHashType = r.expectedHashType, expectedHash = r.expectedHash,
                     priority = r.priority, sortIndex = order, queuedAt = now, addedAt = now, lastProgressAt = now, userAgent = r.userAgent,
                     maxParts = r.maxParts, speedLimit = r.speedLimit, wifiOnly = r.wifiOnly, scheduled = r.scheduled, startAt = r.startAt,
-                    allowHtml = r.allowHtml, allowBadCert = r.allowBadCert, batchId = r.batchId, overrides = if (r.name != null) "name" else null,
+                    allowHtml = r.allowHtml, allowBadCert = r.allowBadCert, batchId = r.batchId, overrides = listOfNotNull("name".takeIf { r.name != null }, "hash".takeIf { r.expectedHash != null }).joinToString(",").ifEmpty { null },
                 )
             }
         }
@@ -383,7 +383,9 @@ class DownloadEngine(
             it.copy(
                 fileUri = null, downloadedBytes = 0, totalSize = -1, resumable = null, etag = null, lastModified = null, finalUrl = null,
                 actualHash = null, warnings = null, completedAt = null,
-            )
+            ).let { c -> // A hash the server announced goes with the old file; one the person gave stays.
+                if ("hash" in Constraints.overrides(c)) c else c.copy(expectedHashType = null, expectedHash = null)
+            }
         } ?: return
         write { store.checkpoint(n, emptyList()) }
         publish(n)
