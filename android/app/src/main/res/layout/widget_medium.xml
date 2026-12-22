@@ -1,0 +1,109 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_mark" />
+
+        <TextView android:id="@+id/header" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_marginStart="10dp" android:layout_weight="1" android:text="10.3 MB/s" android:textSize="14sp" android:textStyle="bold" android:textColor="@color/w_on_surface" android:singleLine="true" android:ellipsize="end" />
+
+        <ImageButton
+            android:id="@+id/pause"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/widget_round_soft"
+            android:contentDescription="Pause all"
+            android:src="@drawable/ic_w_pause" />
+
+        <ImageButton
+            android:id="@+id/add"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="-6dp"
+            android:background="@drawable/widget_round_primary"
+            android:contentDescription="Add download"
+            android:src="@drawable/ic_w_add" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView android:id="@+id/name1" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp" android:layout_weight="1" android:text="ubuntu-24.04.2-desktop-amd64.iso" android:textSize="14sp" android:textStyle="bold" android:textColor="@color/w_on_surface" android:singleLine="true" android:ellipsize="end" />
+
+            <TextView android:id="@+id/percent1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="63%" android:textColor="@color/w_primary" android:textSize="14sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/bar1"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginVertical="4dp"
+            android:max="1000"
+            android:progress="630"
+            android:progressDrawable="@drawable/widget_bar" />
+
+        <TextView android:id="@+id/line1" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="4 min left" android:textSize="12sp" android:textColor="@color/w_on_surface_variant" android:singleLine="true" android:ellipsize="end" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView android:id="@+id/name2" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp" android:layout_weight="1" android:text="debian-13-netinst.iso" android:textSize="14sp" android:textStyle="bold" android:textColor="@color/w_on_surface" android:singleLine="true" android:ellipsize="end" />
+
+            <TextView android:id="@+id/percent2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="41%" android:textColor="@color/w_primary" android:textSize="14sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/bar2"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginVertical="4dp"
+            android:max="1000"
+            android:progress="410"
+            android:progressDrawable="@drawable/widget_bar" />
+
+        <TextView android:id="@+id/line2" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="4 min left" android:textSize="12sp" android:textColor="@color/w_on_surface_variant" android:singleLine="true" android:ellipsize="end" />
+    </LinearLayout>
+
+    <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:gravity="center" android:text="Tap + to add a link"
+        android:visibility="gone" android:textSize="12sp" android:textColor="@color/w_on_surface_variant" android:singleLine="true" android:ellipsize="end" />
+</LinearLayout>

@@ -1,0 +1,15 @@
+<!-- 76 dp across, 8 dp thick, filling clockwise from the top. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="ring" android:innerRadius="30dp" android:thickness="8dp" android:useLevel="false">
+            <solid android:color="@color/w_secondary_container" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <rotate android:fromDegrees="270" android:toDegrees="270">
+            <shape android:shape="ring" android:innerRadius="30dp" android:thickness="8dp" android:useLevel="true">
+                <solid android:color="@color/w_primary" />
+            </shape>
+        </rotate>
+    </item>
+</layer-list>

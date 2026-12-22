@@ -1,0 +1,24 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <ImageView
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="@drawable/widget_tile"
+        android:importantForAccessibility="no"
+        android:scaleType="center"
+        android:src="@drawable/ic_w_add_tile" />
+
+    <TextView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+
+    <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Nothing running" android:textSize="14sp" android:textStyle="bold" android:textColor="@color/w_on_surface" android:singleLine="true" android:ellipsize="end" />
+
+    <TextView android:id="@+id/sub" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Tap to add a link" android:textSize="12sp" android:textColor="@color/w_on_surface_variant" android:singleLine="true" android:ellipsize="end" />
+</LinearLayout>

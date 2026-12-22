@@ -1,0 +1,13 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/w_primary" />
+        </shape>
+    </item>
+    <item android:bottom="4.5dp" android:left="4.5dp" android:right="4.5dp" android:top="4.5dp">
+        <vector android:width="15dp" android:height="15dp" android:viewportWidth="48" android:viewportHeight="56">
+            <path android:pathData="M8,7H40M24,7V47M10,34 24,48 38,34" android:strokeColor="@color/w_on_primary"
+                android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="9" />
+        </vector>
+    </item>
+</layer-list>
