@@ -43,7 +43,8 @@ android {
             ?.split(",")?.mapNotNull { abiFor[it.trim()] }?.takeIf { it.isNotEmpty() } ?: abiFor.values.toList()
         ndk {
             abiFilters.clear()
-            abiFilters += abis
+            // `--split-per-abi` does its own filtering, and the two can't be combined.
+            if (project.findProperty("split-per-abi") != "true") abiFilters += abis
         }
     }
 
