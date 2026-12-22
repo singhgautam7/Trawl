@@ -137,8 +137,9 @@ abstract class SegmentDao {
     @Query("SELECT status, COUNT(*) AS n FROM segment WHERE downloadId = :id GROUP BY status")
     abstract fun statusCounts(id: Long): Flow<List<StatusCount>>
     @Query("DELETE FROM segment WHERE downloadId = :id") abstract suspend fun deleteFor(id: Long)
-    /** New addresses after the playlist was read again. */
-    @Update abstract suspend fun updateAll(s: List<Segment>)
+    /** A new address after the playlist was read again. Leaves what has been fetched alone. */
+    @Query("UPDATE segment SET url = :url, byteOffset = :byteOffset, keyUri = :keyUri, iv = :iv WHERE id = :id")
+    abstract suspend fun readdress(id: Long, url: String, byteOffset: Long?, keyUri: String?, iv: ByteArray?)
     @Query("DELETE FROM stream_key WHERE downloadId = :id") abstract suspend fun deleteKeys(id: Long)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun putKey(k: StreamKey)

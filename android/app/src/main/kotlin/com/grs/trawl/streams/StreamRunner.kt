@@ -149,9 +149,11 @@ class StreamRunner(
             // New, or started over: nothing from before is trusted.
             if (d.resumable != true) forgetPieces()
             dir.mkdirs()
-            val partial = "mergePartial" in overrides
             var all = segments.all(d.id)
-            if (all.isEmpty()) all = plan() else {
+            val planned = all.isEmpty()
+            // "Merge what we have" only means something when there is something.
+            val partial = "mergePartial" in overrides && all.any { it.status == DONE }
+            if (planned) all = plan() else {
                 val lost = all.filter { it.status == DONE && !piece(it).exists() }
                 lost.forEach { segments.mark(it.id, PENDING, -1, 0) }
                 if (lost.isNotEmpty()) all = segments.all(d.id)
@@ -254,7 +256,7 @@ class StreamRunner(
         /** R-STR-5: addresses may have been signed again. Pieces are matched by their place; a different list is E-06. */
         suspend fun refresh() {
             val c = choose(segments.plan(d.id))
-            val changed = ArrayList<Segment>()
+            val changed = ArrayList<Pair<Long, Segment>>()
             for ((track, old) in rows.values.groupBy { it.trackId }) {
                 val option = c.tracks.firstOrNull { it.first == track }?.second ?: throw TrawlError("E-06")
                 val fresh = rowsFor(track, option.pieces()).associateBy { it.seq }
@@ -262,11 +264,14 @@ class StreamRunner(
                 for (s in old) {
                     val n = fresh[s.seq] ?: throw TrawlError("E-06")
                     if (kotlin.math.abs(n.durationMs - s.durationMs) > 500 || n.byteLength != s.byteLength) throw TrawlError("E-06")
-                    changed += s.copy(url = n.url, byteOffset = n.byteOffset, keyUri = n.keyUri, iv = n.iv)
+                    changed += s.id to n
                 }
             }
-            segments.updateAll(changed)
-            changed.forEach { rows[it.id] = it }
+            // Other workers go on finishing pieces meanwhile, so only the address columns are written.
+            for ((id, n) in changed) {
+                segments.readdress(id, n.url, n.byteOffset, n.keyUri, n.iv)
+                rows.computeIfPresent(id) { _, s -> s.copy(url = n.url, byteOffset = n.byteOffset, keyUri = n.keyUri, iv = n.iv) }
+            }
         }
 
         /** True when [stale]'s address has changed, after reading the playlist again if that may help. */
@@ -333,7 +338,7 @@ class StreamRunner(
 
         suspend fun finished(s: Segment, status: String, size: Long) {
             segments.mark(s.id, status, size, size.coerceAtLeast(0))
-            rows[s.id] = rows.getValue(s.id).copy(status = status, size = size, receivedBytes = size.coerceAtLeast(0))
+            rows.computeIfPresent(s.id) { _, now -> now.copy(status = status, size = size, receivedBytes = size.coerceAtLeast(0)) }
         }
 
         fun backoff(n: Int): Long {
@@ -491,7 +496,7 @@ class StreamRunner(
                     if (runCatching { out.fd.sync() }.isSuccess) {
                         val kept = part.length()
                         segments.setReceived(s.id, kept)
-                        rows[s.id] = rows.getValue(s.id).copy(receivedBytes = kept)
+                        rows.computeIfPresent(s.id) { _, now -> now.copy(receivedBytes = kept) }
                     }
                 }
                 out.close()

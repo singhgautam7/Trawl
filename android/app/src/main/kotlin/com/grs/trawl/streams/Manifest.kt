@@ -54,7 +54,7 @@ class Manifest(
 /** A playlist that would make this many pieces is broken or hostile. */
 private const val MAX_PIECES = 100_000
 
-private val DASH_PROTECTION = Regex("<([A-Za-z0-9_]+:)?ContentProtection[\\s/>]")
+private val DASH_PROTECTION = Regex("<([^\\s<>/:]+:)?ContentProtection[\\s/>]")
 private val HLS_ATTR = Regex("""([A-Z0-9-]+)=("[^"]*"|[^,]*)""")
 
 /**

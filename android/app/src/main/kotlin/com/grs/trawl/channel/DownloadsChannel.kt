@@ -126,7 +126,8 @@ class DownloadsChannel(private val context: Context, private val core: suspend (
                 PartInfo(it.idx.toLong(), it.start, it.end, (it.offset - it.start).coerceAtLeast(0), running && !it.done)
             },
             tracks = if (d.type == DownloadType.HTTP) emptyList() else Rows.tracks(c.db.segments().all(id), plan),
-            quality = plan?.qualityLabel, container = plan?.let { Names.extension(d.finalName).ifEmpty { it.container } },
+            quality = plan?.qualityLabel, // Until the file is there, the name may still be the link's.
+            container = plan?.let { p -> Names.extension(d.finalName).takeIf { d.state == State.COMPLETED } ?: p.container },
             headers = c.store.headers(id).map { HeaderPair(it.first, it.second) },
             avgSpeed = if (d.activeMs > 0) d.downloadedBytes * 1000 / d.activeMs else 0,
             activeMs = d.activeMs, retries = d.retryCount.toLong(),

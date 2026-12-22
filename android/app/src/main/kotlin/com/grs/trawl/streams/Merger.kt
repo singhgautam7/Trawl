@@ -64,6 +64,8 @@ private class Files(private val files: List<File>) : DataReader, Closeable {
     }
 }
 
+private const val PRIME_BYTES = 8L shl 20
+
 private class Sample(val type: Int, val timeUs: Long, val flags: Int, val data: ByteArray)
 
 /** Pulls samples out of one [Group] with Media3's extractors. Holds only what has been read and not yet taken. */
@@ -116,8 +118,11 @@ private class Demux(files: List<File>) : ExtractorOutput, Closeable {
 
     /** Reads until every track has said what it is and given a sample. */
     fun prime() {
-        while (!ended && queue.size < 1000 && !(tracksDone && formats.keys.containsAll(types) && seen.containsAll(types))) step()
+        // Capped, for a track that is announced and never comes.
+        while (!ended && queue.size < 1000 && queuedBytes() < PRIME_BYTES && !(tracksDone && formats.keys.containsAll(types) && seen.containsAll(types))) step()
     }
+
+    private fun queuedBytes() = queue.sumOf { it.data.size.toLong() }
 
     override fun track(id: Int, type: Int): TrackOutput =
         if (type != C.TRACK_TYPE_VIDEO && type != C.TRACK_TYPE_AUDIO) DiscardingTrackOutput()
