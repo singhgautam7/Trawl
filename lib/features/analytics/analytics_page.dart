@@ -7,7 +7,7 @@ import '../../core/errors/error_table.dart';
 import '../../core/format/format.dart';
 import '../../core/theme/app_theme.dart' hide FileKind;
 import '../../shared/widgets/app_icon_button.dart';
-import '../../shared/widgets/trawl_bar_chart.dart';
+import '../../core/motion/motion.dart';
 import '../../shared/widgets/trawl_empty_state.dart';
 import '../../shared/widgets/trawl_list.dart';
 import '../../shared/widgets/trawl_segmented_control.dart';
@@ -132,22 +132,10 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
       ),
       ...section(
         'This week, ${formatBytes(weekTotal)}',
-        // Axis words stay readable inside the chart's fixed height.
-        MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.3,
-          child: Semantics(
-            label: 'Downloaded each day this week',
-            child: TrawlBarChart(
-              bars: [
-                for (final (i, b) in days.indexed)
-                  TrawlBar('MTWTFSS'[now.subtract(Duration(days: days.length - 1 - i)).weekday - 1], [b.toDouble()]),
-              ],
-              colors: [cs.primary],
-              selected: days.length - 1,
-              formatAxis: (v) => formatBytes(v.round()),
-            ),
-          ),
-        ),
+        _DayBars([
+          for (final (i, b) in days.indexed)
+            ('MTWTFSS'[now.subtract(Duration(days: days.length - 1 - i)).weekday - 1], b),
+        ]),
       ),
       if (kinds.isNotEmpty)
         ...section(
@@ -195,6 +183,57 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
 }
 
 TextStyle _figures(TextStyle s) => s.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
+/// This week, a bar a day with its size on top (board M4). Today is last and full tone.
+class _DayBars extends StatelessWidget {
+  const _DayBars(this.days);
+  final List<(String, int)> days;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final most = days.fold(1, (m, d) => d.$2 > m ? d.$2 : m);
+    const gb = 1 << 30;
+    // The heading names the unit for gigabytes; smaller weeks say it on each bar.
+    String label(int b) => most >= gb ? (b / gb).toStringAsFixed(1) : formatBytes(b);
+    const barsHeight = TrawlSpace.xxxl * 3;
+    return ChartDrawIn(
+      kind: ChartKind.bars,
+      count: days.length,
+      builder: (context, p) => Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: TrawlSpace.sm,
+        children: [
+          for (final (i, (day, bytes)) in days.indexed)
+            Expanded(
+              child: Semantics(
+                label: '$day ${formatBytes(bytes)}',
+                excludeSemantics: true,
+                child: Column(
+                  spacing: TrawlSpace.sm,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(label(bytes), style: _figures(tt.labelSmall!)),
+                    ),
+                    Container(
+                      height: barsHeight * p.item(i) * bytes / most,
+                      decoration: BoxDecoration(
+                        color: i == days.length - 1 ? cs.primary : cs.inversePrimary,
+                        borderRadius: BorderRadius.circular(TrawlShape.small),
+                      ),
+                    ),
+                    Text(day, style: tt.labelSmall!.copyWith(color: cs.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
 
 /// Name, size and a bar against the largest.
 class _Shares extends StatelessWidget {

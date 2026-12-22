@@ -45,7 +45,10 @@ class _Painter extends CustomPainter {
     canvas.drawLine(Offset(0, size.height), Offset(size.width, size.height), Paint()..color = base);
     if (points.length < 2) return;
     final top = points.fold(1, (m, p) => math.max(m, p.$2)) * 1.15;
-    final at = [for (final (x, y) in points) Offset(x * size.width, size.height * (1 - y / top))];
+    // The first reading arrives a little in; the line starts at the edge, as on the board.
+    final at = [
+      for (final (x, y) in [(0.0, points.first.$2), ...points]) Offset(x * size.width, size.height * (1 - y / top)),
+    ];
     final line = Path()..moveTo(at.first.dx, at.first.dy);
     for (final p in at.skip(1)) {
       line.lineTo(p.dx, p.dy);

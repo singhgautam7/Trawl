@@ -106,8 +106,6 @@ class SpeedTest extends AutoDisposeNotifier<SpeedState> {
       case 'done':
         _running = false;
         final r = e.result;
-        // The test before this one is now an earlier test.
-        ref.invalidate(speedHistoryProvider);
         state = r == null
             ? const SpeedState(stage: SpeedStage.failed)
             : SpeedState(stage: SpeedStage.done, downBps: r.downBps, line: state.line, result: r, paused: state.paused);

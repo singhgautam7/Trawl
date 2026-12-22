@@ -335,7 +335,11 @@ class _Result extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Your downloads average ${formatSpeed(average, bits: bits)}', style: tt.titleMedium),
+                      // The number and its unit stay on one line.
+                      Text(
+                        'Your downloads average ${formatSpeed(average, bits: bits).replaceAll(' ', '\u00a0')}',
+                        style: tt.titleMedium,
+                      ),
                       Text(
                         r.downBps > average * 1.2
                             ? 'This connection can go faster'
