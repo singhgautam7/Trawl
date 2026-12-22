@@ -1,7 +1,9 @@
 package com.grs.trawl.channel
 
 import com.grs.trawl.data.Download
+import com.grs.trawl.data.Segment
 import com.grs.trawl.data.State
+import com.grs.trawl.data.StreamPlan
 import com.grs.trawl.engine.Live
 import java.net.URI
 import kotlinx.serialization.json.Json
@@ -105,4 +107,26 @@ object Rows {
                 (text.isEmpty() || d.finalName.contains(text, true) || d.url.contains(text, true))
         }.sortedWith(order)
     }
+
+    /** The pieces of a stream per track, squeezed into at most 48 cells of how full each is. Init sections aren't counted. */
+    fun tracks(segments: List<Segment>, plan: StreamPlan?): List<TrackInfo> =
+        segments.filter { it.seq >= 0 }.groupBy { it.trackId }.toSortedMap(compareByDescending<String> { it == "video" }.thenBy { it })
+            .map { (track, list) ->
+                val pieces = list.sortedBy { it.seq }
+                val n = minOf(48, pieces.size)
+                val cells = ByteArray(n) { i ->
+                    val cell = pieces.subList(i * pieces.size / n, (i + 1) * pieces.size / n)
+                    (cell.count { it.status == "DONE" } * 100 / cell.size).toByte()
+                }
+                val role = if (track.startsWith("sub:")) "subtitle" else track
+                val label = when (role) {
+                    "video" -> plan?.qualityLabel
+                    "audio" -> plan?.audioLabel
+                    else -> track.split('|').getOrNull(1)
+                }.orEmpty()
+                TrackInfo(
+                    role, label, pieces.sumOf { if (it.status == "DONE") it.size.coerceAtLeast(0) else it.receivedBytes },
+                    pieces.count { it.status == "DONE" }.toLong(), pieces.size.toLong(), cells,
+                )
+            }
 }
