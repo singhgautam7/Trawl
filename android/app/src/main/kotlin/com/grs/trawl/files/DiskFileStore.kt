@@ -86,6 +86,25 @@ class DiskFileStore(
         } catch (e: Throwable) { runCatching { vol.delete(uri) }; throw e }
     }
 
+    /**
+     * Written around a copy: the source, the folder, the name and then the new file. A kill leaves it behind, and the
+     * half-made copy goes before the next try. While the source exists, the copy is never the only one.
+     */
+    private val copying = File(workRoot.parentFile, "copying")
+    private fun copyNote(source: String) = File(copying, source.hashCode().toUInt().toString(16))
+
+    private fun dropHalfCopy(source: String) {
+        val note = copyNote(source)
+        val lines = runCatching { note.readLines() }.getOrNull() ?: return
+        if (lines.size >= 3 && lines[0] == source && forUri(source).exists(source)) {
+            val made = lines.getOrNull(3)
+            if (made != null) forUri(made).let { if (it.exists(made)) it.delete(made) }
+            // Killed between creating the file and noting it: it is still empty.
+            else forFolder(lines[1]).let { v -> v.children(lines[1])[lines[2].lowercase()]?.takeIf { v.size(it) == 0L }?.let(v::delete) }
+        }
+        note.delete()
+    }
+
     private fun create(vol: Volume, folder: String, d: Download): String = guard("E-14") {
         try { vol.create(folder, workName(d), OCTET, true) } catch (e: IOException) { throw TrawlError("E-42", cause = e) }
     }
@@ -113,17 +132,27 @@ class DiskFileStore(
             val name = finishName(download, replace)
             if (replace) dst.children(download.folderUri)[name.lowercase()]?.takeIf { it != uri }?.let(dst::delete)
             val mime = mimeOf(download, name)
+            fun copyOver(): String {
+                val note = copyNote(uri).also { copying.mkdirs() }
+                val head = "$uri\n${download.folderUri}\n$name"
+                note.writeText(head)
+                val made = copyTo(src, uri, dst, download.folderUri, name, mime) { note.writeText("$head\n$it") }
+                src.delete(uri)
+                note.delete()
+                return made
+            }
             val saved = if (src === dst) {
                 val current = src.name(uri)
                 val moved = if (current == name) uri else src.rename(uri, name)
-                if (moved != null) { src.publish(moved, mime); moved } else copyTo(src, uri, dst, download.folderUri, name, mime).also { src.delete(uri) }
-            } else copyTo(src, uri, dst, download.folderUri, name, mime).also { src.delete(uri) }
+                if (moved != null) { src.publish(moved, mime); moved } else copyOver()
+            } else copyOver()
             if (settings.string("fs.mediaLibrary") == "hide") runCatching { dst.hide(download.folderUri) }
             SavedFile(saved, dst.name(saved) ?: name)
         }
     }
 
     override fun finishName(download: Download, replace: Boolean): String = guard("E-42") {
+        download.fileUri?.let(::dropHalfCopy)
         val kids = forFolder(download.folderUri).children(download.folderUri)
         fun taken(n: String) = kids[n.lowercase()].let { it != null && it != download.fileUri }
         if (replace || !taken(download.finalName)) download.finalName else Names.freeName(download.finalName, ::taken)
@@ -139,29 +168,7 @@ class DiskFileStore(
 
     private fun mimeOf(d: Download, name: String) = d.mimeType?.takeIf { it.isNotBlank() } ?: Kinds.mimeForExtension(Names.extension(name))
 
-    override fun import(source: File, download: Download, replace: Boolean): SavedFile {
-        val work = openWork(download.copy(fileUri = null, totalSize = -1))
-        try {
-            work.use { w ->
-                guard {
-                    FileInputStream(source).use { input ->
-                        val buf = ByteArray(256 * 1024)
-                        var pos = 0L
-                        while (true) {
-                            val n = input.read(buf)
-                            if (n < 0) break
-                            w.writeAt(pos, buf, n)
-                            pos += n
-                        }
-                    }
-                }
-                w.flush()
-            }
-        } catch (e: Throwable) { runCatching { forUri(work.uri).delete(work.uri) }; throw e }
-        return finish(download.copy(fileUri = work.uri), replace)
-    }
-
-    override fun delete(uri: String) = runCatching { forUri(uri).delete(uri) }.getOrDefault(false)
+    override fun delete(uri: String) = runCatching { dropHalfCopy(uri); forUri(uri).delete(uri) }.getOrDefault(false)
     override fun exists(uri: String) = runCatching { forUri(uri).exists(uri) }.getOrDefault(false)
 
     override fun rename(uri: String, name: String): SavedFile {
@@ -187,9 +194,10 @@ class DiskFileStore(
         }
     }
 
-    private fun copyTo(src: Volume, uri: String, dst: Volume, folder: String, name: String, mime: String): String {
+    private fun copyTo(src: Volume, uri: String, dst: Volume, folder: String, name: String, mime: String, created: (String) -> Unit = {}): String {
         val made = try { dst.create(folder, name, mime, true) } catch (e: IOException) { throw TrawlError("E-42", cause = e) }
         try {
+            created(made)
             src.open(uri).use { from ->
                 dst.open(made).use { to ->
                     val input = FileInputStream(from.fileDescriptor).channel

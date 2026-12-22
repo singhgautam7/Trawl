@@ -182,7 +182,6 @@ class MemFiles : FileStore {
         val uri = "mem://done/${download.folderUri}/${download.finalName}"
         return if (finished[uri]?.size?.toLong() == download.totalSize) SavedFile(uri, download.finalName) else null
     }
-    override fun import(source: java.io.File, download: Download, replace: Boolean) = SavedFile("mem://done/${download.folderUri}/${download.finalName}", download.finalName)
     override fun delete(uri: String) = (works.remove(uri) != null) or (finished.remove(uri) != null)
     override fun exists(uri: String) = works.containsKey(uri) || finished.containsKey(uri)
     override fun rename(uri: String, name: String) = SavedFile(uri, name)

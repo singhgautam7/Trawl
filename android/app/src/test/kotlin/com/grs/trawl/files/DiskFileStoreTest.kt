@@ -273,13 +273,40 @@ class DiskFileStoreTest {
         assertArrayEquals(bytes(9), file(copy.uri).readBytes())
     }
 
-    @Test fun importPlacesAPrivateFile() {
-        val src = tmp.newFile("merged.mkv").also { it.writeBytes(bytes(70_000)) }
-        val saved = store.import(src, dl("merged.mkv"), false)
-        assertEquals("merged.mkv", saved.name)
-        assertArrayEquals(bytes(70_000), file(saved.uri).readBytes())
-        assertTrue(src.exists())
-        assertEquals(1, file(saved.uri).parentFile!!.list()!!.size)
+    private class Kill : Error()
+
+    /** A process killed while the finished file is copied to its place leaves one whole file after the next try. */
+    @Test fun aKillDuringTheCopyLeavesExactlyOneWholeFile() {
+        for (at in listOf("create", "half", "published")) {
+            root.deleteRecursively()
+            val disk = FileVolume(root)
+            var dead = false
+            fun die(): Nothing { dead = true; throw Kill() }
+            // Another volume than the work file's, so [finish] has to copy.
+            val target = object : Volume by disk {
+                var armed = true
+                override fun create(folder: String, name: String, mime: String, pending: Boolean) =
+                    disk.create(folder, name, mime, pending).also { if (armed && at == "create") die() }
+                override fun size(uri: String): Long {
+                    if (armed && at == "half") { file(uri).writeBytes(bytes(40)); die() }
+                    return disk.size(uri)
+                }
+                override fun publish(uri: String, mime: String) { if (armed && at == "published") die() }
+                override fun delete(uri: String) = !dead && disk.delete(uri) // a dead process cleans nothing up
+            }
+            val own = tmp.newFolder("own-$at")
+            File(own, "w.trawlpart").writeBytes(bytes(100))
+            val s = DiskFileStore(ApplicationProvider.getApplicationContext(), settings, tmp.newFolder("work-$at"), media = target, local = disk, mounts = { "" })
+            val d = dl(size = 100, uri = "file://${own.path}/w.trawlpart")
+            try { s.finish(d, false); fail(at) } catch (e: Kill) { /* gone */ }
+            target.armed = false
+            dead = false
+            assertEquals(at, "movie.mp4", s.finishName(d, false))
+            assertEquals(at, "movie.mp4", s.finish(d, false).name)
+            val dir = File(root, "Download/Trawl/Videos")
+            assertEquals(at, listOf("movie.mp4"), dir.list()!!.toList())
+            assertArrayEquals(at, bytes(100), File(dir, "movie.mp4").readBytes())
+        }
     }
 
     @Test fun hidingAddsNoMedia() {
