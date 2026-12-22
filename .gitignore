@@ -60,3 +60,6 @@ tool/test-server/fixtures/
 
 # Golden test output
 test/**/failures/
+
+# Kotlin compiler sessions
+android/.kotlin/

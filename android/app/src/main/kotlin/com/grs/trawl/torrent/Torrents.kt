@@ -91,7 +91,6 @@ internal class Torrents(private val context: Context, val core: Core) {
 
     private val sharing = Mutex()
     private val shareWake = Channel<Unit>(Channel.CONFLATED)
-    private val retryMove = ConcurrentHashMap<Long, Long>()
 
     val enabled get() = settings.bool("tr.enabled")
     private val keepEmoji get() = settings.bool("fs.keepEmoji")
@@ -333,7 +332,7 @@ internal class Torrents(private val context: Context, val core: Core) {
         var trackers = t.trackers.lines().filter { it.isNotBlank() }.ifEmpty { handle.trackers().map { it.url() } }
         if (first && !private) {
             val extra = extraTrackers() - trackers.toSet()
-            extra.forEach { handle.addTracker(org.libtorrent4j.AnnounceEntry(it)) }
+            session.addTrackers(handle, extra)
             trackers = trackers + extra
         }
         val metadata = t.metadata ?: torrentFile(info, trackers)
@@ -362,7 +361,7 @@ internal class Torrents(private val context: Context, val core: Core) {
 
     // ── putting files in place ───────────────────────────────────────────
 
-    /** `fs.moveOnFinish.*` for torrents: the folder they go to once sharing has stopped. */
+    /** `fs.moveOnFinish.*` for torrents. Sharing goes on from the private copy, so the files can go there at once. */
     private fun moveTarget(): String? = settings.string("fs.moveOnFinish.target")
         .takeIf { it.isNotEmpty() && settings.bool("fs.moveOnFinish.enabled") && settings.bool("fs.moveOnFinish.torrents") }
 
@@ -380,19 +379,14 @@ internal class Torrents(private val context: Context, val core: Core) {
         if (share) session.acquire(t.infoHash, "share") { params(t, row.url) }
         val main = chosen.maxByOrNull { it.size } ?: throw TrawlError("E-58")
         val target = moveTarget()
-        if (share && target != null) {
-            // Moved only after sharing: until then the row points at the private copy.
-            host.update { it.copy(fileUri = "file://" + File(dir, main.raw).path, mimeType = mime(main), totalSize = total, downloadedBytes = total) }
-        } else {
-            val placed = place(row, chosen, files, target ?: row.folderUri) { done ->
-                host.progress(Live(id, total, 0, -1, if (total > 0) (done * 1000 / total).toInt() else 1000))
-            }
-            host.update {
-                it.copy(
-                    fileUri = placed.first.uri, finalName = placed.second, folderUri = target ?: it.folderUri,
-                    mimeType = mime(main), totalSize = total, downloadedBytes = total,
-                )
-            }
+        val placed = place(row, chosen, files, target ?: row.folderUri) { done ->
+            host.progress(Live(id, total, 0, -1, if (total > 0) (done * 1000 / total).toInt() else 1000))
+        }
+        host.update {
+            it.copy(
+                fileUri = placed.first.uri, finalName = placed.second, folderUri = target ?: it.folderUri,
+                mimeType = mime(main), totalSize = total, downloadedBytes = total,
+            )
         }
         val uploaded = ratio(t.uploaded, total)
         if (share) {
@@ -549,29 +543,13 @@ internal class Torrents(private val context: Context, val core: Core) {
         }
     }
 
-    /** Ends sharing for good, moves the files when that was waiting, and deletes the private copy. */
+    /** Ends sharing for good and deletes the private copy. */
     suspend fun stopSharing(id: Long) = sharing.withLock {
         val t = dao.get(id)?.takeIf { it.sharing } ?: return@withLock
-        if (now() < (retryMove[id] ?: 0)) return@withLock
         session.handle(t.infoHash)?.let { it.pause(); save(id, it) }
         session.release(t.infoHash, "share")
         val row = core.engine.row(id)?.takeIf { it.state == State.COMPLETED }
         val dir = privateDir(t.infoHash)
-        if (row != null && row.fileUri?.startsWith("file://" + dir.path) == true) {
-            try {
-                val info = TorrentInfo(t.metadata!!)
-                val files = items(info, keepEmoji)
-                val wanted = priorities(t, files)
-                val folder = moveTarget() ?: row.folderUri
-                val placed = place(row, files.filter { wanted[it.index] > 0 }, files, folder) {}
-                core.engine.edit(id) { it.copy(fileUri = placed.first.uri, finalName = placed.second, folderUri = folder) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                retryMove[id] = now() + 60_000 // A full disk, say: the private copy stays.
-                return@withLock
-            }
-        }
         val now = edit(id) { it.copy(sharing = false, sharingSince = null) }
         dir.deleteRecursively()
         TorrentStates.sharing.remove(id)

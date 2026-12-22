@@ -30,7 +30,7 @@ class NoticesTest {
         val live = mapOf(1L to Live(1, 0, 10L * 1024 * 1024, 1, 0))
         val n = Notices.summary(rows, live, s)
         assertEquals("1 downloading, 10 MB/s", n.title)
-        assertEquals("1 queued, 1 need a fix, 1 finished", n.text)
+        assertEquals("1 queued, 1 needs a fix, 1 finished", n.text)
         assertEquals(listOf(Act.PAUSE_ALL, Act.STOP_ALL), acts(n))
         s.set("nt.detail", false)
         s.set("nt.actions", false)

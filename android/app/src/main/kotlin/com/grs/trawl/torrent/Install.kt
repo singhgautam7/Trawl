@@ -63,7 +63,7 @@ fun installTorrents(graph: Graph, context: Context) {
         launch(start = CoroutineStart.UNDISPATCHED) { core.engine.rowsRemoved.collect { t.cleanUp(it) } }
         launch {
             core.settings.changes.collect { key ->
-                if (!key.startsWith("tr.") && key != "dl.speedLimit") return@collect
+                if (!key.startsWith("tr.") && !key.startsWith("net.proxy.") && key != "dl.speedLimit") return@collect
                 if (key == "tr.enabled") {
                     claimLinks(app, t.enabled)
                     if (!t.enabled) core.engine.snapshot().filter { it.type == DownloadType.TORRENT && it.state.isActive }

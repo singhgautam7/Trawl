@@ -1062,7 +1062,7 @@
   "key": "fs.moveOnFinish.torrents",
   "label": "Also move torrents",
   "type": "toggle",
-  "sub": "After sharing has stopped",
+  "sub": "Sharing goes on meanwhile",
   "page": "Folders › After a download",
   "group": "After a download",
   "store": "engine",

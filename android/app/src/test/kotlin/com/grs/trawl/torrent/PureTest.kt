@@ -26,6 +26,22 @@ class PureTest {
 
     private fun hash(text: String) = (parseSource(text) as? Source.Magnet)?.hash
 
+    @Test fun `a proxy that carries no UDP switches off everything that would go around it`() {
+        val s = com.grs.trawl.engine.TestSettings()
+        s.set("net.proxy.enabled", false)
+        assertNull(torrentProxy(s))
+        s.set("net.proxy.enabled", true); s.set("net.proxy.host", "10.0.0.1"); s.set("net.proxy.port", 8080); s.set("net.proxy.type", "http")
+        val ways = listOf("dht", "lsd", "pex", "upnp", "natpmp", "utp")
+        val http = torrentProxy(s)!!
+        assertEquals(listOf("pex"), ways.filter(http::allows))
+        assertFalse(http.reaches("UDP://tracker.example:80"))
+        assertTrue(http.reaches("https://tracker.example/announce"))
+        s.set("net.proxy.type", "socks5")
+        val socks = torrentProxy(s)!!
+        assertEquals(listOf("dht", "pex", "utp"), ways.filter(socks::allows))
+        assertTrue(socks.reaches("udp://tracker.example:80"))
+    }
+
     @Test fun `magnet links and info hashes, hex and base32`() {
         assertEquals(HEX, hash("magnet:?xt=urn:btih:${HEX.uppercase()}&dn=a"))
         assertEquals(HEX, hash(HEX))

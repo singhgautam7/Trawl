@@ -59,7 +59,7 @@ object Notices {
             else -> "Starting downloads"
         }
         val detail = if (!s.bool("nt.detail")) "" else listOfNotNull(
-            "$queued queued".takeIf { queued > 0 }, "$broken need a fix".takeIf { broken > 0 }, "$finished finished".takeIf { finished > 0 },
+            "$queued queued".takeIf { queued > 0 }, (if (broken == 1) "1 needs a fix" else "$broken need a fix").takeIf { broken > 0 }, "$finished finished".takeIf { finished > 0 },
         ).joinToString(", ")
         val ids = running.map { it.id }
         val sized = running.filter { it.totalSize > 0 }

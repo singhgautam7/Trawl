@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import org.libtorrent4j.AddTorrentParams
+import org.libtorrent4j.AnnounceEntry
 import org.libtorrent4j.AlertListener
 import org.libtorrent4j.ErrorCode
 import org.libtorrent4j.SessionHandle
@@ -29,6 +30,7 @@ import org.libtorrent4j.swig.settings_pack.bool_types
 import org.libtorrent4j.swig.settings_pack.enc_level
 import org.libtorrent4j.swig.settings_pack.enc_policy
 import org.libtorrent4j.swig.settings_pack.int_types
+import org.libtorrent4j.swig.settings_pack.proxy_type_t
 import org.libtorrent4j.swig.settings_pack.string_types
 
 /**
@@ -55,7 +57,7 @@ internal class TorrentSession(private val core: Core) {
         if (owner != "open" && owners[hash] == setOf("open")) remove(hash)
         val handle = handle(hash) ?: run {
             val failed = error_code()
-            val added = SessionHandle(session.swig()).addTorrent(params(), ErrorCode(failed))
+            val added = SessionHandle(session.swig()).addTorrent(params().also(::keepReachable), ErrorCode(failed))
             if (failed.value() != 0 || !added.isValid) {
                 if (owners.isEmpty()) stop()
                 throw IllegalStateException(failed.message())
@@ -127,12 +129,31 @@ internal class TorrentSession(private val core: Core) {
         session.applySettings(pack())
         filter(session)
         val max = core.settings.int("tr.maxPerTorrent")
-        handles.values.filter { it.isValid }.forEach { it.swig().set_max_connections(max) }
+        val proxy = torrentProxy(core.settings)
+        for (handle in handles.values.filter { it.isValid }) {
+            handle.swig().set_max_connections(max)
+            val trackers = handle.trackers()
+            if (proxy != null && !trackers.all { proxy.reaches(it.url()) }) handle.replaceTrackers(trackers.filter { proxy.reaches(it.url()) })
+        }
+    }
+
+    private fun keepReachable(params: AddTorrentParams) {
+        val proxy = torrentProxy(core.settings) ?: return
+        val kept = params.trackers.filter(proxy::reaches)
+        params.trackers = kept
+        params.trackerTiers = kept.indices.toList()
+    }
+
+    /** Adds trackers, except those a proxy can't reach. */
+    fun addTrackers(handle: TorrentHandle, urls: List<String>) {
+        val proxy = torrentProxy(core.settings)
+        urls.filter { proxy?.reaches(it) != false }.forEach { handle.addTracker(AnnounceEntry(it)) }
     }
 
     private fun pack(): SettingsPack {
         val s = core.settings
-        val find = s.list("tr.discovery").toSet()
+        val proxy = torrentProxy(s)
+        val find = s.list("tr.discovery").filter { proxy?.allows(it) != false }.toSet()
         val port = s.int("tr.port")
         val (policy, level) = when (s.string("tr.encryption")) {
             "require" -> enc_policy.pe_forced to enc_level.pe_rc4
@@ -158,6 +179,19 @@ internal class TorrentSession(private val core: Core) {
         set(int_types.upload_rate_limit, s.long("tr.uploadLimit").coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
         // ponytail: torrents and plain downloads each get the whole limit; one shared bucket if that matters.
         set(int_types.download_rate_limit, s.long("dl.speedLimit").coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+        val kind = when {
+            proxy == null -> proxy_type_t.none
+            proxy.socks -> if (proxy.user.isEmpty()) proxy_type_t.socks5 else proxy_type_t.socks5_pw
+            else -> if (proxy.user.isEmpty()) proxy_type_t.http else proxy_type_t.http_pw
+        }
+        set(int_types.proxy_type, kind.swigValue())
+        set(int_types.proxy_port, proxy?.port ?: 0)
+        set(bool_types.proxy_hostnames, true)
+        set(bool_types.proxy_peer_connections, true)
+        set(bool_types.proxy_tracker_connections, true)
+        p.setString(string_types.proxy_hostname.swigValue(), proxy?.host.orEmpty())
+        p.setString(string_types.proxy_username.swigValue(), proxy?.user.orEmpty())
+        p.setString(string_types.proxy_password.swigValue(), proxy?.password.orEmpty())
         p.setString(string_types.listen_interfaces.swigValue(), "0.0.0.0:$port,[::]:$port")
         return p
     }

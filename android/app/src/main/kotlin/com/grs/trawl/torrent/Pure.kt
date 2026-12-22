@@ -202,3 +202,22 @@ fun blockedRange(line: String): Pair<InetAddress, InetAddress>? {
     if (ends.size != 2 || !ends.all(IP::matches)) return null
     return runCatching { InetAddress.getByName(ends[0]) to InetAddress.getByName(ends[1]) }.getOrNull()
 }
+
+/** The person's proxy as libtorrent takes it. Its HTTP kind carries no UDP, so nothing may be sent that needs it. */
+data class TorrentProxy(val socks: Boolean, val host: String, val port: Int, val user: String, val password: String) {
+    fun reaches(tracker: String) = socks || !tracker.trim().startsWith("udp:", ignoreCase = true)
+
+    /** What `tr.discovery` may still use. The local network ways and UPnP would go around the proxy. */
+    fun allows(way: String) = when (way) {
+        "dht", "utp" -> socks
+        "pex" -> true
+        else -> false
+    }
+}
+
+fun torrentProxy(s: com.grs.trawl.engine.Settings): TorrentProxy? =
+    if (!s.bool("net.proxy.enabled") || s.string("net.proxy.host").isBlank()) null
+    else TorrentProxy(
+        s.string("net.proxy.type") == "socks5", s.string("net.proxy.host"), s.int("net.proxy.port"),
+        s.string("net.proxy.user"), s.string("net.proxy.password"),
+    )

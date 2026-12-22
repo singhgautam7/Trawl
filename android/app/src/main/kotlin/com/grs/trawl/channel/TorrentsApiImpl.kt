@@ -255,7 +255,7 @@ internal class TorrentsApiImpl(private val context: Context, private val torrent
         val new = trackers - old.toSet()
         if (new.isEmpty()) return
         t.edit(entry.downloadId) { it.copy(trackers = (old + new).joinToString("\n")) }
-        t.session.handle(entry.infoHash)?.let { h -> new.forEach { h.addTracker(AnnounceEntry(it)) } }
+        t.session.handle(entry.infoHash)?.let { h -> t.session.addTrackers(h, new) }
     }
 
     // ── adding ───────────────────────────────────────────────────────────
