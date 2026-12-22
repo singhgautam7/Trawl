@@ -178,7 +178,7 @@ class EngineTest {
     }
 
     @Test fun `pause keeps the bytes, start resumes from them, hash matches`() {
-        val res = srv.add("/p.bin", Res(3_000_000)).also { it.onBody = { _, _ -> Thread.sleep(2) } }
+        val res = srv.add("/p.bin", Res(3_000_000)).also { it.onBody = { _, _ -> Thread.sleep(15) } }
         boot()
         val d = add("/p.bin")
         until("some bytes") { (engine.row(d.id)?.downloadedBytes ?: 0) > 300_000 }

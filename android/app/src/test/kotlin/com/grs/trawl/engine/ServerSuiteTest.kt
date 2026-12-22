@@ -20,9 +20,7 @@ import org.junit.Test
 import org.junit.rules.Timeout
 import java.io.ByteArrayInputStream
 import java.io.File
-import java.net.InetAddress
 import java.net.ServerSocket
-import java.net.Socket
 import java.net.URL
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
@@ -41,16 +39,26 @@ class ServerSuiteTest {
             val script = File("../../tool/test-server/server.py")
             val python = runCatching { ProcessBuilder("python3", "--version").start().waitFor() == 0 }.getOrDefault(false)
             assumeTrue("python3 and the test server are needed", python && script.isFile)
+            // The port is free when asked for, but another test running beside this one may take it first.
+            repeat(5) { if (server?.isAlive != true) start(script) }
+            check(server?.isAlive == true) { "the test server did not start" }
+        }
+
+        private fun start(script: File) {
             val port = ServerSocket(0).use { it.localPort }
             val log = File.createTempFile("requests", ".jsonl").also { it.deleteOnExit() }
-            server = ProcessBuilder("python3", script.path, "--port", "$port", "--bind", "127.0.0.1", "--log", log.path)
+            val own = ProcessBuilder("python3", script.path, "--port", "$port", "--bind", "127.0.0.1", "--log", log.path)
                 .redirectOutput(File("/dev/null")).redirectError(File("/dev/null")).start()
+            server = own
+            base = "http://127.0.0.1:$port"
             val end = System.currentTimeMillis() + 10_000
-            while (runCatching { Socket(InetAddress.getByName("127.0.0.1"), port).close() }.isFailure) {
-                check(System.currentTimeMillis() < end) { "the test server did not start" }
+            // Whoever answers says whether it is this server: a clash ends the process.
+            while (own.isAlive && System.currentTimeMillis() < end) {
+                val up = runCatching { URL("$base/").readText().contains("/normal.bin") }.getOrDefault(false)
+                if (up) return
                 Thread.sleep(50)
             }
-            base = "http://127.0.0.1:$port"
+            own.destroy()
         }
 
         @AfterClass @JvmStatic fun stopServer() { server?.destroy() }
