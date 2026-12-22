@@ -12,11 +12,11 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 | Engine gaps | `system.md` A | Merged |
 | Store, `Graph`, channel | `system.md` B | Merged, a real download worked on the emulator |
 | Keep-alive, schedule, notifications, intents | `system.md` C | Started 22 Dec |
-| Streams | `streams.md` | Started 22 Dec |
-| Browser | `browser.md` | Waits for engine and storage |
+| Streams | `streams.md` | Merged. `installStreams(Graph)` still has to be called in `TrawlApp` (agent C does it) |
+| Browser | `browser.md` | Started 22 Dec |
 | Home and Downloads list | `ui-downloads.md` A | Merged, see polish list |
 | Add, details, fixes, queue, first run | `ui-downloads.md` B | Merged and wired (`lib/app/launch.dart`) |
-| Browser screens | `ui-browser.md` | Waits for UI kit |
+| Browser screens | `ui-browser.md` | Started 22 Dec |
 | Settings screens | `ui-more.md` S | Done, reviewed |
 | More, backup, analytics, speed test, about | `ui-more.md` M | Merged |
 | Backup, speed test, widgets | `extras.md` | Waits for engine wiring |
@@ -37,6 +37,7 @@ Needs the owner: the icon export (D9), and a public GitHub repo before the Play 
 - Speed test, running: the Ping tick is larger than the other dots, so the names don't line up. The board shows ping in ms and seconds left; `SpeedEvent` has neither. Add both with `extras.md`.
 - "Storage used" refreshes only after a restart of the app.
 - Engine leftovers: a kill in the middle of a copy can leave a partial or second file; stream `import` has no kill recovery; storage that refuses `rw` fails.
+- Streams: the disk filling up during a merge has no test (ST-16); "Stop" on a missing piece still asks; the E-10 comment for protected media in `pigeons/api.dart` is stale (it is E-11, live is E-52).
 - Download row: owner likes compact rows (Open, then menu, side by side) only where there is no bar, stacked buttons where there is one, and an animated height on a state change. Waiting for their go-ahead. An uncommitted trial for all rows sits in the `agent-a7571da8de08a6be0` worktree; don't merge it.
 
 ## Where the merged work is
