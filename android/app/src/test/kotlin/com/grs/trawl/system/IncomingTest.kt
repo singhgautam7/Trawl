@@ -27,7 +27,7 @@ class IncomingTest {
 
     @Test fun `viewed web links only`() {
         assertEquals("add", Incoming.parse(Intent.ACTION_VIEW, null, "https://h/a.zip")!!.kind)
-        assertNull(Incoming.parse(Intent.ACTION_VIEW, null, "magnet:?xt=urn:btih:abc"))
+        assertNull(Incoming.parse(Intent.ACTION_VIEW, null, "file:///sdcard/a.torrent"))
         assertNull(Incoming.parse(Intent.ACTION_MAIN, "http://h/a", null))
     }
 
@@ -41,13 +41,28 @@ class IncomingTest {
     private fun handled(intent: Intent) = context.packageManager.queryIntentActivities(intent.setPackage(context.packageName), 0).isNotEmpty()
     private fun view(url: String) = handled(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
 
-    @Test fun `the manifest claims file links and shared text, never torrents or magnets`() {
+    @Test fun `the manifest claims file links and shared text, torrent files and magnets`() {
         assertTrue(view("https://h.example/path/file.zip"))
         assertTrue(view("http://h.example/v1.2/app-release.2.0.apk"))
         assertFalse(view("https://h.example/page.html"))
-        assertFalse(view("https://h.example/file.torrent"))
-        assertFalse(view("magnet:?xt=urn:btih:abc"))
+        assertTrue(view("https://h.example/file.torrent"))
+        assertTrue(view("magnet:?xt=urn:btih:abc"))
+        fun typed(action: String) = handled(Intent(action).setDataAndType(Uri.parse("content://x/1"), "application/x-bittorrent"))
+        assertTrue(typed(Intent.ACTION_VIEW))
+        assertTrue(handled(Intent(Intent.ACTION_SEND).setType("application/x-bittorrent")))
         assertTrue(handled(Intent(Intent.ACTION_SEND).setType("text/plain")))
         assertEquals("Trawl", context.applicationInfo.loadLabel(context.packageManager).toString())
+    }
+
+    @Test fun `magnet links and torrent files become torrent`() {
+        val magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=x"
+        fun view(data: String, mime: String? = null) = Incoming.parse(Intent.ACTION_VIEW, null, data, mime)!!.let { it.kind to it.text }
+        assertEquals("torrent" to magnet, view(magnet))
+        assertEquals("torrent" to "content://x/1", view("content://x/1", "application/x-bittorrent"))
+        assertEquals("torrent" to "content://x/a.torrent", view("content://x/a.torrent", "application/octet-stream"))
+        assertEquals("torrent" to "https://h/a.torrent?k=1", view("https://h/a.torrent?k=1"))
+        assertEquals("torrent" to magnet, parse("see $magnet now").let { it!!.kind to it.text })
+        val sent = Incoming.parse(Intent.ACTION_SEND, null, null, "application/x-bittorrent", "content://x/2")!!
+        assertEquals("torrent" to "content://x/2", sent.kind to sent.text)
     }
 }

@@ -47,7 +47,7 @@ private inline fun <T> guard(missing: String = "E-60", block: () -> T): T =
  * stream pieces. [media], [saf] and [local] can be swapped for tests.
  */
 class DiskFileStore(
-    context: Context,
+    private val context: Context,
     private val settings: Settings,
     private val workRoot: File = File(context.filesDir, "work"),
     private val media: Volume = MediaVolume(context),
@@ -264,6 +264,14 @@ class DiskFileStore(
     }
 
     override fun label(folderUri: String) = forFolder(folderUri).label(folderUri)
+
+    /** A subfolder of [folder], for a torrent with several files. */
+    fun child(folder: String, name: String): String = guard("E-14") { forFolder(folder).child(folder, name) }
+
+    /** A file the person picked, for reading. */
+    fun openInput(uri: android.net.Uri): java.io.InputStream = context.contentResolver.openInputStream(uri) ?: throw FileNotFoundException()
+
+    fun hasFiles(folder: String): Boolean = guard("E-14") { forFolder(folder).children(folder).isNotEmpty() }
 
     /** A private folder for the pieces of a stream download. */
     fun streamDir(downloadId: Long): File = File(workRoot, downloadId.toString()).also { it.mkdirs() }

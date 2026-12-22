@@ -6,6 +6,8 @@ import android.database.sqlite.SQLiteException
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import java.io.File
 
 @Database(
@@ -14,8 +16,9 @@ import java.io.File
         DownloadHeader::class, DownloadCookie::class, Credential::class, EventLog::class, DailyStat::class,
         BookmarkEntity::class, HistoryEntry::class, TabEntity::class, SiteRuleEntity::class,
         BlockListEntity::class, BlockedDay::class, SpeedResultEntity::class,
+        Torrent::class, TorrentSessionState::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class TrawlDb : RoomDatabase() {
@@ -29,6 +32,7 @@ abstract class TrawlDb : RoomDatabase() {
     abstract fun tabs(): TabDao
     abstract fun siteRules(): SiteRuleDao
     abstract fun blockLists(): BlockListDao
+    abstract fun torrents(): TorrentDao
 
     /** True when this open found a damaged list and started a new one. The old files stay beside it (E-61). */
     var wasReset = false
@@ -58,7 +62,23 @@ abstract class TrawlDb : RoomDatabase() {
         private fun build(context: Context, name: String) =
             Room.databaseBuilder(context.applicationContext, TrawlDb::class.java, name)
                 .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
+                .addMigrations(MIGRATION_1_2)
                 .build()
+
+        /** Adds the torrent tables. The rows people have are not touched. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `torrent` (`downloadId` INTEGER NOT NULL, `infoHash` TEXT NOT NULL, `resume` BLOB, `metadata` BLOB, " +
+                        "`trackers` TEXT NOT NULL, `sequential` INTEGER NOT NULL, `isPrivate` INTEGER NOT NULL, `seedEnabled` INTEGER, `seedRatio` REAL, " +
+                        "`seedMinutes` INTEGER, `seedWifiOnly` INTEGER, `uploaded` INTEGER NOT NULL, `sharing` INTEGER NOT NULL, `sharingSince` INTEGER, " +
+                        "`sharedMs` INTEGER NOT NULL, `priorities` TEXT NOT NULL, `fileDone` TEXT NOT NULL, `cells` BLOB, PRIMARY KEY(`downloadId`), " +
+                        "FOREIGN KEY(`downloadId`) REFERENCES `download`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_torrent_infoHash` ON `torrent` (`infoHash`)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `torrent_session` (`id` INTEGER NOT NULL, `state` BLOB NOT NULL, PRIMARY KEY(`id`))")
+            }
+        }
 
         // Room's own corruption handler deletes the file, so look first.
         private fun healthy(file: File) = try {

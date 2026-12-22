@@ -53,8 +53,9 @@ object StateMachine {
         t(Event.UserPause, setOf(DOWNLOADING, PROBING, RETRYING, WAITING_SLOT, WAITING_NETWORK, QUEUED, SCHEDULED, VERIFYING, MERGING), PAUSED),
         t(Event.UserStart, setOf(PAUSED, FAILED, NEEDS_ACTION), QUEUED),
         t(Event.DoneNoChecksum, setOf(DOWNLOADING), MERGING),
-        t(Event.DoneChecksum, setOf(DOWNLOADING), VERIFYING),
-        t(Event.VerifyOk, setOf(VERIFYING), MERGING),
+        // A torrent is also checked against the files it already has, before or during a download.
+        t(Event.DoneChecksum, setOf(DOWNLOADING, PROBING), VERIFYING),
+        t(Event.VerifyOk, setOf(VERIFYING), MERGING, DOWNLOADING),
         t(Event.VerifyMismatch, setOf(VERIFYING), FAILED),
         t(Event.StreamAllOk, setOf(DOWNLOADING), MERGING),
         t(Event.StreamMissing, setOf(DOWNLOADING), NEEDS_ACTION, FAILED),

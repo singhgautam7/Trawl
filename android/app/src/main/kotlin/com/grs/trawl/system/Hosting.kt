@@ -21,6 +21,7 @@ import com.grs.trawl.data.Download
 import com.grs.trawl.data.State
 import com.grs.trawl.engine.DownloadEngine
 import com.grs.trawl.engine.Live
+import com.grs.trawl.torrent.TorrentStates
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
@@ -133,6 +134,11 @@ object Hosting {
         for (n in up) if (n.tag == "battery" || n.tag == "space") groupNotices[n.tag] = Notice(Channel.WAITING, "")
     }
 
+    /** A torrent is sharing: the locks stay while bytes move. */
+    fun bytesMoved() {
+        lastByteAt = SystemClock.elapsedRealtime()
+    }
+
     fun poke() {
         wake.trySend(Unit)
     }
@@ -195,6 +201,7 @@ object Hosting {
         running.remove(id)
         if (params.stopReason == JobParameters.STOP_REASON_USER) {
             command { it.pause(id) }
+            TorrentStates.onStop(id)
             return false
         }
         val again = core?.engine?.row(id)?.let(Policy::keeps) != false
@@ -327,7 +334,7 @@ object Hosting {
         }
         group("battery", Notices.battery(rows, s), s)
         group("space", Notices.noSpace(rows, s), s)
-        if (rows.none(Policy::wants) && rows.none { it.state == State.WAITING_NETWORK }) {
+        if (rows.none(Policy::downloading) && rows.none { it.state == State.WAITING_NETWORK }) {
             Notices.allDone(batchFiles, batchBytes, s)?.let { manager.notify("done", 0, notifier.build(it, s)) }
             batchFiles = 0
             batchBytes = 0
@@ -381,7 +388,7 @@ object Hosting {
         val next = HashMap<Int, Notification>()
         if (active) {
             val screenOff = s.bool("nt.hideWhenScreenOff") && !app.getSystemService(PowerManager::class.java).isInteractive
-            val children = if (each) rows.filter { it.state.holdsSlot || it.id in running.keys } else emptyList()
+            val children = if (each) rows.filter { it.state.holdsSlot || TorrentStates.isSharing(it) || it.id in running.keys } else emptyList()
             // With one each, the service still needs a notification of its own; jobs carry the children.
             if (!each || service != null || screenOff) next[Notifier.SUMMARY] = notifier.build(Notices.summary(rows, live, s), s, ongoing = true)
             for (d in children) {

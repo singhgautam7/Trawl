@@ -31,6 +31,13 @@ class EventHub(private val scope: CoroutineScope) {
     private val systemWake = Channel<Unit>(Channel.CONFLATED)
     private val bound = CompletableDeferred<Pair<Context, Core>>()
 
+    private val touched = MutableSharedFlow<Long>(extraBufferCapacity = 256, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** Something a row shows changed outside the engine: a torrent sharing. */
+    fun touch(id: Long) {
+        touched.tryEmit(id)
+    }
+
     /** Ids of finished rows whose file was gone at the last look. */
     @Volatile var missing: Set<Long> = emptySet()
 
@@ -57,7 +64,7 @@ class EventHub(private val scope: CoroutineScope) {
         val dirty = ConcurrentHashMap.newKeySet<Long>()
         val rowsWake = Channel<Unit>(Channel.CONFLATED)
         scope.launch {
-            merge(engine.rowsChanged.map { it.id }, engine.rowsRemoved).collect {
+            merge(engine.rowsChanged.map { it.id }, engine.rowsRemoved, touched).collect {
                 dirty += it
                 rowsWake.trySend(Unit)
             }
@@ -108,7 +115,9 @@ class EventHub(private val scope: CoroutineScope) {
             if (!d.state.holdsSlot) progress.forget(id)
             val row = Rows.row(d, progress.live(id), positions[id])
             // While it runs, a checkpoint changes only the numbers: that is progress, not a changed row.
-            val shape = if (d.state.holdsSlot) row.copy(doneBytes = 0, speed = 0, etaSec = 0, percent = 0) else row
+            val shape = if (!d.state.holdsSlot) row else row.copy(
+                doneBytes = 0, speed = 0, etaSec = 0, percent = 0, torrent = row.torrent?.copy(peers = 0, seeds = 0, upSpeed = 0, ratio = 0.0),
+            )
             if (sent.put(id, shape) != shape) changed += row
         }
         if (changed.isEmpty() && removed.isEmpty()) return null

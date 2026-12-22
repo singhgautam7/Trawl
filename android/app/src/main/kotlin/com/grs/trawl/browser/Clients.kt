@@ -1,5 +1,7 @@
 package com.grs.trawl.browser
 
+import com.grs.trawl.Graph
+import com.grs.trawl.channel.LaunchAction
 import android.Manifest
 import android.content.ClipData
 import android.content.Intent
@@ -106,7 +108,8 @@ private class PageClient(private val browser: Browser, private val tab: Tab) : W
         if (scheme == "http" || scheme == "https" || scheme == "about") return false
         when (scheme) {
             "file", "content", "javascript", "data", "blob" -> Unit
-            "magnet" -> browser.message("E-35", mapOf("scheme" to scheme))
+            "magnet" -> if (browser.settings.bool("tr.enabled")) Graph.deliver(LaunchAction("torrent", request.url.toString()))
+            else browser.message("E-35", mapOf("scheme" to scheme))
             // A frame may not send the person to another app unless they tapped in it.
             else -> if (request.isForMainFrame || request.hasGesture()) browser.otherApp(tab, request.url.toString(), request.hasGesture())
         }
