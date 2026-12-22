@@ -45,6 +45,9 @@ class BrowserApiImpl(private val browser: suspend () -> Browser) : BrowserApi {
     override suspend fun specFor(foundId: String): AddSpec = browser().specFor(foundId)
     override fun answerPrompt(promptId: String, allow: Boolean, remember: Boolean) = act { answerPrompt(promptId, allow, remember) }
 
+    override fun signIn(promptId: String, username: String, password: String, save: Boolean) = act { signIn(promptId, username, password, save) }
+    override fun shareLink() = act { shareLink() }
+
     override suspend fun bookmarks(folderId: Long?, search: String?): List<Bookmark> = io { b ->
         b.data.bookmarks(folderId, search, b.settings.bool("br.bm.foldersFirst")).map { (row, count) ->
             Bookmark(row.id, row.title, row.isFolder, count.toLong(), row.url, row.parentId)

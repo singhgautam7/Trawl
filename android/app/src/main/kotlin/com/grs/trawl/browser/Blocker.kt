@@ -40,6 +40,8 @@ class Blocker(
     private val useFilterLists: suspend () -> Unit,
     /** Called with true when some list should be kept fresh. */
     private val schedule: (Boolean) -> Unit = {},
+    /** Called with the ids of the lists that are on. */
+    private val listsOn: suspend (List<String>) -> Unit = {},
 ) {
     @Volatile private var listed: RuleSet? = null
     @Volatile private var own: RuleSet? = null
@@ -74,6 +76,7 @@ class Blocker(
         }
         listed = set.takeIf { it.size > 0 }
         schedule(on.isNotEmpty() && settings.bool("ad.autoUpdate"))
+        listsOn(on.map { it.id })
     }
 
     private fun isFilterList(file: File) = file.bufferedReader().useLines { lines ->

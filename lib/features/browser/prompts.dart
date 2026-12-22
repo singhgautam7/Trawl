@@ -1,4 +1,5 @@
-// What a page may ask: camera, microphone, location, another app, a download, a block list.
+// What a page may ask: camera, microphone, location, another app, a download, a sign-in, a block list.
+// Also the picture a long press picked.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,6 +24,20 @@ Future<void> showBrowserPrompt(BuildContext context, WidgetRef ref, BrowserPromp
   switch (e.type) {
     case 'download':
       await _download(context, ref, e, incognito, answer);
+    case 'image':
+      // The long press already asked for it; closing the editor is the No.
+      await answer(true, false);
+      final spec = e.spec;
+      if (spec == null || !context.mounted) return;
+      if (_skips(ref, 'image')) {
+        await _add(context, ref, spec);
+      } else {
+        await browserSheet<void>(context, incognito, (_) => EditorSheet(base: spec));
+      }
+    case 'signIn':
+      final who = await browserSheet<(String, String, bool)>(context, incognito, (_) => _SignInSheet(host: e.host, incognito: incognito));
+      if (who == null) return answer(false, false);
+      if (context.mounted) await browse(context, ref, (a) => a.signIn(e.promptId, who.$1, who.$2, who.$3));
     case 'blockList':
       // Asked once (D12): either answer is remembered.
       final yes = await browserSheet<bool>(context, incognito, (c) => KitSheet(
@@ -81,22 +96,9 @@ Future<void> _download(
 ) async {
   final spec = e.spec;
   if (spec == null) return answer(false, false);
-  final downloads = ref.read(downloadsApiProvider);
-  final root = Navigator.of(context, rootNavigator: true);
-  Future<void> add() async {
-    final r = await guard(context, () => downloads.add(spec));
-    if (r == null) return;
-    if (r.ok) {
-      showAddedSnack(root, downloads, [if (r.id != null) r.id!]);
-    } else if (context.mounted) {
-      showResult(context, r);
-    }
-  }
-
-  final skip = ref.read(settingProvider('br.skipEditorFor'));
-  if (skip is List && skip.contains('site')) {
+  if (_skips(ref, 'site')) {
     await answer(true, false);
-    if (context.mounted) await add();
+    if (context.mounted) await _add(context, ref, spec);
     return;
   }
   final name = spec.name ?? nameFromUrl(spec.url);
@@ -125,8 +127,71 @@ Future<void> _download(
   await answer(how != null, false);
   if (how == null || !context.mounted) return;
   if (how) {
-    await add();
+    await _add(context, ref, spec);
   } else {
     await browserSheet<void>(context, incognito, (_) => EditorSheet(base: spec));
   }
+}
+
+/// Whether `br.skipEditorFor` says this tap adds without asking.
+bool _skips(WidgetRef ref, String tap) {
+  final skip = ref.read(settingProvider('br.skipEditorFor'));
+  return skip is List && skip.contains(tap);
+}
+
+Future<void> _add(BuildContext context, WidgetRef ref, AddSpec spec) async {
+  final downloads = ref.read(downloadsApiProvider);
+  final root = Navigator.of(context, rootNavigator: true);
+  final r = await guard(context, () => downloads.add(spec));
+  if (r == null) return;
+  if (r.ok) {
+    showAddedSnack(root, downloads, [if (r.id != null) r.id!]);
+  } else if (context.mounted) {
+    showResult(context, r);
+  }
+}
+
+/// A page asks for a user name and password. Pops them, or null when closed.
+class _SignInSheet extends StatefulWidget {
+  const _SignInSheet({required this.host, required this.incognito});
+  final String host;
+  final bool incognito;
+
+  @override
+  State<_SignInSheet> createState() => _SignInSheetState();
+}
+
+class _SignInSheetState extends State<_SignInSheet> {
+  final _user = TextEditingController();
+  final _password = TextEditingController();
+  var _save = false;
+
+  @override
+  void dispose() {
+    _user.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => KitSheet(
+    title: 'Sign in',
+    description: '${widget.host} asks for a user name and password.',
+    actions: sheetButtons(
+      secondary: 'Cancel',
+      onSecondary: () => Navigator.of(context).pop(),
+      primary: 'Sign in',
+      onPrimary: () => Navigator.of(context).pop((_user.text, _password.text, _save)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: TrawlSpace.md,
+      children: [
+        KitField(label: 'User name', controller: _user, autofocus: true),
+        KitField(label: 'Password', controller: _password, obscure: true),
+        // Nothing is kept from an incognito tab.
+        if (!widget.incognito) KitCheck(value: _save, label: 'Save password', onChanged: (v) => setState(() => _save = v)),
+      ],
+    ),
+  );
 }

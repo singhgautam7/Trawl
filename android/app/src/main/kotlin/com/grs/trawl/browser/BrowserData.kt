@@ -1,6 +1,7 @@
 package com.grs.trawl.browser
 
 import com.grs.trawl.data.BookmarkEntity
+import com.grs.trawl.data.Credential
 import com.grs.trawl.data.HistoryEntry
 import com.grs.trawl.data.SiteRuleEntity
 import com.grs.trawl.data.TabEntity
@@ -49,6 +50,13 @@ class BrowserData(private val db: TrawlDb, private val thumbDir: File, private v
 
     suspend fun deleteHistory(ids: List<Long>) = ids.chunked(500).forEach { db.history().delete(it) }
     suspend fun clearHistory() = db.history().clear()
+
+    // ── sign-ins ─────────────────────────────────────────────────────────
+
+    /** Only when the person ticks "Save password". The downloads from this host use it too. */
+    suspend fun saveSignIn(host: String, username: String, secret: ByteArray, incognito: Boolean) {
+        if (!incognito) db.downloads().putCredential(Credential(downloadId = null, host = host, username = username, secret = secret))
+    }
 
     // ── bookmarks ────────────────────────────────────────────────────────
 

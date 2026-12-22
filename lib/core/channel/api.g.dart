@@ -3209,7 +3209,7 @@ class PageEvent extends TrawlEvent {
   }
 }
 
-/// The page asks for something. type: camera, microphone, location, popup, externalApp, download, blockList.
+/// The page asks for something. type: camera, microphone, location, popup, externalApp, download, blockList, signIn, image.
 class BrowserPromptEvent extends TrawlEvent {
   BrowserPromptEvent({
     required this.promptId,
@@ -4839,6 +4839,42 @@ class BrowserApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[promptId, allow, remember]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Answers a "signIn" prompt. [save] keeps it for this host.
+  Future<void> signIn(String promptId, String username, String password, bool save) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.BrowserApi.signIn$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[promptId, username, password, save]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// The page's address, in Android's share sheet.
+  Future<void> shareLink() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.BrowserApi.shareLink$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
         pigeonVar_replyList,

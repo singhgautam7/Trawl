@@ -582,6 +582,10 @@ class FakeBrowser extends BrowserApi {
   @override
   Future<void> answerPrompt(String promptId, bool allow, bool remember) async => t.log.add('prompt:$promptId:$allow');
   @override
+  Future<void> signIn(String promptId, String username, String password, bool save) async => t.log.add('signIn:$promptId');
+  @override
+  Future<void> shareLink() async => t.log.add('shareLink');
+  @override
   Future<List<Bookmark>> bookmarks(int? folderId, String? search) async => _bookmarks
       .where((b) => b.parentId == folderId && (search == null || b.title.toLowerCase().contains(search.toLowerCase())))
       .toList();

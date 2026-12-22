@@ -190,6 +190,47 @@ void main() {
 
   AddSpec spec() => AddSpec(url: 'https://files.example.org/subs.zip', headers: [], startNow: true, scheduled: false);
 
+  testWidgets('a page sign-in sends what was typed, and closing the sheet cancels', (t) async {
+    final b = await openBrowser(t);
+    await send(t, b, BrowserPromptEvent(promptId: 's1', type: 'signIn', host: 'files.example.org'));
+    expect(find.text('files.example.org asks for a user name and password.'), findsOneWidget);
+    await t.enterText(find.byType(TextField).at(find.byType(TextField).evaluate().length - 2), 'ana');
+    await t.enterText(find.byType(TextField).last, 'secret');
+    await tap(t, 'Save password');
+    await tap(t, find.text('Sign in').last); // the first is the title
+    await send(t, b, BrowserPromptEvent(promptId: 's2', type: 'signIn', host: 'files.example.org'));
+    await tap(t, 'Cancel');
+    expect(b.log, ['signIn:s1:ana:secret:true', 'prompt:s2:false:false']);
+  });
+
+  testWidgets('an incognito sign-in cannot be saved', (t) async {
+    final b = await openBrowser(t, page: pageState(incognito: true));
+    await send(t, b, BrowserPromptEvent(promptId: 's', type: 'signIn', host: 'files.example.org'));
+    expect(find.text('Save password'), findsNothing);
+  });
+
+  testWidgets('a long press on an image opens the editor, or adds when the editor is skipped', (t) async {
+    final b = await openBrowser(t);
+    await send(t, b, BrowserPromptEvent(promptId: 'i1', type: 'image', host: 'img.example.org', spec: spec()));
+    expect(find.byType(EditorSheet), findsOneWidget);
+    expect(b.downloads.added, isEmpty);
+  });
+
+  testWidgets('a long press on an image adds at once when told to', (t) async {
+    final b = await openBrowser(t, engine: {'br.skipEditorFor': ['image']});
+    await send(t, b, BrowserPromptEvent(promptId: 'i2', type: 'image', host: 'img.example.org', spec: spec()));
+    expect(find.byType(EditorSheet), findsNothing);
+    expect(b.downloads.added.single.url, spec().url);
+    await drain(t);
+  });
+
+  testWidgets('Share link opens the share sheet', (t) async {
+    final b = await openBrowser(t);
+    await tap(t, button('Page tools'));
+    await tap(t, 'Share link');
+    expect(b.log, ['shareLink']);
+  });
+
   testWidgets('a download the site starts can be added', (t) async {
     final b = await openBrowser(t);
     await send(t, b, BrowserPromptEvent(promptId: 'd1', type: 'download', host: 'movies.example.org', spec: spec()));

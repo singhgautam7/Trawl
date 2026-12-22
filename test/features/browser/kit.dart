@@ -157,6 +157,10 @@ class Web extends FakeBrowser {
   @override
   Future<void> answerPrompt(String promptId, bool allow, bool remember) => _do('prompt:$promptId:$allow:$remember', null);
   @override
+  Future<void> signIn(String promptId, String username, String password, bool save) => _do('signIn:$promptId:$username:$password:$save', null);
+  @override
+  Future<void> shareLink() => _do('shareLink', null);
+  @override
   Future<List<Bookmark>> bookmarks(int? folderId, String? search) async => broken
       ? throw Exception('broken')
       : [

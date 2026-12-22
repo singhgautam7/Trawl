@@ -532,6 +532,12 @@ abstract class BrowserApi {
   /// Answers a BrowserPrompt event.
   void answerPrompt(String promptId, bool allow, bool remember);
 
+  /// Answers a "signIn" prompt. [save] keeps it for this host.
+  void signIn(String promptId, String username, String password, bool save);
+
+  /// The page's address, in Android's share sheet.
+  void shareLink();
+
   @async
   List<Bookmark> bookmarks(int? folderId, String? search);
   @async
@@ -790,7 +796,7 @@ class PageEvent extends TrawlEvent {
   final PageState state;
 }
 
-/// The page asks for something. type: camera, microphone, location, popup, externalApp, download, blockList.
+/// The page asks for something. type: camera, microphone, location, popup, externalApp, download, blockList, signIn, image.
 class BrowserPromptEvent extends TrawlEvent {
   BrowserPromptEvent({required this.promptId, required this.type, required this.host, this.detail, this.spec});
   final String promptId;

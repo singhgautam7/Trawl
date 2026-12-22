@@ -144,6 +144,7 @@ class PageToolsSheet extends ConsumerWidget {
                 copyText(url);
                 showTrawlSnackBar(context, 'Link copied');
               }),
+              iconRow(context, Icons.share_rounded, 'Share link', () => close((a) => a.shareLink())),
               iconRow(context, Icons.open_in_new_rounded, 'Open in app', () {
                 guard(context, () => ref.read(systemApiProvider).openUrl(url));
                 Navigator.of(context).pop();

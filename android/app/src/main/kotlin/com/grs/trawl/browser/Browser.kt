@@ -14,16 +14,19 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
+import android.webkit.HttpAuthHandler
 import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.widget.FrameLayout
 import androidx.webkit.ProfileStore
+import androidx.webkit.UserAgentMetadata
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -41,6 +44,8 @@ import com.grs.trawl.channel.HeaderPair
 import com.grs.trawl.channel.MessageEvent
 import com.grs.trawl.channel.PageEvent
 import com.grs.trawl.channel.PageState
+import com.grs.trawl.data.Vault
+import com.grs.trawl.engine.StoredCredential
 import com.grs.trawl.files.Kinds
 import com.grs.trawl.files.Names
 import java.io.File
@@ -73,6 +78,7 @@ class Tab(val id: Long, val incognito: Boolean) {
 
     /** The host of the page, read on WebView's request thread. */
     @Volatile var pageHost = ""
+    @Volatile var pageSecure = false
     @Volatile var finder = Finder()
     val blocked = AtomicInteger()
 }
@@ -144,6 +150,10 @@ class Browser private constructor(
         scope.launch {
             settings.changes.filter { it.startsWith("br.") }.collect { tabs.forEach { t -> t.web?.let { configure(it, t) } } }
         }
+        scope.launch {
+            // A WebView reads these when it is made.
+            settings.changes.filter { it == "br.darkMode" || it == "br.stripHeaders" }.collect { remake() }
+        }
         scope.launch(Dispatchers.IO) { blocker.reload() }
     }
 
@@ -151,7 +161,7 @@ class Browser private constructor(
 
     fun attach(view: FrameLayout) {
         container = view
-        tabs.forEach { t -> (t.web?.context as? MutableContextWrapper)?.baseContext = view.context }
+        tabs.forEach { t -> (t.web?.context as? MutableContextWrapper)?.baseContext = themed(view.context) }
         show()
         askForBlockList()
     }
@@ -161,7 +171,7 @@ class Browser private constructor(
         active?.let(::snapshot)
         view.removeAllViews()
         container = null
-        tabs.forEach { t -> (t.web?.context as? MutableContextWrapper)?.baseContext = app }
+        tabs.forEach { t -> (t.web?.context as? MutableContextWrapper)?.baseContext = themed(app) }
         secureScreen(false)
         flushBlocked()
         save()
@@ -194,11 +204,19 @@ class Browser private constructor(
 
     // ── WebViews ─────────────────────────────────────────────────────────
 
+    /** Android tells a page it is dark by the theme of its context, so "Always on" gives it a dark one. */
+    private fun themed(base: Context): Context =
+        if (settings.string("br.darkMode") == "on") ContextThemeWrapper(base, android.R.style.Theme_DeviceDefault_NoActionBar) else base
+
     /** The tab's WebView, made again if it was dropped. */
     internal fun web(t: Tab, load: Boolean = true): WebView {
         t.used = ++clock
         t.web?.let { return it }
-        val web = WebView(MutableContextWrapper(container?.context ?: app))
+        val web = PageWebView(
+            MutableContextWrapper(themed(container?.context ?: app)),
+            canPull = { t.url.isNotEmpty() && settings.bool("br.pullRefresh") },
+            pulled = { if (active === t) reload() },
+        )
         // The profile has to be chosen before anything else touches the view.
         if (t.incognito && profiles) {
             WebViewCompat.setProfile(web, privateProfile)
@@ -223,10 +241,18 @@ class Browser private constructor(
         tabs.filter { it.web != null && it.id != activeId }
             .sortedByDescending { it.used }
             .drop(keep - 1)
-            .forEach { t ->
-                t.saved = Bundle().also { t.web?.saveState(it) }
-                drop(t)
-            }
+            .forEach(::sleep)
+    }
+
+    private fun sleep(t: Tab) {
+        t.saved = Bundle().also { t.web?.saveState(it) }
+        drop(t)
+    }
+
+    private fun remake() {
+        tabs.filter { it.web != null }.forEach(::sleep)
+        show()
+        changed()
     }
 
     internal fun drop(t: Tab) {
@@ -272,12 +298,28 @@ class Browser private constructor(
             loadWithOverviewMode = true
             userAgentString = userAgent(t)
         }
+        if (settings.bool("br.stripHeaders")) stripHeaders(web.settings)
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(web.settings, settings.string("br.darkMode") != "off")
         }
         val manager = cookieManager(t)
         if (profiles && t.incognito) manager.setAcceptCookie(settings.bool("br.cookies")) else acceptCookies()
         manager.setAcceptThirdPartyCookies(web, !settings.bool("br.thirdPartyCookies"))
+    }
+
+    /** Takes away what says "a WebView inside an app": X-Requested-With and the WebView client hint. */
+    @Suppress("DEPRECATION") // newer WebViews drop the header themselves
+    private fun stripHeaders(s: WebSettings) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+            WebSettingsCompat.setRequestedWithHeaderOriginAllowList(s, emptySet())
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+            val had = WebSettingsCompat.getUserAgentMetadata(s)
+            val brands = had.brandVersionList.filterNot { it.brand == "Android WebView" }
+            if (brands.isNotEmpty()) {
+                WebSettingsCompat.setUserAgentMetadata(s, UserAgentMetadata.Builder(had).setBrandVersionList(brands).build())
+            }
+        }
     }
 
     internal fun signalHeaders(): Map<String, String> = buildMap {
@@ -324,6 +366,7 @@ class Browser private constructor(
         val at = tabs.indexOfFirst { it.id == activeId }
         for (t in gone) {
             cancelPrompts(t.id)
+            signIns.filterValues { it.first == t.id }.keys.toList().forEach { answerPrompt(it, false, false) }
             if (t.incognito) t.web?.clearCache(true)
             drop(t)
             data.thumbFile(t.id, t.incognito)?.let { f -> scope.launch(Dispatchers.IO) { f.delete() } }
@@ -625,11 +668,42 @@ class Browser private constructor(
     }
 
     fun answerPrompt(id: String, allow: Boolean, remember: Boolean) {
+        signIns.remove(id)?.second?.invoke(null, false)
         prompts.remove(id)?.second?.invoke(allow, remember)
     }
 
     internal fun cancelPrompts(tabId: Long) {
         prompts.filterValues { it.first == tabId }.keys.toList().forEach { prompts.remove(it)?.second?.invoke(false, false) }
+    }
+
+    // ── a page's sign-in ─────────────────────────────────────────────────
+
+    /** Kept apart from [prompts]: the page's own start must not answer them, only the person or closing the tab. */
+    private val signIns = HashMap<String, Pair<Long, (StoredCredential?, Boolean) -> Unit>>()
+
+    internal fun signIn(t: Tab, host: String, handler: HttpAuthHandler) {
+        fun ask() {
+            val id = "p${++nextPrompt}"
+            signIns[id] = t.id to { who, save ->
+                if (who == null) {
+                    handler.cancel()
+                } else {
+                    if (save) scope.launch(Dispatchers.IO) { data.saveSignIn(host, who.username, Vault().seal(who.password), t.incognito) }
+                    handler.proceed(who.username, who.password)
+                }
+            }
+            Graph.events.publish(BrowserPromptEvent(id, "signIn", host, null, null))
+        }
+        // A saved one is tried once, and only for the page's own site over a secure connection.
+        if (t.incognito || !handler.useHttpAuthUsernamePassword() || host != t.pageHost || !t.pageSecure) return ask()
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) { core.store.credential(NO_DOWNLOAD, host) }
+            if (saved != null) handler.proceed(saved.username, saved.password) else ask()
+        }
+    }
+
+    fun signIn(id: String, username: String, password: String, save: Boolean) {
+        signIns.remove(id)?.second?.invoke(StoredCredential(username, password), save)
     }
 
     /** D12: once, the first time the browser is opened with no list on. */
@@ -677,6 +751,23 @@ class Browser private constructor(
         changed()
     }
 
+    /** Android's share sheet, with the page's address. */
+    fun shareLink() {
+        val url = active?.url?.takeIf { it.isNotEmpty() } ?: return
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url)
+        app.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    // ── a long press on a picture ────────────────────────────────────────
+
+    /** False when it is not one Trawl can fetch, so the page keeps the long press. */
+    internal fun image(t: Tab, url: String): Boolean {
+        val parsed = url.toHttpUrlOrNull() ?: return false
+        if (Finder.unsupported(t.pageHost) || Finder.unsupported(parsed.host)) return false
+        prompt(t, "image", parsed.host, spec = spec(t, url, null, "photo")) { _, _ -> }
+        return true
+    }
+
     fun addToHomeScreen() {
         val t = active ?: return
         if (t.incognito || t.url.isEmpty()) return
@@ -700,6 +791,7 @@ class Browser private constructor(
         private const val PUSH_MS = 200L
         private const val ASK_DELAY_MS = 500L
         private const val MAX_PLAYLIST = 2L * 1024 * 1024
+        private const val NO_DOWNLOAD = -1L
 
         fun host(url: String) = url.toHttpUrlOrNull()?.host.orEmpty()
 
@@ -717,6 +809,8 @@ class Browser private constructor(
             File(app.filesDir, "blocklists"), core.db, core.settings, data, { core.clients.client() },
             useFilterLists = { core.settings.set("ad.filterLists", true) },
             schedule = { on -> ListUpdateWorker.schedule(app, on, core.settings.long("ad.updateEvery")) },
+            // The settings row counts them. Written only when it differs, as every "ad." change reads the lists again.
+            listsOn = { ids -> if (core.settings.list("ad.lists").toSet() != ids.toSet()) core.settings.set("ad.lists", ids) },
         )
 
         /** Call on the main thread, once. */

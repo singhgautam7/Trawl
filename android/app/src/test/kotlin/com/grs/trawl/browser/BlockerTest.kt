@@ -40,8 +40,9 @@ class BlockerTest {
     }
     private val data by lazy { BrowserData(db, File("thumbs")) }
     private var fresh = false
+    private var on = emptyList<String>()
     private val blocker by lazy {
-        Blocker(tmp.root, db, settings, data, { OkHttpClient() }, { values["ad.filterLists"] = "true" }, { fresh = it })
+        Blocker(tmp.root, db, settings, data, { OkHttpClient() }, { values["ad.filterLists"] = "true" }, { fresh = it }, { on = it })
     }
     private val ad = Req("https://ads.test/x.js", "ads.test", "page.test", ReqType.SCRIPT)
 
@@ -65,6 +66,7 @@ class BlockerTest {
         assertTrue(blocker.blocks(ad))
         assertTrue(fresh)
         assertEquals(1, blocker.lists().single { it.id == "t" }.rules)
+        assertEquals(listOf("t"), on) // what the settings row counts
         assertNull(blocker.setEnabled("t", false))
         assertFalse(blocker.blocks(ad))
     }
