@@ -265,6 +265,24 @@ class DiskFileStoreTest {
         assertEquals("movie (1).mp4", again.name)
     }
 
+    @Test fun aCopyWhoseSourceWasLeftByAKillIsSettledAtStart() {
+        val w = store.openWork(dl()).also { it.writeAt(0, bytes(9), 9); it.close() }
+        val done = store.finish(dl(uri = w.uri), false)
+        val copy = store.copy(done.uri, "media:Download/Trawl/Music")
+        store.settleCopies(setOf(done.uri)) // the row still points at the source: nothing goes
+        assertTrue(store.exists(done.uri))
+        store.settleCopies(setOf(copy.uri))
+        assertFalse(store.exists(done.uri))
+        assertTrue(store.exists(copy.uri))
+    }
+
+    @Test fun phoneStorageBuildsTheFileInTheAppAndThenPutsItInPlace() {
+        settings.map["fs.tempLocation"] = "phone"
+        val w = store.openWork(dl()).also { it.writeAt(0, bytes(9), 9); it.close() }
+        assertTrue(w.uri, w.uri.contains("/work/"))
+        assertArrayEquals(bytes(9), file(store.finish(dl(uri = w.uri), false).uri).readBytes())
+    }
+
     @Test fun copyKeepsTheSource() {
         val w = store.openWork(dl()).also { it.writeAt(0, bytes(9), 9); it.close() }
         val done = store.finish(dl(uri = w.uri), false)

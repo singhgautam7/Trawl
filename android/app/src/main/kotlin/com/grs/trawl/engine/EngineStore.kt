@@ -49,4 +49,7 @@ interface EngineStore {
 
     /** Adds to the (day, host, kind) row, creating it when missing. */
     suspend fun addStat(day: Int, host: String, kind: String, bytes: Long, files: Int, failed: Int, activeMs: Long)
+
+    /** A line for the diagnostics log, which is kept only while `pv.diagLog` is on. */
+    suspend fun log(downloadId: Long, at: Long, kind: String, text: String) {}
 }

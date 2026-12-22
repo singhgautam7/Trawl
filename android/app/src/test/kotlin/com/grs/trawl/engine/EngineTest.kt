@@ -52,6 +52,78 @@ class EngineTest {
     fun awaitState(id: Long, s: State, ms: Long = 20_000) = until("$id to be $s", ms) { state(id) == s }
     fun sha(name: String) = files.sha(files.result(name)!!)
 
+    @Test fun `a finished file is moved before the row says finished`() {
+        settings.set("fs.moveOnFinish.enabled", true); settings.set("fs.moveOnFinish.target", "media:Other")
+        srv.add("/f.bin", Res(100_000))
+        boot()
+        val d = add("/f.bin")
+        awaitState(d.id, State.COMPLETED)
+        assertEquals("mem://done/media:Other/f.bin", engine.row(d.id)!!.fileUri)
+        assertEquals("media:Other", engine.row(d.id)!!.folderUri)
+        assertEquals(setOf("mem://done/media:Other/f.bin"), files.finished.keys.toSet())
+    }
+
+    @Test fun `a move that fails leaves the file, finishes the row and says so`() {
+        settings.set("fs.moveOnFinish.enabled", true); settings.set("fs.moveOnFinish.target", "media:Other")
+        files.refuseCopy = true
+        srv.add("/f.bin", Res(100_000))
+        val said = java.util.concurrent.CopyOnWriteArrayList<String>()
+        scope.launch { engine.messages.collect { said += it.errorId } }
+        boot()
+        val d = add("/f.bin")
+        awaitState(d.id, State.COMPLETED)
+        until("a message") { said == listOf("E-42") }
+        assertEquals("mem://done/media:Download/f.bin", engine.row(d.id)!!.fileUri)
+        assertNotNull(files.result("f.bin"))
+    }
+
+    @Test fun `remove when done drops the entry, keeps the file and counts it`() {
+        settings.set("dl.removeWhenDone", true)
+        srv.add("/f.bin", Res(100_000))
+        boot()
+        val d = add("/f.bin")
+        until("gone") { engine.row(d.id) == null && store.rows.isEmpty() }
+        assertNotNull(files.result("f.bin"))
+        assertEquals(1L, store.stats.values.sumOf { it[1] })
+    }
+
+    @Test fun `clean up takes old finished entries, and failed ones only when asked, and no file`() {
+        srv.add("/f.bin", Res(100_000))
+        boot()
+        val done = add("/f.bin")
+        val failed = add("/missing.bin")
+        awaitState(done.id, State.COMPLETED)
+        awaitState(failed.id, State.FAILED)
+        val old = System.currentTimeMillis() - 3 * 86_400_000L
+        runBlocking {
+            engine.edit(done.id) { it.copy(completedAt = old) }
+            engine.edit(failed.id) { it.copy(addedAt = old, lastProgressAt = old) }
+            engine.cleanUp() // never
+            settings.set("dl.cleanupDays", 7); engine.cleanUp() // not old enough
+            settings.set("dl.cleanupDays", 2); engine.cleanUp { true } // spared
+        }
+        assertEquals(2, engine.snapshot().size)
+        runBlocking { engine.cleanUp() }
+        assertEquals(listOf(failed.id), engine.snapshot().map { it.id })
+        assertNotNull(files.result("f.bin"))
+        settings.set("dl.cleanupFailed", true)
+        runBlocking { engine.cleanUp() }
+        assertEquals(emptyList<Long>(), engine.snapshot().map { it.id })
+    }
+
+    @Test fun `the log is written only when on, and without the query`() {
+        srv.add("/f.bin", Res(100_000))
+        boot()
+        awaitState(add("/f.bin").id, State.COMPLETED)
+        assertEquals(emptyList<String>(), store.logs.toList())
+        settings.set("pv.diagLog", true)
+        val d = runBlocking { engine.add(AddRequest(srv.url("/f.bin") + "?token=secret", name = "g.bin"))!! }
+        awaitState(d.id, State.COMPLETED)
+        runBlocking { engine.drain() }
+        assertEquals(listOf("start", "finish"), store.logs.map { it.substringBefore(' ') })
+        assertFalse(store.logs.toString(), "secret" in store.logs.toString())
+    }
+
     @Test fun `frozen stops what runs, starts nothing and lets it carry on after`() {
         val res = srv.add("/f.bin", Res(1_200_000, onBody = { _, _ -> Thread.sleep(20) }))
         boot()

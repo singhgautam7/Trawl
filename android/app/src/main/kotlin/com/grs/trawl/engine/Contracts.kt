@@ -35,6 +35,11 @@ interface FileStore {
     fun exists(uri: String): Boolean
     fun rename(uri: String, name: String): SavedFile
     fun move(uri: String, toFolder: String): SavedFile
+    /** The first half of a move: a checked copy, safe against a kill. [dropSource] ends it once the copy is noted. */
+    fun copy(uri: String, toFolder: String): SavedFile
+    fun dropSource(uri: String) { delete(uri) }
+    /** At start: deletes a source whose copy is in [inUse] while the source itself no longer is. */
+    fun settleCopies(inUse: Set<String>) {}
     /** A name free in the folder and not in [taken]: `name (1).ext`. */
     fun freeName(folderUri: String, name: String, taken: Set<String>): String
     fun freeBytes(folderUri: String): Long
