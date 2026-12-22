@@ -178,6 +178,7 @@ class RowShell extends StatelessWidget {
     this.match = '',
     this.enabled = true,
     this.onTap,
+    this.leading,
     this.trailing,
     this.below,
   });
@@ -187,6 +188,7 @@ class RowShell extends StatelessWidget {
   final String match;
   final bool enabled;
   final VoidCallback? onTap;
+  final Widget? leading;
   final Widget? trailing;
   final Widget? below;
 
@@ -212,6 +214,7 @@ class RowShell extends StatelessWidget {
           children: [
             Row(
               children: [
+                if (leading case final l?) Padding(padding: const EdgeInsets.only(right: TrawlSpace.md), child: l),
                 Expanded(child: words),
                 if (trailing case final t?) ...[
                   const SizedBox(width: TrawlSpace.md),

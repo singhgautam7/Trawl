@@ -41,7 +41,14 @@ class DownloadCommands {
   Future<void> recheck(int id) => _run(_container.read(torrentsApiProvider).recheck(id));
   Future<void> reannounce(int id) => _run(_container.read(torrentsApiProvider).reannounce(id));
   Future<void> share(List<int> ids) => _run(_api.share(ids));
+  Future<void> shareLinks(List<int> ids) => _run(_api.shareLinks(ids));
+  Future<void> openFolder(int id) => _run(_api.openFolder(id));
+  Future<bool> edit(int id, AddSpec spec) => _run(_api.editSpec(id, spec));
   Future<void> redownload(int id) => _run(_api.redownload(id));
+  Future<void> saveTorrentFile(int id) async {
+    if (await _run(_container.read(torrentsApiProvider).saveTorrentFile(id))) say('Torrent file saved');
+  }
+
   Future<void> setScheduled(List<int> ids, bool on) => _run(_api.setScheduled(ids, on));
 
   Future<void> verify(int id) async {
@@ -77,10 +84,11 @@ class DownloadCommands {
 
   Future<String?> link(int id) async => (await _api.details(id))?.url;
 
-  Future<void> copyLink(int id, {String? said}) async {
-    final url = await link(id);
-    if (url == null) return;
-    await Clipboard.setData(ClipboardData(text: url));
-    say(said ?? 'Link copied');
+  /// One link per line. A torrent's link is its magnet.
+  Future<void> copyLinks(List<int> ids, {required String said}) async {
+    final urls = [for (final id in ids) ?await link(id)];
+    if (urls.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: urls.join('\n')));
+    say(said);
   }
 }

@@ -319,7 +319,6 @@ Widget cardButtons(List<(String, IconData?, VoidCallback?)> items, {double heigh
           type: i == 0 ? AppButtonType.primary : AppButtonType.normal,
           height: height,
           onPressed: b.$3,
-          fitLabel: true,
         ),
       ),
   ],

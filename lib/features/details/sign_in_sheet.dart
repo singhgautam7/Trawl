@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/routes.dart';
 import '../../core/data/apis.dart';
 import '../../core/data/downloads.dart';
 import '../../core/errors/error_table.dart';
 import '../../shared/widgets/timed_snackbar.dart';
 import '../add/kit.dart';
+import '../browser/open_browser.dart';
 
 /// Asks for a user name and password for download [id] (board I-SignIn).
 Future<void> showSignInSheet(BuildContext context, int id) =>
@@ -56,7 +56,7 @@ class _SignInSheetState extends ConsumerState<SignInSheet> {
           final router = GoRouter.of(context);
           Navigator.of(context).pop();
           ref.read(downloadsApiProvider).details(widget.id).then((d) {
-            if (d != null) router.push(Routes.browser, extra: d.url);
+            if (d != null) openBrowser(router, input: d.url);
           });
         },
         primary: 'Sign in',

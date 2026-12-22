@@ -11,11 +11,15 @@ class SettingsChoice<T> {
   final String label;
   final String? subtitle;
   final IconData icon;
+
+  /// Drawn in place of [icon], such as a logo in its own colours.
+  final Widget? glyph;
   const SettingsChoice({
     required this.value,
     required this.label,
     required this.icon,
     this.subtitle,
+    this.glyph,
   });
 }
 
@@ -74,12 +78,25 @@ class SettingsChoiceSheet<T> extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    SquircleIcon(
-                      icon: c.icon,
-                      color: isSel ? cs.primary : cs.onSurfaceVariant,
-                      size: 18,
-                      padding: 8,
-                    ),
+                    if (c.glyph case final g?)
+                      // Light in both themes: logos are drawn for a light ground.
+                      Container(
+                        width: 34,
+                        height: 34,
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: cs.brightness == Brightness.dark ? cs.inverseSurface : cs.surfaceContainerLowest,
+                          borderRadius: TrawlShape.mediumR,
+                        ),
+                        child: FittedBox(child: g),
+                      )
+                    else
+                      SquircleIcon(
+                        icon: c.icon,
+                        color: isSel ? cs.primary : cs.onSurfaceVariant,
+                        size: 18,
+                        padding: 8,
+                      ),
                     const SizedBox(width: TrawlSpace.md),
                     Expanded(
                       child: Column(

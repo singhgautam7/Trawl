@@ -37,6 +37,9 @@ What is left is testing, and these small gaps:
 - A magnet whose trackers are down relies on the DHT alone. A first try on a cold DHT can pass the 2 minutes (seen on the phone and the emulator when Debian's tracker was down); the next try took 8 seconds.
 - Not seen on a device yet: sharing (seeding) with real peers, weekly backup, link import, usage access, floating window sizes, WorkManager path, `onTimeout`, reboot, storage that refuses `rw`, 32-bit, Android 10, 12 and 13. From the settings work: daily clean-up, the notification of an auto-removed download, close when done, keep screen on, log sharing.
 - OnePlus and Oppo phones swap in their own keyboard for passwords, and it missed the request to close, which left a black screen after a page sign-in. `PasswordFocus` asks once more; put it around any new password field.
+- `enableSuggestions: false` on a text field makes Android treat it as a password, and OnePlus then opens its secure keyboard. Never use it outside passwords.
+- Seen on the phone on 22 Dec 2026, second round: browser bars, Reload, pull to refresh, last tab, address keyboard, engine logos, wallpaper row, selection, Open folder, Share link (up to Android's share sheet), Undo at 6 seconds. 14 HTTP downloads matched their source by SHA-256, one of them paused, resumed and killed on the way. Removing with "Also delete the file" left nothing on the phone or in MediaStore.
+- `DownloadEngine.undoMs` must stay longer than the message with Undo (`timed_snackbar.dart`).
 - The parts tint on a torrent row is tested in `SwarmTest` but not yet seen on the phone. Whether the 8% tint is strong enough in light mode needs the person's eyes.
 - A kill just after an HTTP download creates its partial file can leave a stray `.trawlpart`.
 - Move lists no recent folders: the channel has none. Folder picker only.

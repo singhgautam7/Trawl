@@ -27,6 +27,11 @@ object Constraints {
     fun duplicate(d: Download, s: Settings): String =
         overrides(d).firstOrNull { it.startsWith(DUPLICATE) }?.removePrefix(DUPLICATE) ?: s.string("fs.duplicate")
 
+    /** The override "Start now" leaves: the schedule window no longer holds this download. */
+    const val NOW = "now"
+
+    fun without(d: Download, token: String): String? = (overrides(d) - token).joinToString(",").ifEmpty { null }
+
     fun overrides(d: Download): Set<String> = d.overrides?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
 
     /** R-Q-2, before a slot is taken. [windowOpen] is false while a schedule keeps this download waiting. */

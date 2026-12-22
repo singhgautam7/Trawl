@@ -295,6 +295,15 @@ class EngineTest {
         awaitState(slow.id, State.COMPLETED, 40_000)
     }
 
+    @Test fun `start now does not wait for the set time`() {
+        srv.add("/later.bin", Res(100_000))
+        boot()
+        val d = runBlocking { engine.add(AddRequest(srv.url("/later.bin"), startAt = System.currentTimeMillis() + 3_600_000))!! }
+        until("held") { state(d.id) == State.SCHEDULED }
+        runBlocking { engine.startNow(d.id) }
+        awaitState(d.id, State.COMPLETED)
+    }
+
     @Test fun `offline waits without using an attempt, back online completes`() {
         srv.add("/n.bin", Res(300_000))
         cond.value = Conditions(online = false)

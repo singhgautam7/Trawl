@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/routes.dart';
 import '../../core/channel/api.g.dart';
 import '../../core/data/apis.dart';
 import '../../core/data/downloads.dart';
@@ -10,6 +9,7 @@ import '../../core/errors/error_table.dart';
 import '../../shared/widgets/timed_snackbar.dart';
 import '../../shared/widgets/trawl_list.dart';
 import '../add/kit.dart';
+import '../browser/open_browser.dart';
 
 /// Replaces an expired link (boards I5 and I13). A finished file downloads again and
 /// keeps the old copy until the new one is done.
@@ -99,7 +99,7 @@ class _RefreshLinkSheetState extends ConsumerState<RefreshLinkSheet> {
                 final d = await ref.read(downloadsApiProvider).details(widget.id);
                 if (!context.mounted) return;
                 Navigator.of(context).pop();
-                router.push(Routes.browser, extra: d?.pageUrl ?? d?.url);
+                openBrowser(router, input: d?.pageUrl ?? d?.url);
               },
             ),
           ]),

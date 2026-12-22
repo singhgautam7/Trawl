@@ -1,6 +1,7 @@
 package com.grs.trawl.browser
 
 import android.content.Context
+import android.graphics.Color
 import android.view.View
 import android.widget.FrameLayout
 import com.grs.trawl.ChannelModule
@@ -72,10 +73,13 @@ class BrowserModule(private val graph: Graph) : ChannelModule {
     internal fun viewFactory(): PlatformViewFactory = object : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
         override fun create(context: Context, viewId: Int, args: Any?): PlatformView {
             val container = FrameLayout(context)
+            val colors = args as? Map<*, *>
+            fun color(key: String, other: Int) = (colors?.get(key) as? Number)?.toInt() ?: other
+            val spinner = PullSpinner(context, color("disc", Color.WHITE), color("arc", Color.DKGRAY))
             var gone = false
             main.launch {
                 val browser = browser(context)
-                if (!gone) browser.attach(container)
+                if (!gone) browser.attach(container, spinner)
             }
             return object : PlatformView {
                 override fun getView(): View = container

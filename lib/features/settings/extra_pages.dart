@@ -386,7 +386,6 @@ class _MyRulesPageState extends ConsumerState<MyRulesPage> {
           minLines: 8,
           maxLines: null,
           autocorrect: false,
-          enableSuggestions: false,
           decoration: const InputDecoration(
             labelText: 'One rule on each line',
             hintText: 'ads.example.com',

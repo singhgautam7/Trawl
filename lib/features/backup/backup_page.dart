@@ -125,11 +125,10 @@ class _BackupPageState extends ConsumerState<BackupPage> {
           AppButton(
             label: 'Back up now',
             type: AppButtonType.primary,
-            fitLabel: true,
             fullWidth: true,
             onPressed: _busy || !canExport ? null : _export,
           ),
-          AppButton(label: 'Restore', fitLabel: true, fullWidth: true, onPressed: _busy ? null : _restore),
+          AppButton(label: 'Restore', fullWidth: true, onPressed: _busy ? null : _restore),
         ),
         const SizedBox(height: TrawlSpace.sectionGap),
         TrawlSectionHeader(title: include.label),

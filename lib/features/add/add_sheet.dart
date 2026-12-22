@@ -23,6 +23,7 @@ import 'kit.dart';
 import 'link_check.dart';
 import 'many_view.dart';
 import 'quality_sheet.dart';
+import '../browser/open_browser.dart';
 
 enum _Mode { menu, link, many, duplicate, torrent }
 
@@ -143,7 +144,9 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     // `au.pageToBrowser`: a shared link that turns out to be a web page.
     final page = r.errorId == 'E-09' || (r.mime?.startsWith('text/html') ?? false);
     if (widget.shared && page && ref.read(settingProvider('au.pageToBrowser')) == true) {
-      return _leaveFor(Routes.browser, extra: url);
+      final router = GoRouter.of(context);
+      Navigator.of(context).pop();
+      return openBrowser(router, input: url);
     }
     final known = ref.read(settingProvider('dl.duplicateUrl'));
     if (r.duplicateOf != null && known == 'open') return _leaveFor(Routes.details(r.duplicateOf!));
@@ -198,7 +201,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
         if (url == null) return;
         final router = GoRouter.of(context);
         Navigator.of(context).pop();
-        router.push(Routes.browser, extra: url);
+        openBrowser(router, input: url);
       case FixButton.saveWebPage:
         setState(() {
           _allowPage = true;

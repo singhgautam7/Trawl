@@ -32,6 +32,13 @@ class TrawlSearchPill extends StatelessWidget {
   /// Optional: e.g. sheets that unfocus the field on a tap outside.
   final TapRegionCallback? onTapOutside;
 
+  /// Optional: the browser's address field asks for the web address keyboard.
+  final TextInputType? keyboardType;
+
+  /// The keyboard learns nothing from what is typed. Never use `enableSuggestions: false`
+  /// for this: Android then takes the field for a password, and some phones swap keyboards.
+  final bool incognito;
+
   const TrawlSearchPill({
     super.key,
     required this.controller,
@@ -45,6 +52,8 @@ class TrawlSearchPill extends StatelessWidget {
     this.focusNode,
     this.onSubmitted,
     this.onTapOutside,
+    this.keyboardType,
+    this.incognito = false,
   });
 
   @override
@@ -81,6 +90,9 @@ class TrawlSearchPill extends StatelessWidget {
               autofocus: autofocus,
               textAlignVertical: TextAlignVertical.center,
               textInputAction: textInputAction,
+              keyboardType: keyboardType,
+              autocorrect: keyboardType == null,
+              enableIMEPersonalizedLearning: !incognito,
               onChanged: onChanged,
               cursorColor: cs.primary,
               style: theme.textTheme.bodyLarge!.copyWith(color: cs.onSurface),

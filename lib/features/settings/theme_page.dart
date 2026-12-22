@@ -37,6 +37,11 @@ class _ThemePageState extends ConsumerState<ThemePage> {
 
   Future<void> _write(String key, Object value) => writeSetting(context, ref, key, value);
 
+  void _wallpaper(bool on) {
+    TrawlHaptics.tick();
+    _change(() => _write('ui.dynamicColor', on));
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = ref.watch(themeSettingsProvider);
@@ -89,7 +94,28 @@ class _ThemePageState extends ConsumerState<ThemePage> {
             ),
           ),
           const SizedBox(height: TrawlSpace.lg),
-          SettingsBlock(title: 'Colour', children: [row('ui.expressive'), row('ui.black')]),
+          SettingsBlock(
+            title: 'Colour',
+            children: [
+              // First, as it decides whether the accents below matter.
+              SettingsAnchor(
+                'ui.dynamicColor',
+                child: RowShell(
+                  label: cat['ui.dynamicColor'].label,
+                  line: cat['ui.dynamicColor'].sub,
+                  // Below Android 12 there is no wallpaper colour to use.
+                  enabled: seed != null,
+                  leading: seed == null
+                      ? Icon(Icons.wallpaper_rounded, color: cs.onSurfaceVariant)
+                      : _WallpaperDots(AppTheme.schemeOf(theme.variant, brightness, seed: seed)),
+                  onTap: seed == null ? null : () => _wallpaper(!dynamicOn),
+                  trailing: Switch(value: dynamicOn, onChanged: seed == null ? null : _wallpaper),
+                ),
+              ),
+              row('ui.expressive'),
+              row('ui.black'),
+            ],
+          ),
           SettingsAnchor(
             'ui.accent',
             child: Column(
@@ -112,23 +138,6 @@ class _ThemePageState extends ConsumerState<ThemePage> {
                   ),
               ],
             ),
-          ),
-          const SizedBox(height: TrawlSpace.xs),
-          SettingsBlock(
-            children: [
-              // Below Android 12 there is no wallpaper colour to use.
-              seed == null
-                  ? SettingsAnchor(
-                      'ui.dynamicColor',
-                      child: RowShell(
-                        label: cat['ui.dynamicColor'].label,
-                        line: cat['ui.dynamicColor'].sub,
-                        enabled: false,
-                        trailing: const Switch(value: false, onChanged: null),
-                      ),
-                    )
-                  : row('ui.dynamicColor'),
-            ],
           ),
           const TrawlSectionHeader(title: 'Preview'),
           TrawlGroup(
@@ -176,7 +185,6 @@ class _ThemePageState extends ConsumerState<ThemePage> {
                           type: type,
                           height: TrawlSpace.tapTarget,
                           horizontalPadding: TrawlSpace.sm,
-                          fitLabel: true,
                           onPressed: () {},
                         ),
                       ),
@@ -189,6 +197,30 @@ class _ThemePageState extends ConsumerState<ThemePage> {
       ),
     );
   }
+}
+
+/// The two colours the wallpaper gives, as Kuber shows them.
+class _WallpaperDots extends StatelessWidget {
+  const _WallpaperDots(this.scheme);
+  final ColorScheme scheme;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: TrawlSpace.xs,
+    children: [
+      for (final c in [scheme.primary, scheme.primaryContainer])
+        Container(
+          width: TrawlSpace.xl,
+          height: TrawlSpace.xl,
+          decoration: BoxDecoration(
+            color: c,
+            shape: BoxShape.circle,
+            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+          ),
+        ),
+    ],
+  );
 }
 
 /// Three swatches, the name and the blurb. Selected: a 2 dp primary border.

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -43,7 +42,6 @@ class DownloadRow extends ConsumerStatefulWidget {
   static int debugBuilds = 0;
 
   static const double minHeight = 96;
-  static const double selectMinHeight = 72;
 
   /// Space above the tile and the title, the same in every state.
   static const double top = 14;
@@ -71,30 +69,35 @@ class _DownloadRowState extends ConsumerState<DownloadRow> {
     final lines = (ref.watch(settingProvider('ui.nameLines')) as int?) ?? 2;
     final compact = ref.watch(settingProvider('ui.density')) == 'compact';
 
-    void toggle() {
-      final s = ref.read(selectedIdsProvider);
-      ref.read(selectedIdsProvider.notifier).state = s.contains(id) ? ({...s}..remove(id)) : {...s, id};
-    }
-
     void startSelecting() {
-      HapticFeedback.selectionClick();
       ref.read(selectingProvider.notifier).state = true;
       ref.read(selectedIdsProvider.notifier).state = {id};
     }
 
+    // Long press brings its own haptic from the ink well.
+    void toggle() => toggleSelected(ref, id);
+
     return _Visible(
       id: id,
-      child: TrawlInkWell.row(
-        onTap: selecting ? toggle : () => context.push(Routes.details(id)),
-        onLongPress: selecting ? null : startSelecting,
-        child: selecting
-            ? _SelectBody(row: r, selected: selected, lines: lines)
-            : _RowBody(
-                row: r,
-                lines: lines,
-                compact: compact,
-                stays: () => tabMatches(ref.read(listQueryProvider).tab, ref.read(rowProvider(id)) ?? r),
-              ),
+      child: Semantics(
+        selected: selecting ? selected : null,
+        child: TrawlInkWell.row(
+          onTap: selecting
+              ? () {
+                  TrawlHaptics.tick();
+                  toggle();
+                }
+              : () => context.push(Routes.details(id)),
+          onLongPress: selecting ? toggle : startSelecting,
+          child: _RowBody(
+            row: r,
+            lines: lines,
+            compact: compact,
+            selecting: selecting,
+            selected: selected,
+            stays: () => tabMatches(ref.read(listQueryProvider).tab, ref.read(rowProvider(id)) ?? r),
+          ),
+        ),
       ),
     );
   }
@@ -144,10 +147,12 @@ Color _tone(BuildContext context, RowTone t) {
 }
 
 class _RowBody extends StatelessWidget {
-  const _RowBody({required this.row, required this.lines, required this.compact, required this.stays});
+  const _RowBody({required this.row, required this.lines, required this.compact, required this.selecting, required this.selected, required this.stays});
   final DlRow row;
   final int lines;
   final bool compact;
+  final bool selecting;
+  final bool selected;
 
   /// Whether a finished row stays in this list.
   final bool Function() stays;
@@ -158,6 +163,10 @@ class _RowBody extends StatelessWidget {
   Widget _build(BuildContext context, bool check, bool closing) {
     final mode = closing ? DownloadBarMode.done : barMode(row);
     final top = compact ? TrawlSpace.sm : DownloadRow.top;
+    final cs = Theme.of(context).colorScheme;
+    final level = TrawlMotion.levelOf(context);
+    final fill = level == MotionLevel.off ? Duration.zero : TrawlMotion.fxFast;
+    final onFill = selected ? cs.onSecondaryContainer : null;
     final body = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: DownloadRow.minHeight),
       child: Padding(
@@ -169,7 +178,27 @@ class _RowBody extends StatelessWidget {
           children: [
             Padding(
               padding: EdgeInsets.only(top: top, bottom: top),
-              child: RowTile(row: row, check: check),
+              child: AnimatedSwitcher(
+                duration: fill,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: level == MotionLevel.expressive
+                      ? ScaleTransition(
+                          scale: Tween(begin: 0.7, end: 1.0).animate(CurvedAnimation(parent: animation, curve: TrawlMotion.fastCurve.clamped)),
+                          child: child,
+                        )
+                      : child,
+                ),
+                child: selected
+                    ? Container(
+                        key: const ValueKey('check'),
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
+                        child: Icon(Icons.check_rounded, color: cs.onPrimary, size: 22),
+                      )
+                    : RowTile(key: const ValueKey('tile'), row: row, check: check),
+              ),
             ),
             Expanded(
               child: Padding(
@@ -177,19 +206,28 @@ class _RowBody extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(rowName(row), maxLines: lines, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall),
+                    Text(rowName(row), maxLines: lines, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall!.copyWith(color: onFill)),
                     BarSlot(
                       child: mode == null
                           ? null
                           : Padding(padding: const EdgeInsets.only(top: _gap), child: RowBar(row: row, mode: mode)),
                     ),
-                    Padding(padding: const EdgeInsets.only(top: _gap), child: _RowWords(row: row)),
+                    Padding(padding: const EdgeInsets.only(top: _gap), child: _RowWords(row: row, color: onFill)),
                     if (isTorrent(row)) const Padding(padding: EdgeInsets.only(top: _gap), child: TorrentPill()),
                   ],
                 ),
               ),
             ),
-            SizedBox(
+            // While selecting the buttons go but keep their space, so nothing moves.
+            IgnorePointer(
+              ignoring: selecting,
+              child: ExcludeSemantics(
+                excluding: selecting,
+                child: AnimatedOpacity(
+                  opacity: selecting ? 0 : 1,
+                  duration: fill,
+                  curve: TrawlMotion.curveEffects,
+                  child: SizedBox(
               width: 56,
               child: Padding(
                 padding: const EdgeInsets.only(bottom: TrawlSpace.xs),
@@ -211,11 +249,33 @@ class _RowBody extends StatelessWidget {
                 ),
               ),
             ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
     );
-    return Stack(children: [Positioned.fill(child: PartsTint(row: row)), body]);
+    return Stack(
+      children: [
+        // The tint would muddy the selected fill.
+        Positioned.fill(child: selected ? const SizedBox.shrink() : PartsTint(row: row)),
+        Positioned.fill(
+          child: Padding(
+            padding: const EdgeInsets.all(TrawlInkWell.rowInset),
+            child: AnimatedContainer(
+              duration: fill,
+              curve: TrawlMotion.curveEffects,
+              decoration: BoxDecoration(
+                color: selected ? cs.secondaryContainer : cs.secondaryContainer.withValues(alpha: 0),
+                borderRadius: TrawlShape.largeR,
+              ),
+            ),
+          ),
+        ),
+        body,
+      ],
+    );
   }
 }
 
@@ -304,55 +364,6 @@ class RowTile extends StatelessWidget {
   }
 }
 
-class _SelectBody extends StatelessWidget {
-  const _SelectBody({required this.row, required this.selected, required this.lines});
-  final DlRow row;
-  final bool selected;
-  final int lines;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(color: selected ? cs.secondaryContainer : Colors.transparent),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: DownloadRow.selectMinHeight),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.lg, vertical: TrawlSpace.sm),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: TrawlSpace.md,
-            children: [
-              if (selected)
-                Semantics(
-                  selected: true,
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(color: cs.primary, borderRadius: TrawlShape.mediumR),
-                    child: Icon(Icons.check_rounded, color: cs.onPrimary, size: 20),
-                  ),
-                )
-              else
-                FileTypeTile(kind: toneKind(row)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(rowName(row), maxLines: lines, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall),
-                    _RowWords(row: row, short: true, color: selected ? cs.onSecondaryContainer : null),
-                    if (isTorrent(row)) const Padding(padding: EdgeInsets.only(top: TrawlSpace.xs), child: TorrentPill()),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// The bar of a row. It alone follows the byte counter, and it animates its own changes.
 class RowBar extends ConsumerWidget {
   const RowBar({super.key, required this.row, required this.mode});
@@ -382,11 +393,10 @@ Duration? wordsSwapTime(BuildContext context) =>
 
 /// The words under the bar. A retry countdown ticks once a second.
 class _RowWords extends ConsumerStatefulWidget {
-  const _RowWords({required this.row, this.short = false, this.color});
+  const _RowWords({required this.row, this.color});
   final DlRow row;
 
-  /// Selection mode: the first line only, without the speed.
-  final bool short;
+  /// Over a selected row's fill, in place of the tone and the speed colour.
   final Color? color;
 
   @override
@@ -423,9 +433,6 @@ class _RowWordsState extends ConsumerState<_RowWords> {
     final t = rowText(r, p, bits: bits, progress: progress);
     final style = _small(context);
     final color = widget.color ?? _tone(context, t.tone);
-    if (widget.short) {
-      return Text(t.line, style: style.copyWith(color: color), maxLines: 1, overflow: TextOverflow.ellipsis);
-    }
     final quiet = (r.state == DlState.completed && !isSharing(r)) || r.state == DlState.queued || r.state == DlState.scheduled;
     final detail = quiet ? rowDetail(r, p) : null;
     return RowSwap(
@@ -448,7 +455,7 @@ class _RowWordsState extends ConsumerState<_RowWords> {
               text: t.speed!,
               style: style.copyWith(
                 // The tint takes contrast from the primary.
-                color: isTinted(r, p.fill) ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.primary,
+                color: widget.color ?? (isTinted(r, p.fill) ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.primary),
                 fontWeight: FontWeight.w600,
               ),
             ),

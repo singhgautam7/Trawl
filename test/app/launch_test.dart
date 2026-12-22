@@ -71,6 +71,29 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  testWidgets('a second link goes to the browser that is open, not into another one', (tester) async {
+    final (fake, c) = await start(tester, onboarded: true);
+    Future<void> link(String url) async {
+      fake.emit(LaunchEvent(action: LaunchAction(kind: 'browser', text: url)));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await link('https://a.example/');
+    expect(fake.page.url, 'https://a.example/');
+    c.read(routerProvider).push(Routes.history);
+    await tester.pump(const Duration(seconds: 1));
+    await link('https://b.example/');
+    expect(path(c), Routes.browser);
+    expect(fake.page.url, 'https://b.example/');
+    c.read(routerProvider).pop();
+    await tester.pump(const Duration(seconds: 1));
+    expect(path(c), '/');
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+    await tester.pump(const Duration(seconds: 5));
+  });
+
   testWidgets('Back and another tab close what is open in a tab first', (tester) async {
     final (_, c) = await start(tester, onboarded: true);
     Future<void> wait() async {

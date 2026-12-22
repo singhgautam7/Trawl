@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -24,8 +26,10 @@ import '../../shared/widgets/trawl_skeleton.dart';
 import '../add/add_entry.dart';
 import 'downloads_commands.dart';
 import 'downloads_state.dart';
+import 'selection_actions.dart';
 import 'widgets/animated_rows.dart';
 import 'widgets/download_row.dart';
+import 'widgets/download_sheets.dart';
 import 'widgets/empty_block.dart';
 import 'widgets/filter_sheet.dart';
 import 'widgets/list_card.dart';
@@ -74,6 +78,9 @@ final _entriesProvider = Provider<AsyncValue<List<ListEntry>>>((ref) {
   });
 });
 
+/// The selection bar's height with its gap below.
+const _barRoom = 96.0;
+
 class DownloadsPage extends ConsumerStatefulWidget {
   const DownloadsPage({super.key});
 
@@ -93,6 +100,13 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   void _clearSelection() {
     ref.read(selectingProvider.notifier).state = false;
     ref.read(selectedIdsProvider.notifier).state = const {};
+  }
+
+  Future<void> _act(DlAction action, List<int> ids) async {
+    final done = runAction(context, action, ids, ref.read(selectedRowsProvider));
+    // Saying no to the re-download question keeps the selection.
+    if (action == DlAction.redownload && !await done) return;
+    if (mounted && endsSelection(action)) _clearSelection();
   }
 
   void _startSelecting() {
@@ -129,6 +143,8 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     final filter = ref.watch(listFilterProvider);
     final searching = filter.text.trim().isNotEmpty;
     final header = selecting ? _selectHeader() : _normalHeader(filter);
+    // The bar sits where the nav pill was, so only a screen with no pill needs more room.
+    final end = math.max(navBarBottomPadding(context), selecting ? _barRoom : 0.0);
     final page = Stack(
       children: [
         TrawlHeaderPage(
@@ -136,16 +152,16 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           body: CustomScrollView(
             slivers: [
               TrawlHeaderPage.sliverGap(),
-              if (!selecting && !searching) const SliverToBoxAdapter(child: _Tabs()),
-              if (!selecting && !searching && (ref.watch(settingProvider('ui.listFilters')) as List?)?.contains('type') != false)
+              if (!searching) const SliverToBoxAdapter(child: _Tabs()),
+              if (!searching && (ref.watch(settingProvider('ui.listFilters')) as List?)?.contains('type') != false)
                 const SliverToBoxAdapter(child: _TypeChips()),
               if (searching) SliverToBoxAdapter(child: _SearchCount(text: filter.text)),
               const _Body(),
-              SliverToBoxAdapter(child: SizedBox(height: navBarBottomPadding(context) + (selecting ? 72 : 0))),
+              SliverToBoxAdapter(child: SizedBox(height: end)),
             ],
           ),
         ),
-        if (selecting) Positioned(left: 0, right: 0, bottom: 0, child: SelectionBar(onDone: _clearSelection)),
+        Positioned(left: 0, right: 0, bottom: 0, child: SelectionBar(onAction: _act)),
       ],
     );
     return PopScope(
@@ -177,11 +193,13 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     ],
   );
 
+  /// Same height as the normal header, so the list stays where it is.
   TrawlAppBar _selectHeader() {
-    final n = ref.watch(selectedIdsProvider.select((s) => s.length));
-    final ids = ref.read(downloadsProvider(ref.read(listQueryProvider))).valueOrNull ?? const <int>[];
+    final rows = ref.watch(selectedRowsProvider);
+    final can = selectionActions(rows);
     return TrawlAppBar(
-      title: '$n selected',
+      title: '${rows.length} selected',
+      background: Theme.of(context).colorScheme.surfaceContainer,
       showBack: true,
       closeIcon: true,
       floating: false,
@@ -190,26 +208,22 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
         AppIconButton(
           icon: Icons.select_all_rounded,
           semanticLabel: 'Select all',
-          onPressed: () => ref.read(selectedIdsProvider.notifier).state = ids.toSet(),
+          onPressed: () {
+            final ids = ref.read(downloadsProvider(ref.read(listQueryProvider))).valueOrNull ?? const <int>[];
+            ref.read(selectedIdsProvider.notifier).state = ids.toSet();
+          },
+        ),
+        AppIconButton(
+          icon: Icons.delete_outline_rounded,
+          kind: AppIconButtonKind.danger,
+          semanticLabel: 'Remove',
+          onPressed: rows.isEmpty ? null : () => confirmRemove(context, [for (final r in rows) r.id], done: _clearSelection),
         ),
       ],
       overflow: [
-        TrawlOverflowItem(
-          icon: Icons.share_rounded,
-          label: 'Share',
-          onTap: () => DownloadCommands(context).share(ref.read(selectedIdsProvider).toList()),
-        ),
-        TrawlOverflowItem(
-          icon: Icons.replay_rounded,
-          label: 'Re-download',
-          onTap: () async {
-            final cmd = DownloadCommands(context);
-            for (final id in ref.read(selectedIdsProvider)) {
-              await cmd.redownload(id);
-            }
-            _clearSelection();
-          },
-        ),
+        for (final a in splitActions(can.keys).$2)
+          if (actionLabel(a, can[a]!, rows) case final label)
+            TrawlOverflowItem(icon: actionIcon(a, label), label: label, onTap: () => _act(a, can[a]!)),
       ],
     );
   }

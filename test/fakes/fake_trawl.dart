@@ -657,7 +657,10 @@ class FakeDownloads extends DownloadsApi {
   @override
   Future<CommandResult> refreshLink(int id, String url) async => ok();
   @override
-  Future<CommandResult> redownload(int id) async => ok();
+  Future<CommandResult> redownload(int id) async {
+    t.log.add('redownload:$id');
+    return ok();
+  }
   @override
   Future<CommandResult> verify(int id, String? type, String? expected) async => ok();
   @override
@@ -666,6 +669,18 @@ class FakeDownloads extends DownloadsApi {
   Future<CommandResult> open(int id) async => ok();
   @override
   Future<CommandResult> share(List<int> ids) async => ok();
+  @override
+  Future<CommandResult> openFolder(int id) async {
+    t.log.add('openFolder:$id');
+    return ok();
+  }
+
+  @override
+  Future<CommandResult> shareLinks(List<int> ids) async {
+    t.log.add('shareLinks:$ids');
+    return ok();
+  }
+
   @override
   Future<String> exportLinks() async => t.rows.values.map((r) => 'https://${r.host}/${r.name}').join('\n');
 }

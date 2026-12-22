@@ -39,10 +39,6 @@ class AppButton extends StatelessWidget {
   /// confirms) instead of the default danger-tonal container.
   final bool filled;
 
-  /// Shrinks the label to fit instead of ellipsising it (largest system
-  /// font sizes on short buttons).
-  final bool fitLabel;
-
   const AppButton({
     super.key,
     required this.label,
@@ -56,7 +52,6 @@ class AppButton extends StatelessWidget {
     this.height = 56,
     this.isLoading = false,
     this.filled = false,
-    this.fitLabel = false,
   });
 
   @override
@@ -114,17 +109,11 @@ class AppButton extends StatelessWidget {
         if (isLoading) const SizedBox(width: 8),
         if (label.isNotEmpty)
           Flexible(
-            child: fitLabel
-                ? FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(label, style: textStyle, softWrap: false),
-                  )
-                : Text(
-                    label,
-                    style: textStyle,
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
-                  ),
+            // Shrinks a long label or a large font instead of cutting it.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label, style: textStyle, softWrap: false),
+            ),
           ),
         if (!isLoading && icon != null && iconAfterLabel) ...[
           const SizedBox(width: 8),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/settings/setting_def.dart';
 import '../../core/theme/app_theme.dart';
@@ -17,6 +18,27 @@ const _motionLines = {
   'off': 'Nothing moves',
 };
 
+/// The logo of a search engine in its own colours. Null for one with none, such as Custom.
+Widget? engineLogo(BuildContext context, Object engine) => switch (engine) {
+  'google' || 'bing' || 'duckduckgo' || 'brave' || 'yandex' || 'baidu' => SvgPicture.asset(
+    'assets/engines/$engine.svg',
+    width: TrawlSpace.xl,
+    height: TrawlSpace.xl,
+    excludeFromSemantics: true,
+  ),
+  // No free copy of its logo is at hand, so its first letter stands in.
+  'startpage' => SizedBox.square(
+    dimension: TrawlSpace.xl,
+    child: Center(
+      child: Text('S', textScaler: TextScaler.noScaling, style: Theme.of(context).textTheme.titleMedium!.copyWith(
+        fontWeight: FontWeight.w700,
+        color: Theme.of(context).brightness == Brightness.dark ? Theme.of(context).colorScheme.onInverseSurface : null,
+      )),
+    ),
+  ),
+  _ => null,
+};
+
 Future<void> chooseOne(BuildContext context, SettingDef d, Object? now, void Function(Object) write) =>
     showSheet<void>(context, (context) {
       final motion = d.key == 'ui.reduceMotion';
@@ -33,6 +55,7 @@ Future<void> chooseOne(BuildContext context, SettingDef d, Object? now, void Fun
               label: o.label,
               subtitle: motion ? _motionLines[o.value] : null,
               icon: motion ? Icons.animation_rounded : Icons.tune_rounded,
+              glyph: d.key == 'br.searchEngine' ? engineLogo(context, o.value) : null,
             ),
         ],
       );

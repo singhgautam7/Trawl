@@ -20,6 +20,7 @@ import '../../shared/widgets/trawl_empty_state.dart';
 import '../../shared/widgets/trawl_list.dart';
 import '../../shared/widgets/trawl_skeleton.dart';
 import '../add/kit.dart';
+import '../downloads/widgets/download_sheets.dart' show confirmRedownload;
 import '../downloads/widgets/row_text.dart' as rows;
 import '../torrent/torrent_sheets.dart';
 import '../torrent/torrent_tabs.dart';
@@ -191,7 +192,9 @@ class _BodyState extends ConsumerState<_Body> {
         ? torrentOverflow(context, ref, row, move: () => showMoveOrRename(context, ref, d), remove: remove)
         : [
       TrawlOverflowItem(icon: Icons.link_rounded, label: 'Refresh link', onTap: () => showRefreshLinkSheet(context, id)),
-      TrawlOverflowItem(icon: Icons.download_rounded, label: 'Re-download', onTap: () => run(api.redownload(id))),
+      TrawlOverflowItem(icon: Icons.download_rounded, label: 'Re-download', onTap: () async {
+        if (await confirmRedownload(context, [row])) await run(api.redownload(id));
+      }),
       TrawlOverflowItem(icon: Icons.verified_rounded, label: 'Verify checksum', onTap: () => verifyChecksum(context, ref, d)),
       TrawlOverflowItem(
         icon: Icons.content_copy_rounded,
@@ -201,15 +204,7 @@ class _BodyState extends ConsumerState<_Body> {
           if (context.mounted) showTrawlSnackBar(context, 'Link copied');
         },
       ),
-      // ponytail: there is no share-text command in the contract, so this copies the link.
-      TrawlOverflowItem(
-        icon: Icons.share_rounded,
-        label: 'Share link',
-        onTap: () async {
-          await copyText(d.url);
-          if (context.mounted) showTrawlSnackBar(context, 'Link copied');
-        },
-      ),
+      TrawlOverflowItem(icon: Icons.share_rounded, label: 'Share link', onTap: () => run(api.shareLinks([id]))),
       TrawlOverflowItem(icon: Icons.drive_file_move_rounded, label: 'Move or rename', onTap: () => showMoveOrRename(context, ref, d)),
       TrawlOverflowItem(icon: Icons.build_rounded, label: 'Repair', onTap: () => run(api.fix(id, FixAction.retryMissingPieces))),
       TrawlOverflowItem(icon: Icons.delete_rounded, label: 'Remove', onTap: remove, isDestructive: true, dividerBefore: true),

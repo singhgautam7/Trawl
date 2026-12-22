@@ -73,5 +73,18 @@ final listQueryProvider = Provider<DlQuery>((ref) {
 final selectingProvider = StateProvider<bool>((ref) => false);
 final selectedIdsProvider = StateProvider<Set<int>>((ref) => const {});
 
+/// The selected rows, for the actions that fit them. It changes with their states, not with progress.
+final selectedRowsProvider = Provider<List<DlRow>>(
+  (ref) => [for (final id in ref.watch(selectedIdsProvider)) ?ref.watch(rowProvider(id))],
+);
+
+/// Puts [id] in or takes it out. Taking the last one out ends selection.
+void toggleSelected(WidgetRef ref, int id) {
+  final s = ref.read(selectedIdsProvider);
+  final next = s.contains(id) ? ({...s}..remove(id)) : {...s, id};
+  ref.read(selectedIdsProvider.notifier).state = next;
+  if (next.isEmpty) ref.read(selectingProvider.notifier).state = false;
+}
+
 /// Rows by id for the tab hint: how many match the current filter, for "Show N downloads".
 final filteredCountProvider = Provider<int>((ref) => ref.watch(downloadsProvider(ref.watch(listQueryProvider))).valueOrNull?.length ?? 0);

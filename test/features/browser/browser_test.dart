@@ -24,13 +24,11 @@ void main() {
   testWidgets('the address field loads what is typed, and offers suggestions', (t) async {
     final b = await openBrowser(t, data: (w) => w.words = ['open movies']);
     expect(find.text('movies.example.org'), findsOneWidget);
-    await t.tap(find.byType(TextField), warnIfMissed: false);
-    await t.pumpAndSettle();
+    await tap(t, 'movies.example.org');
     await t.enterText(find.byType(TextField), 'open');
     await t.pumpAndSettle();
     await tap(t, 'open movies');
-    await t.tap(find.byType(TextField), warnIfMissed: false);
-    await t.pumpAndSettle();
+    await tap(t, 'movies.example.org');
     await t.enterText(find.byType(TextField), 'sintel film');
     await t.testTextInput.receiveAction(TextInputAction.go);
     await t.pumpAndSettle();
@@ -73,7 +71,7 @@ void main() {
     same();
     await tap(t, button('Next match'));
     await tap(t, button('Previous match'));
-    await tap(t, button('Close find'));
+    await tap(t, button('Close find').first);
     t.view.viewInsets = FakeViewPadding.zero;
     await t.pumpAndSettle();
     same();
@@ -81,12 +79,13 @@ void main() {
   });
 
   testWidgets('bars hide on scroll down and come back at once on scroll up', (t) async {
-    final b = await openBrowser(t, engine: {'br.fullscreen': true});
+    final b = await openBrowser(t);
     final shown = t.getRect(find.byKey(pageKey));
     await t.drag(find.byKey(pageKey), const Offset(0, -200));
     await t.pumpAndSettle();
     final hidden = t.getRect(find.byKey(pageKey));
     expect(hidden.height, greaterThan(shown.height));
+    expect(button('Page tools').hitTestable(), findsNothing);
     expect(hidden.top, 0);
     final g = await t.startGesture(t.getCenter(find.byKey(pageKey)));
     await g.moveBy(const Offset(0, 30));
@@ -96,12 +95,61 @@ void main() {
     expect(b.builds, 1);
   });
 
-  testWidgets('bars stay while scrolling unless br.fullscreen is on', (t) async {
+  testWidgets('the page is resized once as the bars leave, and never overlapped by them at rest', (t) async {
     await openBrowser(t);
-    final shown = t.getRect(find.byKey(pageKey));
-    await t.drag(find.byKey(pageKey), const Offset(0, -200));
+    final page = find.byKey(pageKey);
+    final shown = t.getRect(page);
+    expect(shown.bottom, lessThanOrEqualTo(t.getRect(button('Page tools')).top));
+    await t.drag(page, const Offset(0, -200));
+    final heights = <double>{};
+    for (var i = 0; i < 20; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      heights.add(t.getSize(page).height.roundToDouble());
+    }
+    expect(heights, hasLength(1));
+    expect(heights.single, greaterThan(shown.height));
+  });
+
+  testWidgets('bars stay for a screen reader, and for a pinch', (t) async {
+    await openBrowser(t);
+    final page = find.byKey(pageKey);
+    final shown = t.getRect(page);
+    final a = await t.startGesture(t.getCenter(page));
+    final b = await t.startGesture(t.getCenter(page) + const Offset(40, 40));
+    await a.moveBy(const Offset(0, -100));
+    await b.moveBy(const Offset(0, -100));
+    await a.up();
+    await b.up();
     await t.pumpAndSettle();
-    expect(t.getRect(find.byKey(pageKey)), shown);
+    expect(t.getRect(page), shown);
+    t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await t.pump();
+    await t.drag(page, const Offset(0, -200));
+    await t.pumpAndSettle();
+    expect(t.getRect(page), shown);
+  });
+
+  testWidgets('the address is an ordinary field with no focus ring, never a password one', (t) async {
+    await openBrowser(t);
+    await tap(t, 'movies.example.org');
+    final field = t.widget<TextField>(find.byType(TextField));
+    expect(field.enableSuggestions, true); // false makes Android ask for the password keyboard
+    expect(field.enableIMEPersonalizedLearning, true);
+    expect(field.decoration!.focusedBorder, InputBorder.none);
+    expect(field.controller!.text, 'https://movies.example.org/sintel');
+    await tap(t, button('Close address'));
+    expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('a new tab has ways on, and no Reload', (t) async {
+    await openBrowser(t, page: newTab());
+    expect(button('Reload'), findsNothing);
+    for (final (label, route) in [('Bookmarks', '/browser/bookmarks'), ('History', '/browser/history')]) {
+      expect(find.text(label), findsOneWidget, reason: route);
+    }
+    await tap(t, 'Settings');
+    expect(find.textContaining('/settings/page'), findsOneWidget);
   });
 
   testWidgets('a YouTube page says it is not supported', (t) async {

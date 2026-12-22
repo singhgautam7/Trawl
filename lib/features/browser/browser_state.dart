@@ -24,7 +24,9 @@ class _WebPage extends StatelessWidget {
   const _WebPage();
 
   @override
-  Widget build(BuildContext context) => PlatformViewLink(
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return PlatformViewLink(
     viewType: 'trawl/browser',
     surfaceFactory: (context, controller) => AndroidViewSurface(
       controller: controller as AndroidViewController,
@@ -35,11 +37,15 @@ class _WebPage extends StatelessWidget {
       id: p.id,
       viewType: 'trawl/browser',
       layoutDirection: TextDirection.ltr,
+      // The colours of the pull to refresh circle.
+      creationParams: {'disc': cs.surfaceContainerHigh.toARGB32(), 'arc': cs.primary.toARGB32()},
+      creationParamsCodec: const StandardMessageCodec(),
       onFocus: () => p.onFocusChanged(true),
     )
       ..addOnPlatformViewCreatedListener(p.onPlatformViewCreated)
       ..create(),
-  );
+    );
+  }
 }
 
 final _incognitoThemeProvider = Provider<ThemeData>(

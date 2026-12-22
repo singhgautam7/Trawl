@@ -111,7 +111,8 @@ class DownloadEngine(
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: () -> ZoneId = { ZoneId.systemDefault() },
     private val tuning: RunnerTuning = RunnerTuning(),
-    private val undoMs: Long = 5000,
+    /** Longer than the message with Undo stays up (7 s, `timed_snackbar.dart`): a shown Undo always works. */
+    private val undoMs: Long = 8000,
     private val networkDebounceMs: Long = 2000,
     private val rng: Random = Random.Default,
     /** Where HLS and DASH plug in. Null means the HTTP runner. */
@@ -328,8 +329,12 @@ class DownloadEngine(
     suspend fun startNow(id: Long) {
         val d = rows[id] ?: return
         if (d.state == State.REMOVED || d.state == State.COMPLETED) return
-        if (d.state in setOf(State.PAUSED, State.FAILED, State.NEEDS_ACTION)) requeue(id) { it.copy(priority = PRIORITY_HIGH) }
-        else edit(id) { it.copy(priority = PRIORITY_HIGH) }
+        // "Now" also means not at the set time, not after the retry wait and not in the window.
+        val now = { x: Download ->
+            x.copy(priority = PRIORITY_HIGH, startAt = null, retryAt = null, overrides = (Constraints.overrides(x) + Constraints.NOW).joinToString(","))
+        }
+        if (d.state in setOf(State.PAUSED, State.FAILED, State.NEEDS_ACTION)) requeue(id, change = now)
+        else edit(id, now)
         synchronized(rowLock) {
             if (jobs[id] == null && jobs.size >= settings.int("dl.maxConcurrent")) {
                 val victim = jobs.keys.mapNotNull { rows[it] }.filter { it.id != id }.minWithOrNull(compareBy<Download> { it.priority }.thenByDescending { it.queuedAt })
@@ -562,7 +567,7 @@ class DownloadEngine(
     }
 
     private fun scheduleHeld(d: Download, open: Boolean?): Boolean =
-        open == false && (d.scheduled || !settings.bool("q.schedule.onlyMarked"))
+        open == false && (d.scheduled || !settings.bool("q.schedule.onlyMarked")) && Constraints.NOW !in Constraints.overrides(d)
 
     /** One pass of the dispatcher. Returns the time it needs to run again, or null. */
     private suspend fun tick(): Long? {

@@ -13,6 +13,7 @@ import '../../../shared/widgets/trawl_bottom_sheet.dart';
 import '../../../shared/widgets/trawl_chips.dart';
 import '../../../shared/widgets/trawl_ink_well.dart';
 import '../../../shared/widgets/trawl_list.dart';
+import '../../add/kit.dart';
 import '../downloads_commands.dart';
 
 Future<T?> _sheet<T>(BuildContext context, Widget Function(BuildContext) builder) => showModalBottomSheet<T>(
@@ -134,6 +135,34 @@ class _RemoveSheetState extends State<_RemoveSheet> {
   }
 }
 
+// ── Re-download ─────────────────────────────────────────────────────────
+
+/// Downloading again deletes the file there is, with no undo, so finished ones are asked about.
+Future<bool> confirmRedownload(BuildContext context, List<DlRow> rows) async {
+  final done = [for (final r in rows) if (r.state == DlState.completed) r];
+  if (done.isEmpty) return true;
+  return await _sheet<bool>(
+        context,
+        (c) => TrawlBottomSheet(
+          title: rows.length == 1 ? 'Download this again?' : 'Download ${countWord(rows.length, 'file')} again?',
+          description: done.length == 1
+              ? '${done.first.name} is deleted first. You can\u2019t undo this.'
+              : '${countWord(done.length, 'finished file')} are deleted first. You can\u2019t undo this.',
+          showClose: false,
+          bodyPadding: const EdgeInsets.fromLTRB(TrawlSpace.screenMargin, TrawlSpace.sm, TrawlSpace.screenMargin, TrawlSpace.xl),
+          child: _Buttons(
+            cancel: () => Navigator.of(c).pop(),
+            action: AppButton(
+              label: 'Re-download',
+              type: AppButtonType.primary,
+              onPressed: () => Navigator.of(c).pop(true),
+            ),
+          ),
+        ),
+      ) ??
+      false;
+}
+
 // ── Rename (D16) ────────────────────────────────────────────────────────
 
 Future<void> showRenameSheet(BuildContext context, DlRow r) {
@@ -214,14 +243,14 @@ class _RenameSheetState extends State<_RenameSheet> {
 
 // ── Move (D17) ──────────────────────────────────────────────────────────
 
-Future<void> showMoveSheet(BuildContext context, DlRow r) {
+Future<void> showMoveSheet(BuildContext context, List<int> ids) {
   final cmd = DownloadCommands(context);
-  return _sheet<void>(context, (c) => _MoveSheet(row: r, cmd: cmd));
+  return _sheet<void>(context, (c) => _MoveSheet(ids: ids, cmd: cmd));
 }
 
 class _MoveSheet extends ConsumerStatefulWidget {
-  const _MoveSheet({required this.row, required this.cmd});
-  final DlRow row;
+  const _MoveSheet({required this.ids, required this.cmd});
+  final List<int> ids;
   final DownloadCommands cmd;
 
   @override
@@ -248,13 +277,15 @@ class _MoveSheetState extends ConsumerState<_MoveSheet> {
         child: _Buttons(
           cancel: () => Navigator.of(context).pop(),
           action: AppButton(
-            label: 'Move file',
+            label: widget.ids.length == 1 ? 'Move file' : 'Move files',
             type: AppButtonType.primary,
             onPressed: p == null
                 ? null
                 : () {
                     Navigator.of(context).pop();
-                    widget.cmd.move(widget.row.id, p.uri);
+                    for (final id in widget.ids) {
+                      widget.cmd.move(id, p.uri);
+                    }
                   },
           ),
         ),
@@ -285,7 +316,7 @@ class _MoveSheetState extends ConsumerState<_MoveSheet> {
               onPressed: _choose,
             ),
           ),
-          if (p == null) Text('The file moves to the folder you pick.', style: text.bodyMedium!.copyWith(color: cs.onSurfaceVariant)),
+          if (p == null) Text(widget.ids.length == 1 ? 'The file moves to the folder you pick.' : 'The files move to the folder you pick.', style: text.bodyMedium!.copyWith(color: cs.onSurfaceVariant)),
         ],
       ),
     );
@@ -294,14 +325,14 @@ class _MoveSheetState extends ConsumerState<_MoveSheet> {
 
 // ── Speed limit (D15) ───────────────────────────────────────────────────
 
-Future<void> showLimitSheet(BuildContext context, DlRow r) {
+Future<void> showLimitSheet(BuildContext context, List<DlRow> rows) {
   final cmd = DownloadCommands(context);
-  return _sheet<void>(context, (c) => _LimitSheet(row: r, cmd: cmd));
+  return _sheet<void>(context, (c) => _LimitSheet(rows: rows, cmd: cmd));
 }
 
 class _LimitSheet extends ConsumerStatefulWidget {
-  const _LimitSheet({required this.row, required this.cmd});
-  final DlRow row;
+  const _LimitSheet({required this.rows, required this.cmd});
+  final List<DlRow> rows;
   final DownloadCommands cmd;
 
   @override
@@ -318,7 +349,8 @@ class _LimitSheetState extends ConsumerState<_LimitSheet> {
   @override
   void initState() {
     super.initState();
-    ref.read(downloadsApiProvider).details(widget.row.id).then((d) {
+    if (widget.rows.length > 1) return; // many rows start at Off
+    ref.read(downloadsApiProvider).details(widget.rows.first.id).then((d) {
       final l = d?.speedLimit ?? 0;
       final i = _presets.indexOf(l);
       if (mounted && i >= 0) setState(() => _index = i);
@@ -334,7 +366,7 @@ class _LimitSheetState extends ConsumerState<_LimitSheet> {
     final v = _presets[_index];
     return TrawlBottomSheet(
       title: 'Speed limit',
-      description: '${widget.row.name} only',
+      description: widget.rows.length == 1 ? '${widget.rows.first.name} only' : 'Each of ${countWord(widget.rows.length, 'download')}',
       actions: Padding(
         padding: const EdgeInsets.fromLTRB(TrawlSpace.screenMargin, 0, TrawlSpace.screenMargin, TrawlSpace.xl),
         child: AppButton(
@@ -343,7 +375,9 @@ class _LimitSheetState extends ConsumerState<_LimitSheet> {
           fullWidth: true,
           onPressed: () {
             Navigator.of(context).pop();
-            widget.cmd.setSpeedLimit(widget.row.id, v == 0 ? null : v);
+            for (final r in widget.rows) {
+              widget.cmd.setSpeedLimit(r.id, v == 0 ? null : v);
+            }
           },
         ),
       ),
@@ -368,6 +402,123 @@ class _LimitSheetState extends ConsumerState<_LimitSheet> {
             children: [
               for (final (i, p) in _presets.indexed)
                 TrawlChip(label: _label(p), selected: i == _index, onTap: () => setState(() => _index = i)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Edit ────────────────────────────────────────────────────────────────
+
+/// The link and how it is fetched, for a web download that is not running.
+Future<void> showEditSheet(BuildContext context, int id) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final cmd = DownloadCommands(context);
+  final d = await container.read(downloadsApiProvider).details(id);
+  if (d == null || !context.mounted) return;
+  await _sheet<void>(context, (c) => _EditSheet(details: d, cmd: cmd));
+}
+
+class _EditSheet extends ConsumerStatefulWidget {
+  const _EditSheet({required this.details, required this.cmd});
+  final DlDetails details;
+  final DownloadCommands cmd;
+
+  @override
+  ConsumerState<_EditSheet> createState() => _EditSheetState();
+}
+
+class _EditSheetState extends ConsumerState<_EditSheet> {
+  late final _link = TextEditingController(text: widget.details.url);
+  late final _page = TextEditingController(text: widget.details.pageUrl ?? '');
+
+  /// Null until changed, so an untouched value keeps following the setting.
+  int? _parts;
+  bool? _wifiOnly;
+
+  @override
+  void dispose() {
+    _link.dispose();
+    _page.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final d = widget.details;
+    final page = _page.text.trim();
+    Navigator.of(context).pop();
+    widget.cmd.edit(
+      d.row.id,
+      AddSpec(
+        url: _link.text.trim(),
+        headers: const [],
+        startNow: false,
+        scheduled: false,
+        pageUrl: page == (d.pageUrl ?? '') ? null : page,
+        parts: _parts,
+        wifiOnly: _wifiOnly,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final def = ref.watch(catalogProvider)['dl.parts'];
+    final parts = _parts ?? widget.details.partsLimit ?? (ref.watch(settingProvider('dl.parts')) as num).round();
+    return TrawlBottomSheet(
+      title: 'Edit',
+      description: widget.details.row.name,
+      actions: Padding(
+        padding: const EdgeInsets.fromLTRB(TrawlSpace.screenMargin, 0, TrawlSpace.screenMargin, TrawlSpace.xl),
+        child: _Buttons(
+          cancel: () => Navigator.of(context).pop(),
+          action: ListenableBuilder(
+            listenable: _link,
+            builder: (context, _) => AppButton(
+              label: 'Save',
+              type: AppButtonType.primary,
+              onPressed: _link.text.trim().isEmpty ? null : _save,
+            ),
+          ),
+        ),
+      ),
+      child: Column(
+        spacing: TrawlSpace.lg,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KitField(label: 'Link', controller: _link, mono: true, lines: 2, keyboardType: TextInputType.url),
+          KitField(label: 'Page it came from', controller: _page, mono: true, keyboardType: TextInputType.url),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Text('Parts', style: text.titleMedium)),
+                  Text('$parts', style: text.titleMedium!.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                ],
+              ),
+              Semantics(
+                label: 'Parts',
+                child: Slider(
+                  value: parts.toDouble().clamp(def.min!.toDouble(), def.max!.toDouble()),
+                  min: def.min!.toDouble(),
+                  max: def.max!.toDouble(),
+                  divisions: (def.max! - def.min!).round(),
+                  onChanged: (v) => setState(() => _parts = v.round()),
+                ),
+              ),
+            ],
+          ),
+          TrawlGroup(
+            children: [
+              SwitchRow(
+                title: 'Wi-Fi only',
+                value: _wifiOnly ?? widget.details.row.wifiOnly,
+                onChanged: (v) => setState(() => _wifiOnly = v),
+              ),
             ],
           ),
         ],

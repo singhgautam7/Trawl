@@ -82,9 +82,19 @@ class _TabsPageState extends ConsumerState<TabsPage> with SingleTickerProviderSt
     }
   }
 
-  Future<void> _change(Future<void> Function(BrowserApi api) call) async {
+  /// [last]: no tab of this kind is left after it. The last tab leads to the start page, the last
+  /// incognito one back to the tabs, if there are any.
+  Future<void> _close(Future<void> Function(BrowserApi api) call, {required bool last}) async {
+    final others = (_tabs ?? const []).any((t) => t.incognito != _incognito);
     await browse(context, ref, call);
-    if (mounted) await _load();
+    if (!mounted) return;
+    if (!last || (_incognito && others)) {
+      if (last) _show(false);
+      return _load();
+    }
+    // With no tab at all Android has opened an empty one. With incognito ones left, it has not.
+    if (others) await browse(context, ref, (api) => api.openTab(null, false, false));
+    if (mounted) Navigator.of(context).pop();
   }
 
   /// A command that ends on the page.
@@ -133,7 +143,7 @@ class _TabsPageState extends ConsumerState<TabsPage> with SingleTickerProviderSt
                               ),
                             ],
                           );
-                          if (v == true && mounted) await _change((api) => api.closeAllTabs(_incognito));
+                          if (v == true && mounted) await _close((api) => api.closeAllTabs(_incognito), last: true);
                         },
                       ),
                     ),
@@ -198,7 +208,7 @@ class _TabsPageState extends ConsumerState<TabsPage> with SingleTickerProviderSt
                                     _TabCard(
                                       tab: t,
                                       onTap: () => _leave((api) => api.selectTab(t.id)),
-                                      onClose: () => _change((api) => api.closeTab(t.id)),
+                                      onClose: () => _close((api) => api.closeTab(t.id), last: shown.length == 1),
                                     ),
                                   ),
                                 );

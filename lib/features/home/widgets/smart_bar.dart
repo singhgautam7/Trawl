@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/routes.dart';
 import '../../../core/channel/api.g.dart' hide FileKind;
 import '../../../core/data/apis.dart';
 import '../../../core/errors/error_table.dart';
@@ -15,6 +14,7 @@ import '../../../shared/widgets/timed_snackbar.dart';
 import '../../../shared/widgets/trawl_list.dart';
 import '../../add/add_entry.dart';
 import '../../downloads/widgets/row_text.dart';
+import '../../browser/open_browser.dart';
 
 bool looksLikeLink(String t) {
   final s = t.trim();
@@ -126,7 +126,7 @@ class _SmartSearchState extends ConsumerState<SmartSearch> {
 
   void _browse(String what) {
     widget.onClose();
-    context.push(Routes.browser, extra: what);
+    openBrowser(GoRouter.of(context), input: what);
   }
 
   Future<void> _start(ProbeInfo p) async {

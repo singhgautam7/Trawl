@@ -16,6 +16,7 @@ import '../add/field_pages.dart';
 import '../add/kit.dart';
 import 'refresh_link_sheet.dart';
 import 'sign_in_sheet.dart';
+import '../browser/open_browser.dart';
 
 /// Runs one fix button for download [id]. Returns true when the sheet that holds the
 /// button should close (the action went through, or there is nothing more to ask).
@@ -68,7 +69,7 @@ Future<bool> runFix(BuildContext context, WidgetRef ref, int id, FixButton b, {V
       final u = await url();
       if (u != null) {
         closeSheet?.call();
-        router.push(Routes.browser, extra: u);
+        openBrowser(router, input: u);
       }
       return false;
     case FixButton.copyLink:

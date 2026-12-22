@@ -44,6 +44,19 @@ class PageRulesTest {
         assertFalse(pinch.up(0f, 200f))
     }
 
+    @Test fun thePullIsCountedFromWhereThePageRanOut() {
+        val p = Pull(100f)
+        p.down(0f, 0f, true)
+        assertEquals(0f, p.move(0f, 300f)) // a list in the page scrolls
+        p.overscrolled(0, true)
+        assertEquals(0.5f, p.move(0f, 350f))
+        assertFalse(p.up(0f, 350f))
+        p.down(0f, 0f, true)
+        p.overscrolled(0, true)
+        assertEquals(1.2f, p.move(0f, 120f))
+        assertEquals(0f, p.move(0f, -10f)) // back up again
+    }
+
     @Test fun anotherAppOpensUnaskedOnlyForATapOnAPlainLink() {
         assertTrue(opensUnasked("allow", tapped = true, namesComponent = false))
         assertFalse(opensUnasked("ask", tapped = true, namesComponent = false))

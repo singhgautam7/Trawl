@@ -90,11 +90,10 @@ Widget sheetButtons({
           label: secondary,
           type: tonalSecondary ? AppButtonType.normal : AppButtonType.outline,
           onPressed: onSecondary,
-          fitLabel: true,
         ),
       ),
     Expanded(
-      child: AppButton(label: primary, type: AppButtonType.primary, onPressed: onPrimary, fitLabel: true),
+      child: AppButton(label: primary, type: AppButtonType.primary, onPressed: onPrimary),
     ),
   ],
 );

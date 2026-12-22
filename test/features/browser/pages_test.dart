@@ -27,12 +27,29 @@ void main() {
     expect(Theme.of(t.element(card)).colorScheme.surface, TrawlIncognito.scheme(const ColorScheme.dark()).surface);
     await tap(t, button('Tab options'));
     await tap(t, 'Close all incognito tabs');
-    expect(find.text('No incognito tabs'), findsOneWidget);
+    expect(find.text('Open Movie Night: Sintel'), findsOneWidget); // back to the tabs that are left
+    await tap(t, 'Incognito 0');
     await tap(t, button('New tab'));
     expect(b.log, ['closeTab:2', 'closeAll:true', 'openTab:null:true:false']);
     await tap(t, button('2 tabs').evaluate().isEmpty ? button('3 tabs') : button('2 tabs'));
     await tap(t, 'Open Movie Night: Sintel');
     expect(b.log.last, 'selectTab:1');
+  });
+
+  testWidgets('closing the last tab ends on the start page', (t) async {
+    final b = await openBrowser(t, data: (w) => w.tabList = tabs().sublist(0, 1));
+    await tap(t, button('3 tabs'));
+    await tap(t, find.byTooltip('Close tab'));
+    expect(b.log, ['closeTab:1']);
+    expect(find.byKey(pageKey), findsOneWidget);
+  });
+
+  testWidgets('closing the last tab beside incognito ones opens a normal one', (t) async {
+    final b = await openBrowser(t, data: (w) => w.tabList = tabs().sublist(1));
+    await tap(t, button('3 tabs'));
+    await tap(t, find.byTooltip('Close tab'));
+    expect(b.log, ['closeTab:2', 'openTab:null:false:false']);
+    expect(find.byKey(pageKey), findsOneWidget);
   });
 
   testWidgets('tabs and incognito slide in from their side, and so does another tab', (t) async {
@@ -59,7 +76,7 @@ void main() {
 
   testWidgets('a sideways swipe on the address bar changes tab', (t) async {
     final b = await openBrowser(t, data: (w) => w.tabList = tabs());
-    await t.fling(find.byType(TextField), const Offset(-200, 0), 1000, warnIfMissed: false);
+    await t.fling(find.text('movies.example.org'), const Offset(-200, 0), 1000);
     await t.pumpAndSettle();
     expect(b.log, ['selectTab:2']);
   });

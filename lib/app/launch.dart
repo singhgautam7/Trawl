@@ -15,6 +15,7 @@ import '../features/torrent/torrent_entry.dart';
 import '../shared/widgets/timed_snackbar.dart';
 import 'router.dart';
 import 'routes.dart';
+import '../features/browser/open_browser.dart';
 
 /// Acts on what arrives from outside the app: shared links, shortcuts, notification taps and
 /// engine messages. Watched once by the app root. Until first run is done, actions wait.
@@ -91,7 +92,7 @@ Future<void> runLaunchAction(BuildContext context, SystemApi system, LaunchActio
       final text = await system.readClipboard();
       if (context.mounted) openAdd(context, text: text);
     case 'browser' || 'newTab' || 'incognito':
-      context.push(Routes.browser, extra: a.kind == 'browser' ? a.text : a.kind);
+      openBrowser(GoRouter.of(context), input: a.kind == 'browser' ? a.text : a.kind);
     case 'download' when a.id != null:
       context.push(Routes.details(a.id!));
     case 'fix' when a.id != null:

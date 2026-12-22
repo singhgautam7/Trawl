@@ -1,9 +1,11 @@
 package com.grs.trawl.channel
 
+import android.app.DownloadManager
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import com.grs.trawl.Core
 import com.grs.trawl.Graph
 import com.grs.trawl.data.Download
@@ -20,6 +22,7 @@ import com.grs.trawl.engine.RequestContext
 import com.grs.trawl.engine.TrawlError
 import com.grs.trawl.files.Kinds
 import com.grs.trawl.files.Names
+import com.grs.trawl.files.mediaDocumentId
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +31,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 private val OK = CommandResult(ok = true)
+private val WAITING_TURN = setOf(State.QUEUED, State.SCHEDULED, State.WAITING_SLOT, State.RETRYING)
 private fun failed(errorId: String?, args: Map<String, String>? = null) = CommandResult(ok = false, errorId = errorId, errorArgs = args)
 
 /** Downloads as the screens see them. Every call leaves the main thread; expected problems come back as values. */
@@ -201,7 +205,8 @@ class DownloadsChannel(private val context: Context, private val core: suspend (
     override suspend fun start(ids: List<Long>): CommandResult = command { c ->
         if (ids.isEmpty()) c.engine.startAll()
         else ids.forEach { id ->
-            if (c.engine.row(id)?.state == State.WAITING_SLOT) c.engine.startNow(id) else c.engine.start(id)
+            // A row that is already waiting is asked to go now; a plain start would leave it where it is.
+            if (c.engine.row(id)?.state in WAITING_TURN) c.engine.startNow(id) else c.engine.start(id)
         }
         OK
     }
@@ -285,7 +290,13 @@ class DownloadsChannel(private val context: Context, private val core: suspend (
     }
 
     override suspend fun setScheduled(ids: List<Long>, scheduled: Boolean): CommandResult = each(ids) { c, id ->
-        val row = c.engine.edit(id) { it.copy(scheduled = scheduled, startAt = if (scheduled) it.startAt else null) }
+        val row = c.engine.edit(id) {
+            it.copy(
+                scheduled = scheduled, startAt = if (scheduled) it.startAt else null,
+                // Back on the schedule: an earlier "Start now" no longer counts.
+                overrides = if (scheduled) Constraints.without(it, Constraints.NOW) else it.overrides,
+            )
+        }
         // Writing the same priority wakes the dispatcher.
         if (row != null) c.engine.setPriority(id, row.priority)
     }
@@ -388,6 +399,35 @@ class DownloadsChannel(private val context: Context, private val core: suspend (
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         if (uris.size == 1) send.putExtra(Intent.EXTRA_STREAM, uris[0]) else send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
         send.clipData = ClipData.newRawUri(null, uris[0]).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
+        launch(Intent.createChooser(send, null))
+    }
+
+    override suspend fun openFolder(id: Long): CommandResult = on(id) { c, d ->
+        if (d.state != State.COMPLETED || d.fileUri?.let(c.files::exists) != true) return@on failed("E-40")
+        val saf = d.folderUri.startsWith("content://")
+        val folder = if (saf) {
+            val tree = Uri.parse(d.folderUri)
+            // A picked folder is a tree URI (2 segments); a folder inside it is already a document URI (4).
+            if (tree.pathSegments.size == 4) tree
+            else DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        } else {
+            mediaDocumentId(d.folderUri)?.let { DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", it) }
+        }
+        if (folder != null) {
+            val view = Intent(Intent.ACTION_VIEW).setDataAndType(folder, DocumentsContract.Document.MIME_TYPE_DIR)
+            // Only a picked folder is ours to hand on; a grant on any other URI is refused.
+            if (saf) view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val shown = launch(view)
+            if (shown.ok) return@on shown
+        }
+        launch(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+    }
+
+    override suspend fun shareLinks(ids: List<Long>): CommandResult = command { c ->
+        // A torrent's URL is its magnet link.
+        val links = ids.mapNotNull { c.engine.row(it)?.url }
+        if (links.isEmpty()) return@command OK
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, links.joinToString("\n"))
         launch(Intent.createChooser(send, null))
     }
 

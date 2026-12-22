@@ -277,7 +277,7 @@ void main() {
     testWidgets('the row menu has what fits a torrent', (t) async {
       final f = _fake();
       await _sheet(t, (c) => showItemSheet(c, 2), fake: f);
-      for (final no in ['Refresh link', 'Verify checksum', 'Open in browser', 'Copy link', 'Speed limit']) {
+      for (final no in ['Refresh link', 'Verify checksum', 'Open in browser', 'Copy link']) {
         expect(find.text(no), findsNothing, reason: no);
       }
       await _tap(t, find.text('Recheck'));

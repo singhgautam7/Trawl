@@ -300,13 +300,12 @@ class _ClearDataSheetState extends State<ClearDataSheet> {
       spacing: TrawlSpace.sm,
       children: [
         Expanded(
-          child: AppButton(label: 'Cancel', type: AppButtonType.outline, fitLabel: true, onPressed: () => Navigator.of(context).pop()),
+          child: AppButton(label: 'Cancel', type: AppButtonType.outline, onPressed: () => Navigator.of(context).pop()),
         ),
         Expanded(
           child: AppButton(
             label: 'Clear',
             type: AppButtonType.danger,
-            fitLabel: true,
             onPressed: _on.isEmpty
                 ? null
                 : () => Navigator.of(context).pop([for (final (id, _, _) in _clearable) if (_on.contains(id)) id]),

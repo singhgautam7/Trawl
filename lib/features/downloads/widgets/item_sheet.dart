@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/routes.dart';
 import '../../../core/channel/api.g.dart' hide FileKind;
 import '../../../core/data/downloads.dart';
 import '../../../core/format/format.dart';
@@ -13,10 +12,12 @@ import '../../../shared/widgets/file_type_tile.dart';
 import '../../../shared/widgets/trawl_bottom_sheet.dart';
 import '../../../shared/widgets/trawl_ink_well.dart';
 import '../../../shared/widgets/trawl_list.dart';
-import '../../details/refresh_sheet.dart';
 import '../downloads_commands.dart';
+import '../selection_actions.dart';
 import 'download_sheets.dart';
 import 'row_text.dart';
+import 'selection_bar.dart';
+import '../../browser/open_browser.dart';
 
 /// The sheet a row's three dots open (boards D12 to D14).
 Future<void> showItemSheet(BuildContext context, int id) => showModalBottomSheet<void>(
@@ -59,78 +60,52 @@ class _ItemSheet extends ConsumerWidget {
       f();
     };
 
+    // The same rules as selection mode, asked for one row.
+    final can = selectionActions([r]);
+    _Item? of(DlAction a, {String? hint}) {
+      final ids = can[a];
+      if (ids == null) return null;
+      final label = actionLabel(a, ids, [r]);
+      return _Item(actionIcon(a, label), label, act(() => runAction(pageContext, a, ids, [r])), hint: hint);
+    }
+
     final done = r.state == DlState.completed;
-    final failed = r.state == DlState.failed || r.state == DlState.needsAction;
-    final details = _Item(Icons.info_outline_rounded, 'Details', act(() => pageContext.push(Routes.details(id))));
-    final refresh = _Item(Icons.link_rounded, 'Refresh link', act(() => _refresh(pageContext, r)));
-    final copy = _Item(Icons.content_copy_rounded, 'Copy link', act(() => cmd.copyLink(id)));
-    final browser = _Item(Icons.open_in_browser_rounded, 'Open in browser', act(() async {
-      final url = await cmd.link(id);
-      if (url != null && pageContext.mounted) pageContext.push(Routes.browser, extra: url);
-    }));
-    final rename = _Item(Icons.drive_file_rename_outline_rounded, 'Rename', act(() => showRenameSheet(pageContext, r)));
-    final move = _Item(Icons.drive_file_move_rounded, 'Move', act(() => showMoveSheet(pageContext, r)));
-    final redo = _Item(Icons.replay_rounded, 'Re-download', act(() => cmd.redownload(id)));
-    final remove = _Item(Icons.delete_outline_rounded, 'Remove', act(() => confirmRemove(pageContext, [id])), destructive: true);
-
-    // A torrent has a magnet link and no web page, checksum or link to refresh.
     final torrent = isTorrent(r);
-    final magnet = _Item(Icons.content_copy_rounded, 'Copy magnet', act(() => cmd.copyLink(id, said: 'Magnet link copied')));
-    final recheck = _Item(Icons.rule_rounded, 'Recheck', act(() => cmd.recheck(id)));
-    final reannounce = _Item(Icons.campaign_rounded, 'Reannounce', act(() => cmd.reannounce(id)));
-
-    final groups = <List<_Item>>[
-      if (torrent) ...[
-        [
-          if (done) _Item(Icons.file_open_rounded, 'Open', act(() => cmd.open(id))),
-          if (done) _Item(Icons.share_rounded, 'Share', act(() => cmd.share([id]))),
-          ?switch (buttonFor(r)) {
-            RowButton.pause => _Item(Icons.pause_rounded, 'Pause', act(() => cmd.pause([id]))),
-            RowButton.resume => _Item(Icons.play_arrow_rounded, 'Resume', act(() => cmd.start([id]))),
-            RowButton.startNow => _Item(Icons.play_arrow_rounded, 'Start now', act(() => cmd.start([id]))),
-            RowButton.retryNow => _Item(Icons.refresh_rounded, 'Retry now', act(() => cmd.start([id]))),
-            RowButton.stopSharing => _Item(Icons.stop_rounded, 'Stop sharing', act(() => cmd.stopSharing(id))),
-            _ => null,
-          },
-          details,
-        ],
-        [magnet, recheck, reannounce, rename, move],
-      ] else if (done) ...[
-        [
-          _Item(Icons.file_open_rounded, 'Open', act(() => cmd.open(id))),
-          _Item(Icons.share_rounded, 'Share', act(() => cmd.share([id]))),
-          details,
-        ],
-        [
-          rename,
-          move,
-          _Item(Icons.verified_outlined, 'Verify checksum', act(() => cmd.verify(id))),
-          refresh,
-          redo,
-          copy,
-        ],
-      ] else if (failed)
-        [refresh, browser, redo, copy, details]
-      else ...[
-        [
-          ?switch (buttonFor(r)) {
-            RowButton.pause => _Item(Icons.pause_rounded, 'Pause', act(() => cmd.pause([id]))),
-            RowButton.resume => _Item(Icons.play_arrow_rounded, 'Resume', act(() => cmd.start([id]))),
-            RowButton.startNow => _Item(Icons.play_arrow_rounded, 'Start now', act(() => cmd.start([id]))),
-            RowButton.retryNow => _Item(Icons.refresh_rounded, 'Retry now', act(() => cmd.start([id]))),
-            _ => null,
-          },
-          _Item(
-            Icons.speed_rounded,
-            'Speed limit',
-            act(() => showLimitSheet(pageContext, r)),
-            hint: limit == null || limit <= 0 ? 'Off' : formatSpeed(limit, bits: bits),
-          ),
-          details,
-        ],
-        [refresh, copy, browser, rename, move],
+    final groups = <List<_Item?>>[
+      [
+        of(DlAction.open),
+        if (done) _Item(Icons.folder_open_rounded, 'Open folder', act(() => cmd.openFolder(id))),
+        of(DlAction.share),
+        of(DlAction.pause),
+        of(DlAction.resume),
+        of(DlAction.stopSharing),
+        of(DlAction.details),
       ],
-      [remove],
+      [
+        of(DlAction.toTop),
+        of(DlAction.schedule),
+        of(DlAction.unschedule),
+        of(DlAction.speedLimit, hint: limit == null || limit <= 0 ? 'Off' : formatSpeed(limit, bits: bits)),
+        of(DlAction.move),
+        of(DlAction.rename),
+        of(DlAction.edit),
+        if (done && !torrent) _Item(Icons.verified_outlined, 'Verify checksum', act(() => cmd.verify(id))),
+        of(DlAction.refreshLink),
+        if (!done && !torrent)
+          _Item(Icons.open_in_browser_rounded, 'Open in browser', act(() async {
+            final url = await cmd.link(id);
+            if (url != null && pageContext.mounted) openBrowser(GoRouter.of(pageContext), input: url);
+          })),
+        of(DlAction.redownload),
+        of(DlAction.copyLinks),
+        of(DlAction.shareLinks),
+        of(DlAction.recheck),
+        of(DlAction.reannounce),
+        // Until the file list is here there is no torrent file to save.
+        if (torrent && !(r.torrent?.gettingInfo ?? false))
+          _Item(Icons.save_alt_rounded, 'Save torrent file', act(() => cmd.saveTorrentFile(id))),
+      ],
+      [_Item(Icons.delete_outline_rounded, 'Remove', act(() => confirmRemove(pageContext, [id])), destructive: true)],
     ];
 
     return TrawlBottomSheet(
@@ -143,14 +118,11 @@ class _ItemSheet extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final g in groups)
-            if (g.isNotEmpty) TrawlGroup(children: [for (final i in g) _ItemRow(item: i)]),
+            if (g.nonNulls.isNotEmpty) TrawlGroup(children: [for (final i in g.nonNulls) _ItemRow(item: i)]),
         ],
       ),
     );
   }
-
-  /// Expired links open the Fix sheet; other rows open details, where a link can be pasted.
-  void _refresh(BuildContext c, DlRow r) => showRefreshSheet(c, r.id);
 }
 
 class _ItemRow extends StatelessWidget {

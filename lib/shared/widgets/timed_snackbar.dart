@@ -16,6 +16,7 @@ import 'trawl_shape_loader.dart';
 // dismiss it. It stays put until the timer expires or the user taps close.
 // ---------------------------------------------------------------------------
 
+// The engine keeps a removed file a second longer (`DownloadEngine.undoMs`), so Undo always works.
 const Duration _kSnackDuration = Duration(seconds: 7);
 // Upper bound on an exit (the real ones are 140 ms or less).
 const Duration _kAnimDuration = Duration(milliseconds: 220);

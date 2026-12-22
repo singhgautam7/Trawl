@@ -108,7 +108,6 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                             label: _labels[_page],
                             type: AppButtonType.primary,
                             fullWidth: true,
-                            fitLabel: true,
                             onPressed: !ready ? null : (last ? _finish : () => _go(_page + 1)),
                           ),
                         ),

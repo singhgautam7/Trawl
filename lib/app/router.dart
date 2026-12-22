@@ -22,6 +22,7 @@ import '../features/settings/settings_routes.dart';
 import '../features/speedtest/speedtest_routes.dart';
 import 'nav_shell.dart';
 import 'routes.dart';
+import '../features/browser/open_browser.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
@@ -53,7 +54,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           index: shell.currentIndex,
           onSelect: (i) => onTabSelected(shell, i),
           onAdd: () => openAdd(rootNavigatorKey.currentContext ?? context),
-          onBrowser: () => context.push(Routes.browser),
+          onBrowser: () => openBrowser(GoRouter.of(context)),
           closeIn: (i) async => await shell.route.branches[i].navigatorKey.currentState?.maybePop() ?? false,
           child: shell,
         ),

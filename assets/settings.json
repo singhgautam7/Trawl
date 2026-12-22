@@ -1826,9 +1826,9 @@
  },
  {
   "key": "br.fullscreen",
-  "label": "Hide status bar and toolbar while scrolling",
+  "label": "Hide status bar while scrolling",
   "type": "toggle",
-  "sub": "More room while you scroll",
+  "sub": "The browser’s own bars always make room",
   "page": "Browser › Tabs",
   "group": "Tabs",
   "store": "engine",

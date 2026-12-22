@@ -193,6 +193,10 @@ class SafVolume(private val context: Context) : Volume {
         resolver.query(Uri.parse(uri), arrayOf(column), null, null, null)?.use { if (it.moveToFirst()) read(it) else null }
 }
 
+/** The Files app's id for a `media:` folder, or null for any other kind of folder. */
+internal fun mediaDocumentId(folder: String): String? =
+    if (folder.startsWith("media:")) "primary:" + folder.removePrefix("media:").trim('/') else null
+
 /** Finds a file system type in the text of `/proc/mounts`. */
 internal object Mounts {
     fun typeOf(path: String, mounts: String): String? = mounts.lineSequence()

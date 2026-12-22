@@ -4260,6 +4260,10 @@ interface DownloadsApi {
   suspend fun fix(id: Long, action: FixAction): CommandResult
   suspend fun open(id: Long): CommandResult
   suspend fun share(ids: List<Long>): CommandResult
+  /** Shows the folder of a finished file in the Files app. */
+  suspend fun openFolder(id: Long): CommandResult
+  /** Shares the links as text, one per line. */
+  suspend fun shareLinks(ids: List<Long>): CommandResult
   suspend fun exportLinks(): String
 
   companion object {
@@ -4768,6 +4772,44 @@ interface DownloadsApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.share(idsArg))
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.DownloadsApi.openFolder$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.openFolder(idArg))
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.DownloadsApi.shareLinks$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idsArg = args[0] as List<Long>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.shareLinks(idsArg))
               } catch (exception: Throwable) {
                 ApiPigeonUtils.wrapError(exception)
               }

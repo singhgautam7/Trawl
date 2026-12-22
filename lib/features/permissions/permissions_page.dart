@@ -152,7 +152,7 @@ class PermissionCard extends StatelessWidget {
           const SizedBox(height: 14),
           Align(
             alignment: Alignment.centerLeft,
-            child: AppButton(label: button, type: on ? AppButtonType.outline : AppButtonType.normal, height: 40, fitLabel: true, onPressed: onButton),
+            child: AppButton(label: button, type: on ? AppButtonType.outline : AppButtonType.normal, height: 40, onPressed: onButton),
           ),
         ],
       ),

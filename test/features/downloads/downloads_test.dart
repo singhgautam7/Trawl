@@ -210,20 +210,76 @@ void main() {
     expect(find.text('photos-goa-trip.zip'), findsOneWidget);
   });
 
-  testWidgets('selection: bar commands go to the selected downloads', (t) async {
+  testWidgets('selection: each bar command goes only to the downloads it fits', (t) async {
     final f = FakeTrawl(rows: boardRows(), catalog: catalog);
     await pumpScreen(t, const DownloadsPage(), fake: f, overrides: _logging(f));
     await select3(t);
     expect(find.text('3 selected'), findsOneWidget);
+    // Downloading and waiting can be paused, the paused one can't.
     await t.tap(find.text('Pause'));
     await settle(t);
-    expect(f.log, contains('pause:[1, 3, 5]'));
+    expect(f.log, contains('pause:[1, 3]'));
+    // The fake paused them, and the bar follows.
+    expect(find.text('Pause'), findsNothing);
+    await t.tap(find.text('Resume'));
+    await settle(t);
+    expect(f.log, contains('start:[1, 3, 5]'));
     await t.tap(find.text('Schedule'));
     await settle(t);
     expect(f.log, contains('schedule:[1, 3, 5]'));
-    await t.tap(find.byTooltip('Close'));
+    await t.tap(find.byTooltip('More options'));
+    await settle(t);
+    await t.tap(find.text('Share links'));
+    await settle(t);
+    expect(f.log, contains('shareLinks:[1, 3, 5]'));
+    expect(find.textContaining('selected'), findsNothing);
+  });
+
+  testWidgets('a re-download asks before it deletes a finished file', (t) async {
+    final f = FakeTrawl(rows: boardRows(), catalog: catalog);
+    await pumpScreen(t, const DownloadsPage(), fake: f, overrides: _logging(f));
+    final done = boardRows().firstWhere((r) => r.state == DlState.completed && r.torrent == null);
+    await t.scrollUntilVisible(find.text(done.name), 100, scrollable: find.byType(Scrollable).first);
+    await t.longPress(find.text(done.name));
+    await settle(t);
+    await t.tap(find.text('Re-download'));
+    await settle(t);
+    expect(find.text('Download this again?'), findsOneWidget);
+    await t.tap(find.text('Cancel'));
+    await settle(t);
+    expect(f.log.where((l) => l.startsWith('redownload')), isEmpty);
+    expect(find.text('1 selected'), findsOneWidget);
+    await t.tap(find.text('Re-download'));
+    await settle(t);
+    await t.tap(find.text('Re-download').last);
+    await settle(t);
+    expect(f.log, contains('redownload:${done.id}'));
+  });
+
+  testWidgets('selection moves and resizes nothing, and taking the last one out ends it', (t) async {
+    final f = FakeTrawl(rows: boardRows(), catalog: catalog);
+    await pumpScreen(t, const DownloadsPage(), fake: f, overrides: _logging(f));
+    await t.drag(find.byType(CustomScrollView), const Offset(0, -60));
+    await settle(t);
+    Finder row(int id) => find.byWidgetPredicate((w) => w is DownloadRow && w.id == id);
+    List<Rect> rects() => [for (final id in [1, 3, 5]) t.getRect(row(id)), t.getRect(find.byType(StatusTabs))];
+    final before = rects();
+
+    await t.longPress(find.text('photos-goa-trip.zip'));
+    await settle(t);
+    expect(find.text('1 selected'), findsOneWidget);
+    expect(rects(), before);
+    // The row's own buttons are still there, and dead.
+    await t.tapAt(t.getCenter(find.descendant(of: row(1), matching: find.byIcon(Icons.more_vert_rounded))));
+    await settle(t);
+    expect(find.text('2 selected'), findsOneWidget);
+    await t.tap(find.text('ubuntu-24.04.2-desktop-amd64.iso'));
+    await settle(t);
+
+    await t.tap(find.text('photos-goa-trip.zip'));
     await settle(t);
     expect(find.textContaining('selected'), findsNothing);
+    expect(rects(), before);
   });
 
   testWidgets('remove asks, removes, and Undo brings it back', (t) async {

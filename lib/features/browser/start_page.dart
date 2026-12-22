@@ -38,43 +38,83 @@ class StartPage extends ConsumerWidget {
       );
     }
     if (ref.watch(settingProvider('br.homepage')) == 'blank') return const SizedBox.expand();
-    final theme = Theme.of(context);
     final marks = ref.watch(topBookmarksProvider).valueOrNull ?? const [];
     // Four to a row, each with room for its name at any text size.
     final columns = MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 2 : 4;
+    Widget grid(int count, Widget Function(int i) tile) => Column(
+      children: [
+        for (var i = 0; i < count; i += columns)
+          Padding(
+            padding: const EdgeInsets.only(bottom: TrawlSpace.lg),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: TrawlSpace.sm,
+              children: [for (var j = i; j < i + columns; j++) Expanded(child: j < count ? tile(j) : const SizedBox())],
+            ),
+          ),
+      ],
+    );
+    final places = [
+      (Icons.bookmarks_outlined, 'Bookmarks', Routes.bookmarks),
+      (Icons.history_rounded, 'History', Routes.history),
+      (Icons.travel_explore_rounded, 'Grabber', Routes.grabber),
+      (Icons.settings_outlined, 'Settings', Routes.settingsPage('Browser')),
+    ];
     return LayoutBuilder(
       builder: (context, box) => ListView(
         padding: EdgeInsets.fromLTRB(
           TrawlSpace.screenMargin,
-          (box.maxHeight / 4).clamp(TrawlSpace.lg, TrawlSpace.xxxl * 2),
+          (box.maxHeight / 10).clamp(0, TrawlSpace.xxxl),
           TrawlSpace.screenMargin,
           TrawlSpace.xl,
         ),
         children: [
-          Text(
-            'Find something to download',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.headlineMedium!.copyWith(fontWeight: FontWeight.w700),
+          const TrawlEmptyState(
+            icon: Icons.public_rounded,
+            title: 'Find something to download',
+            description: 'Search or type an address above. Trawl lists the files it finds on a page.',
           ),
+          grid(places.length, (i) {
+            final (icon, label, route) = places[i];
+            return _Place(icon: icon, label: label, onTap: () => context.push(route));
+          }),
           if (marks.isNotEmpty) ...[
-            const SizedBox(height: TrawlSpace.xxl + TrawlSpace.sm),
+            const SizedBox(height: TrawlSpace.lg),
             TrawlSectionHeader(
               title: 'Bookmarks',
               trailing: TrawlSectionAction(label: 'See all', onTap: () => context.push(Routes.bookmarks)),
             ),
-            for (var i = 0; i < marks.length; i += columns)
-              Padding(
-                padding: const EdgeInsets.only(bottom: TrawlSpace.lg),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: TrawlSpace.sm,
-                  children: [
-                    for (var j = i; j < i + columns; j++)
-                      Expanded(child: j < marks.length ? _Tile(marks[j], j) : const SizedBox()),
-                  ],
-                ),
-              ),
+            grid(marks.length, (i) => _Tile(marks[i], i)),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A round button with its name under it, to somewhere else in the browser.
+class _Place extends StatelessWidget {
+  const _Place({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return TrawlInkWell(
+      borderRadius: TrawlShape.largeR,
+      onTap: onTap,
+      child: Column(
+        spacing: TrawlSpace.sm,
+        children: [
+          Container(
+            width: TrawlSpace.listItem1,
+            height: TrawlSpace.listItem1,
+            decoration: BoxDecoration(color: cs.surfaceContainerHigh, shape: BoxShape.circle),
+            child: Icon(icon, size: TrawlSpace.xl, color: cs.onSurface),
+          ),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelMedium),
         ],
       ),
     );

@@ -296,7 +296,6 @@ class _TorrentTabsState extends ConsumerState<TorrentTabs> {
           AppButton(
             label: 'Add trackers',
             height: TrawlSpace.tapTarget,
-            fitLabel: true,
             onPressed: () async {
               if (await addTrackers(context, ref, id) && mounted) ref.read(torrentDetailsProvider(id).notifier).refresh();
             },
@@ -305,7 +304,6 @@ class _TorrentTabsState extends ConsumerState<TorrentTabs> {
             label: 'Reannounce',
             type: AppButtonType.outline,
             height: TrawlSpace.tapTarget,
-            fitLabel: true,
             onPressed: () => _run(context, ref, id, api.reannounce(id)),
           ),
         ]),

@@ -15,6 +15,7 @@ import '../../shared/widgets/animated_amount.dart';
 import '../../shared/widgets/app_icon_button.dart';
 import '../../shared/widgets/trawl_ink_well.dart';
 import '../../shared/widgets/trawl_progress.dart';
+import '../../shared/widgets/trawl_search_pill.dart';
 import '../add/kit.dart' show hostOf;
 import 'browser_state.dart';
 import 'found_sheet.dart';
@@ -37,6 +38,10 @@ class AddressBar extends ConsumerStatefulWidget {
 
 class _AddressBarState extends ConsumerState<AddressBar> {
   final _text = TextEditingController();
+  var _editing = false;
+
+  /// How many times Reload was tapped: the arrow makes one turn for each.
+  var _turns = 0;
 
   @override
   void initState() {
@@ -52,10 +57,13 @@ class _AddressBarState extends ConsumerState<AddressBar> {
   }
 
   void _onFocus() {
-    if (!widget.focus.hasFocus) return;
+    if (!widget.focus.hasFocus && _editing) setState(() => _editing = false);
+  }
+
+  void _edit() {
     _text.text = ref.read(pageStateProvider).valueOrNull?.url ?? '';
     _text.selection = TextSelection(baseOffset: 0, extentOffset: _text.text.length);
-    setState(() {});
+    setState(() => _editing = true);
   }
 
   void _submit(String input) {
@@ -74,69 +82,107 @@ class _AddressBarState extends ConsumerState<AddressBar> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final style = Theme.of(context).textTheme.bodyMedium!;
-    final (url, secure, loading) = _pageValue(ref, (s) => (s?.url ?? '', s?.secure ?? false, s?.loading ?? false));
-    final focused = widget.focus.hasFocus;
-    if (!focused) {
-      final shown = url.isEmpty ? '' : hostOf(url);
-      if (_text.text != shown) _text.text = shown;
-    }
+    final (url, secure, loading, incognito) = _pageValue(
+      ref,
+      (s) => (s?.url ?? '', s?.secure ?? false, s?.loading ?? false, s?.incognito ?? false),
+    );
+    final reload = !_editing && url.isNotEmpty; // a new tab has nothing to load again
     return Padding(
-      padding: const EdgeInsets.fromLTRB(TrawlSpace.screenMargin, TrawlSpace.xs, TrawlSpace.lg, TrawlSpace.sm),
+      padding: EdgeInsets.fromLTRB(
+        TrawlSpace.screenMargin,
+        TrawlSpace.xs,
+        reload ? TrawlSpace.lg : TrawlSpace.screenMargin,
+        TrawlSpace.sm,
+      ),
       child: Row(
         spacing: TrawlSpace.xs,
         children: [
           Expanded(
-            // Until it has focus the field takes no touches, so a swipe is not text selection.
-            child: GestureDetector(
-              onTap: focused ? null : widget.focus.requestFocus,
-              onHorizontalDragEnd: focused ? null : (d) => _swipe(d.primaryVelocity ?? 0),
-              child: Container(
-                height: TrawlSpace.tapTarget,
-                padding: const EdgeInsets.only(left: TrawlSpace.lg),
-                decoration: BoxDecoration(color: cs.surfaceContainerHigh, borderRadius: TrawlShape.fullR),
-                child: Row(
-                  spacing: TrawlSpace.md,
-                  children: [
-                    Icon(
-                      url.isEmpty || focused ? Icons.search_rounded : (secure ? Icons.lock_rounded : Icons.info_outline_rounded),
-                      size: TrawlSpace.lg,
-                      color: cs.onSurfaceVariant,
-                    ),
-                    Expanded(
-                      child: AbsorbPointer(
-                        absorbing: !focused,
-                        child: TextField(
-                        controller: _text,
-                        focusNode: widget.focus,
-                        style: style,
-                        maxLines: 1,
-                        keyboardType: TextInputType.url,
-                        textInputAction: TextInputAction.go,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        onChanged: (v) => widget.typed.value = v,
-                        onSubmitted: _submit,
-                        onTapOutside: (_) {},
-                        decoration: InputDecoration.collapsed(
-                          hintText: 'Search or type an address',
-                          hintStyle: style.copyWith(color: cs.onSurfaceVariant),
-                        ),
-                      ),
-                      ),
-                    ),
-                  ],
-                ),
+            child: _editing
+                ? TrawlSearchPill(
+                    controller: _text,
+                    focusNode: widget.focus,
+                    hint: _hint,
+                    keyboardType: TextInputType.url,
+                    textInputAction: TextInputAction.go,
+                    incognito: incognito,
+                    interceptBack: false, // the page has its own Back
+                    backLabel: 'Close address',
+                    onClose: widget.focus.unfocus,
+                    onChanged: (v) => widget.typed.value = v,
+                    onSubmitted: _submit,
+                    onTapOutside: (_) {},
+                  )
+                : _Address(url: url, secure: secure, onTap: _edit, onSwipe: _swipe),
+          ),
+          if (reload)
+            AnimatedRotation(
+              turns: loading ? 0 : _turns.toDouble(),
+              duration: loading ? Duration.zero : TrawlMotion.of(context, TrawlMotion.themeRevealSubtle),
+              curve: TrawlMotion.curveEffects,
+              child: AppIconButton(
+                icon: loading ? Icons.close_rounded : Icons.refresh_rounded,
+                semanticLabel: loading ? 'Stop' : 'Reload',
+                onPressed: () {
+                  if (!loading) setState(() => _turns++);
+                  browse(context, ref, (api) => loading ? api.stop() : api.reload());
+                },
               ),
             ),
-          ),
-          AppIconButton(
-            icon: loading ? Icons.close_rounded : Icons.refresh_rounded,
-            semanticLabel: loading ? 'Stop' : 'Reload',
-            onPressed: () => browse(context, ref, (api) => loading ? api.stop() : api.reload()),
-          ),
         ],
+      ),
+    );
+  }
+}
+
+const _hint = 'Search or type an address';
+
+/// The address at rest: the same pill, with the site in it. It takes no text, so a swipe
+/// along it changes tab.
+class _Address extends StatelessWidget {
+  const _Address({required this.url, required this.secure, required this.onTap, required this.onSwipe});
+  final String url;
+  final bool secure;
+  final VoidCallback onTap;
+  final ValueChanged<double> onSwipe;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Semantics(
+      textField: true,
+      label: url.isEmpty ? _hint : 'Address, ${hostOf(url)}',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        onHorizontalDragEnd: (d) => onSwipe(d.primaryVelocity ?? 0),
+        child: Container(
+          height: TrawlSpace.tapTarget,
+          padding: const EdgeInsets.only(right: TrawlSpace.lg),
+          decoration: BoxDecoration(color: cs.surfaceContainerHigh, borderRadius: TrawlShape.fullR),
+          child: Row(
+            children: [
+              SizedBox.square(
+                dimension: TrawlSpace.tapTarget,
+                child: Icon(
+                  url.isEmpty ? Icons.search_rounded : (secure ? Icons.lock_rounded : Icons.info_outline_rounded),
+                  size: url.isEmpty ? TrawlSpace.xl : TrawlSpace.lg,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  url.isEmpty ? _hint : hostOf(url),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyLarge!.copyWith(color: url.isEmpty ? cs.onSurfaceVariant : cs.onSurface),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -212,39 +258,45 @@ class _SuggestionsState extends ConsumerState<Suggestions> {
 }
 
 /// Find in page, in the address bar's place. No board: built like the address bar.
-class FindBar extends ConsumerWidget {
+class FindBar extends ConsumerStatefulWidget {
   const FindBar({super.key, required this.onClose});
   final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cs = Theme.of(context).colorScheme;
-    final style = Theme.of(context).textTheme.bodyMedium!;
+  ConsumerState<FindBar> createState() => _FindBarState();
+}
+
+class _FindBarState extends ConsumerState<FindBar> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     void next(bool forward) => browse(context, ref, (api) => api.findNext(forward));
     return Padding(
       padding: const EdgeInsets.fromLTRB(TrawlSpace.screenMargin, TrawlSpace.xs, TrawlSpace.md, TrawlSpace.sm),
       child: Row(
         children: [
           Expanded(
-            child: Container(
-              height: TrawlSpace.tapTarget,
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.lg),
-              decoration: BoxDecoration(color: cs.surfaceContainerHigh, borderRadius: TrawlShape.fullR),
-              child: TextField(
-                autofocus: true,
-                style: style,
-                textInputAction: TextInputAction.search,
-                onChanged: (v) => browse(context, ref, (api) => api.findInPage(v)),
-                onSubmitted: (_) => next(true),
-                onTapOutside: (_) {},
-                decoration: InputDecoration.collapsed(hintText: 'Find in page', hintStyle: style.copyWith(color: cs.onSurfaceVariant)),
-              ),
+            child: TrawlSearchPill(
+              controller: _text,
+              hint: 'Find in page',
+              interceptBack: false, // the page has its own Back
+              backLabel: 'Close find',
+              incognito: ref.watch(pageIncognitoProvider),
+              onClose: widget.onClose,
+              onChanged: (v) => browse(context, ref, (api) => api.findInPage(v)),
+              onSubmitted: (_) => next(true),
+              onTapOutside: (_) {},
             ),
           ),
           AppIconButton(icon: Icons.keyboard_arrow_up_rounded, semanticLabel: 'Previous match', onPressed: () => next(false)),
           AppIconButton(icon: Icons.keyboard_arrow_down_rounded, semanticLabel: 'Next match', onPressed: () => next(true)),
-          AppIconButton(icon: Icons.close_rounded, semanticLabel: 'Close find', onPressed: onClose),
         ],
       ),
     );

@@ -42,7 +42,6 @@ class TermsStep extends ConsumerWidget {
             icon: Icons.open_in_new_rounded,
             iconAfterLabel: true,
             type: AppButtonType.outline,
-            fitLabel: true,
             onPressed: () => guard(context, () => ref.read(systemApiProvider).openUrl(privacyPolicyUrl)),
           ),
         ),

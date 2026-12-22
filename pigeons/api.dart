@@ -345,6 +345,14 @@ abstract class DownloadsApi {
   CommandResult open(int id);
   @async
   CommandResult share(List<int> ids);
+
+  /// Shows the folder of a finished file in the Files app.
+  @async
+  CommandResult openFolder(int id);
+
+  /// Shares the links as text, one per line.
+  @async
+  CommandResult shareLinks(List<int> ids);
   @async
   String exportLinks();
 }

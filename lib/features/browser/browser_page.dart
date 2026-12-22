@@ -24,6 +24,7 @@ import 'browser_state.dart';
 import 'found_sheet.dart';
 import 'prompts.dart';
 import 'start_page.dart';
+import 'open_browser.dart';
 
 /// Height of the address row: 4 above the 48 field and 8 below.
 const _addressHeight = TrawlSpace.xs + TrawlSpace.tapTarget + TrawlSpace.sm;
@@ -38,7 +39,7 @@ class BrowserPage extends ConsumerStatefulWidget {
   ConsumerState<BrowserPage> createState() => _BrowserPageState();
 }
 
-class _BrowserPageState extends ConsumerState<BrowserPage> with SingleTickerProviderStateMixin {
+class _BrowserPageState extends ConsumerState<BrowserPage> with TickerProviderStateMixin {
   /// Another tab came to the front: it slides in a little from its side while a cover fades off it.
   /// The web view is one native view, so there is no old page left to slide out.
   late final _turn = AnimationController(vsync: this, value: 1, duration: TrawlMotion.tabSlide);
@@ -50,35 +51,45 @@ class _BrowserPageState extends ConsumerState<BrowserPage> with SingleTickerProv
   final _address = FocusNode();
   final _typed = ValueNotifier<String>('');
   var _barsHidden = false;
+
+  /// 0 with the bars there, 1 with them away. The page is resized once, while a bar covers the
+  /// change: before they leave and after they are back. In between it only moves.
+  late final _away = AnimationController(vsync: this, duration: TrawlMotion.fxDefault);
+  late final _awayIn = CurvedAnimation(parent: _away, curve: TrawlMotion.curveEffects);
+
+  /// The finger that scrolls. A second one means a pinch, which moves no bars.
+  int? _finger;
   var _finding = false;
   BrowserPromptEvent? _popup;
   Future<void> _prompts = Future.value();
   var _down = 0.0, _up = 0.0;
+
+  void _open(String input) {
+    if (!mounted) return;
+    browse(context, ref, (api) async {
+      switch (input) {
+        case 'newTab' || 'incognito':
+          final private = input == 'incognito' || ref.read(settingProvider('br.incognitoDefault')) == true;
+          await api.openTab(null, private, false);
+        default:
+          await api.load(input);
+      }
+    });
+  }
 
   @override
   void initState() {
     super.initState();
     _address.addListener(_addressFocus);
     final input = widget.input;
-    if (input != null && input.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        browse(context, ref, (api) async {
-          switch (input) {
-            case 'newTab' || 'incognito':
-              final private = input == 'incognito' || ref.read(settingProvider('br.incognitoDefault')) == true;
-              await api.openTab(null, private, false);
-            default:
-              await api.load(input);
-          }
-        });
-      });
-    }
+    if (input != null && input.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _open(input));
   }
 
   @override
   void dispose() {
-    if (_barsHidden) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    if (_statusHidden) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    _awayIn.dispose();
+    _away.dispose();
     _turnIn.dispose();
     _turn.dispose();
     _address.dispose();
@@ -95,25 +106,41 @@ class _BrowserPageState extends ConsumerState<BrowserPage> with SingleTickerProv
     if (_barsHidden) _setHidden(false);
   }
 
-  /// The status bar goes and comes with the bars.
+  var _statusHidden = false;
+
+  /// With `br.fullscreen` the status bar goes and comes with the bars.
   void _setHidden(bool hidden) {
-    SystemChrome.setEnabledSystemUIMode(hidden ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
+    final status = hidden && ref.read(settingProvider('br.fullscreen')) == true;
+    if (status != _statusHidden) {
+      _statusHidden = status;
+      SystemChrome.setEnabledSystemUIMode(status ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
+    }
+    _away.duration = TrawlMotion.of(context, TrawlMotion.fxDefault);
     setState(() => _barsHidden = hidden);
+    hidden ? _away.forward() : _away.reverse();
+  }
+
+  void _onDown(PointerDownEvent e) {
+    _finger = _finger == null ? e.pointer : -1;
+    _down = _up = 0;
   }
 
   /// The page is a platform view, so its scrolling is read from the finger.
   void _onDrag(PointerMoveEvent e) {
+    if (e.pointer != _finger) return;
     final dy = e.delta.dy;
+    if (dy.abs() < e.delta.dx.abs()) return;
     if (dy < 0) {
       _up = 0;
       _down -= dy;
-      if (!_barsHidden && !_finding && _down > TrawlSpace.xl && !_address.hasFocus && ref.read(settingProvider('br.fullscreen')) == true) {
+      // A screen reader can't scroll the bars back, so they stay for it.
+      if (!_barsHidden && !_finding && _down > TrawlSpace.xl && !_address.hasFocus && !MediaQuery.accessibleNavigationOf(context)) {
         _setHidden(true);
       }
     } else if (dy > 0) {
       _down = 0;
       _up += dy;
-      if (_up > TrawlSpace.xs) _showBars();
+      if (_up > TrawlSpace.md) _showBars();
     }
   }
 
@@ -178,6 +205,11 @@ class _BrowserPageState extends ConsumerState<BrowserPage> with SingleTickerProv
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(browserInputProvider, (_, input) {
+      if (input == null) return;
+      ref.read(browserInputProvider.notifier).state = null;
+      _open(input);
+    });
     ref.listen(messageProvider, (_, e) {
       final v = e.valueOrNull;
       if (v == null || !wantsMessage(ref.read(settingProvider('nt.messages')), v)) return;
@@ -233,22 +265,21 @@ class _BrowserPageState extends ConsumerState<BrowserPage> with SingleTickerProv
     // address field, the find bar or a sheet.
     final typingInPage = !_address.hasFocus && !_finding && (ModalRoute.of(context)?.isCurrent ?? true);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final pageTop = addressLow || _barsHidden ? 0.0 : _addressHeight;
-    final pageBottom = typingInPage && keyboard > 0
-        ? keyboard
-        : _barsHidden
-        ? inset
-        : bar + (addressLow ? _addressHeight : 0);
+    final top = addressLow ? 0.0 : _addressHeight;
+    final barsBelow = bar + (addressLow ? _addressHeight : 0);
     // The address field and find bar sit above the keyboard when the address is at the bottom.
     final lowSlot = keyboard > bar ? keyboard : bar;
-    final slide = TrawlMotion.of(context, TrawlMotion.fxDefault);
     final hidden = _barsHidden && !_finding;
 
     Widget away(Widget child, double dy) => IgnorePointer(
       ignoring: hidden,
       child: ExcludeSemantics(
         excluding: hidden,
-        child: AnimatedSlide(offset: Offset(0, hidden ? dy : 0), duration: slide, curve: TrawlMotion.curveEffects, child: child),
+        child: AnimatedBuilder(
+          animation: _awayIn,
+          builder: (_, child) => FractionalTranslation(translation: Offset(0, _awayIn.value * dy), child: child),
+          child: child,
+        ),
       ),
     );
 
@@ -263,34 +294,44 @@ class _BrowserPageState extends ConsumerState<BrowserPage> with SingleTickerProv
       child: child,
     );
 
+    /// Something in the page's place: between the bars, or the whole screen once they start to leave.
+    Widget inPage(Widget child) => AnimatedBuilder(
+      animation: _awayIn,
+      builder: (_, child) {
+        final whole = _barsHidden || _awayIn.value > 0;
+        final at = top * (1 - _awayIn.value);
+        // The full height from the start, so its foot is below the screen until it has moved up.
+        var below = whole ? inset - at : barsBelow;
+        if (typingInPage && keyboard > 0 && keyboard > below) below = keyboard;
+        return Positioned(left: 0, right: 0, top: at, bottom: below, child: child!);
+      },
+      child: child,
+    );
+
     return Stack(
       children: [
-        Positioned(
-          left: 0,
-          right: 0,
-          top: pageTop,
-          bottom: pageBottom,
-          child: turning(Listener(onPointerDown: (_) => _down = _up = 0, onPointerMove: _onDrag, child: _page)),
+        inPage(
+          turning(
+            Listener(
+              onPointerDown: _onDown,
+              onPointerMove: _onDrag,
+              onPointerUp: (_) => _finger = null,
+              onPointerCancel: (_) => _finger = null,
+              child: _page,
+            ),
+          ),
         ),
         if (ready && (errorCode != null || url.isEmpty))
-          Positioned(
-            left: 0,
-            right: 0,
-            top: pageTop,
-            bottom: pageBottom,
-            child: turning(
+          inPage(
+            turning(
               ColoredBox(
                 color: cs.surface,
                 child: errorCode != null ? CantLoad(errorCode: errorCode) : StartPage(incognito: incognito),
               ),
             ),
           ),
-        Positioned(
-          left: 0,
-          right: 0,
-          top: pageTop,
-          bottom: pageBottom,
-          child: IgnorePointer(
+        inPage(
+          IgnorePointer(
             child: AnimatedBuilder(
               animation: _turnIn,
               builder: (_, _) => _turnIn.value == 1
@@ -299,7 +340,11 @@ class _BrowserPageState extends ConsumerState<BrowserPage> with SingleTickerProv
             ),
           ),
         ),
-        Positioned(left: 0, right: 0, top: pageTop, child: const PageProgress()),
+        AnimatedBuilder(
+          animation: _awayIn,
+          builder: (_, child) => Positioned(left: 0, right: 0, top: top * (1 - _awayIn.value), child: child!),
+          child: const PageProgress(),
+        ),
         Positioned(
           left: 0,
           right: 0,
@@ -329,7 +374,7 @@ class _BrowserPageState extends ConsumerState<BrowserPage> with SingleTickerProv
           Positioned(
             left: TrawlSpace.screenMargin,
             right: TrawlSpace.screenMargin,
-            bottom: (hidden ? inset : bar + (addressLow ? _addressHeight : 0)) + TrawlSpace.sm,
+            bottom: (hidden ? inset : barsBelow) + TrawlSpace.sm,
             child: _popupBar(_popup!),
           ),
       ],

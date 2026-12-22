@@ -5004,6 +5004,44 @@ class DownloadsApi {
     return pigeonVar_replyValue! as CommandResult;
   }
 
+  /// Shows the folder of a finished file in the Files app.
+  Future<CommandResult> openFolder(int id) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.DownloadsApi.openFolder$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[id]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as CommandResult;
+  }
+
+  /// Shares the links as text, one per line.
+  Future<CommandResult> shareLinks(List<int> ids) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.DownloadsApi.shareLinks$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[ids]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as CommandResult;
+  }
+
   Future<String> exportLinks() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.DownloadsApi.exportLinks$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(

@@ -15,6 +15,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.view.ContextThemeWrapper
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -107,6 +108,7 @@ class Browser private constructor(
     private var nextId = 1L
     private var clock = 0L
     private var container: FrameLayout? = null
+    private var spinner: PullSpinner? = null
 
     private val profiles = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
     private var privateSession = System.currentTimeMillis()
@@ -162,8 +164,9 @@ class Browser private constructor(
 
     // ── the view ─────────────────────────────────────────────────────────
 
-    fun attach(view: FrameLayout) {
+    fun attach(view: FrameLayout, pullSpinner: PullSpinner) {
         container = view
+        spinner = pullSpinner
         tabs.forEach { t -> (t.web?.context as? MutableContextWrapper)?.baseContext = themed(view.context) }
         show()
         askForBlockList()
@@ -174,6 +177,7 @@ class Browser private constructor(
         active?.let(::snapshot)
         view.removeAllViews()
         container = null
+        spinner = null
         tabs.forEach { t -> (t.web?.context as? MutableContextWrapper)?.baseContext = themed(app) }
         secureScreen(false)
         flushBlocked()
@@ -193,6 +197,7 @@ class Browser private constructor(
         if (web != null) {
             (web.parent as? ViewGroup)?.removeView(web)
             view.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            spinner?.let { view.addView(it, FrameLayout.LayoutParams(it.size, it.size, Gravity.TOP or Gravity.CENTER_HORIZONTAL)) }
             web.onResume()
         }
     }
@@ -218,7 +223,13 @@ class Browser private constructor(
         val web = PageWebView(
             MutableContextWrapper(themed(container?.context ?: app)),
             canPull = { t.url.isNotEmpty() && settings.bool("br.pullRefresh") },
-            pulled = { if (active === t) reload() },
+            pulling = { if (active === t) spinner?.pull(it) },
+            pulled = {
+                if (active === t) {
+                    spinner?.load()
+                    reload()
+                }
+            },
         )
         // The profile has to be chosen before anything else touches the view.
         if (t.incognito && profiles) {
@@ -449,13 +460,25 @@ class Browser private constructor(
     fun reload() {
         val t = active ?: return
         if (t.url.isEmpty()) return
+        val web = t.web
+        // Shown at once: a page that answers fast would otherwise look as if nothing was done.
+        t.loading = true
+        t.progress = 0
+        when {
+            web == null -> show()
+            // What the WebView holds after a failure is its own error page.
+            t.error != null -> web.loadUrl(t.url, signalHeaders())
+            else -> web.reload()
+        }
         t.error = null
-        t.web?.reload() ?: show()
         changed()
     }
 
     fun stop() {
-        active?.web?.stopLoading()
+        val t = active ?: return
+        t.web?.stopLoading()
+        t.loading = false
+        changed()
     }
 
     fun back() {
@@ -518,6 +541,7 @@ class Browser private constructor(
             pushing = true
             delay(PUSH_MS)
             pushing = false
+            if (active?.loading != true) spinner?.done()
             Graph.events.publish(PageEvent(state()))
         }
     }
@@ -634,6 +658,8 @@ class Browser private constructor(
     // ── downloads the page starts ────────────────────────────────────────
 
     internal fun download(t: Tab, url: String, disposition: String?, mime: String?) {
+        t.loading = false // no page comes of it, so no page says it has finished
+        changed()
         val parsed = url.toHttpUrlOrNull()
         if (parsed == null) {
             message("E-35", mapOf("scheme" to url.substringBefore(':').take(20)))
