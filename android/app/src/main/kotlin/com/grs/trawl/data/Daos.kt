@@ -197,6 +197,9 @@ abstract class BookmarkDao {
     abstract fun children(parentId: Long?): Flow<List<BookmarkEntity>>
     @Query("SELECT * FROM bookmark WHERE isFolder = 0 AND url = :url LIMIT 1") abstract suspend fun byUrl(url: String): BookmarkEntity?
     @Query("DELETE FROM bookmark") abstract suspend fun clear()
+
+    @Query("SELECT * FROM bookmark ORDER BY sortIndex, id") abstract suspend fun everything(): List<BookmarkEntity>
+    @Query("DELETE FROM bookmark WHERE id IN (:ids)") abstract suspend fun deleteAll(ids: List<Long>)
 }
 
 @Dao
@@ -207,6 +210,13 @@ abstract class HistoryDao {
     abstract suspend fun search(q: String, limit: Int): List<HistoryEntry>
     @Query("DELETE FROM history WHERE visitedAt < :before") abstract suspend fun clearBefore(before: Long)
     @Query("DELETE FROM history") abstract suspend fun clear()
+
+    @Update abstract suspend fun update(h: HistoryEntry)
+    @Query("SELECT * FROM history ORDER BY visitedAt DESC, id DESC LIMIT 1") abstract suspend fun latest(): HistoryEntry?
+    /** [q] has `\\`, `%` and `_` escaped with a backslash. */
+    @Query("SELECT * FROM history WHERE title LIKE '%' || :q || '%' ESCAPE '\\' OR url LIKE '%' || :q || '%' ESCAPE '\\' ORDER BY visitedAt DESC, id DESC LIMIT :limit OFFSET :offset")
+    abstract suspend fun page(q: String, limit: Int, offset: Int): List<HistoryEntry>
+    @Query("DELETE FROM history WHERE id IN (:ids)") abstract suspend fun delete(ids: List<Long>)
 }
 
 @Dao
@@ -228,6 +238,7 @@ abstract class SiteRuleDao {
     @Query("SELECT * FROM site_rule ORDER BY host") abstract fun all(): Flow<List<SiteRuleEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun put(r: SiteRuleEntity)
     @Query("DELETE FROM site_rule WHERE host = :host") abstract suspend fun delete(host: String)
+    @Query("SELECT * FROM site_rule") abstract suspend fun everything(): List<SiteRuleEntity>
 }
 
 @Dao
@@ -239,4 +250,6 @@ abstract class BlockListDao {
     @Query("INSERT INTO blocked_day (day, count) VALUES (:day, :n) ON CONFLICT(day) DO UPDATE SET count = count + :n")
     abstract suspend fun addBlocked(day: Int, n: Long)
     @Query("SELECT * FROM blocked_day WHERE day >= :from ORDER BY day") abstract fun blocked(from: Int): Flow<List<BlockedDay>>
+    @Query("SELECT COALESCE(SUM(count), 0) FROM blocked_day WHERE day >= :from") abstract suspend fun blockedSince(from: Int): Long
+    @Query("DELETE FROM block_list WHERE id = :id") abstract suspend fun delete(id: String)
 }
