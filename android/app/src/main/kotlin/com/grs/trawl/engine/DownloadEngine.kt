@@ -302,16 +302,16 @@ class DownloadEngine(
 
     suspend fun startAll() = rows.values.filter { it.state == State.PAUSED }.forEach { requeue(it.id) }
 
-    /** The row is Paused when this returns, so a process that may die right after has said so. */
-    suspend fun pause(id: Long) {
-        val running = synchronized(rowLock) {
-            val d = rows[id] ?: return
-            val job = jobs[id]
-            if (job != null) stopJob(id, Stop(StopKind.PAUSE))
-            else if (d.state in PAUSABLE) transition(id, State.PAUSED)
-            job
-        } ?: return
-        running.job.join()
+    /** A running download turns Paused once its job has saved its place; [settle] waits for that. */
+    suspend fun pause(id: Long) = synchronized(rowLock) {
+        val d = rows[id] ?: return
+        if (jobs[id] != null) stopJob(id, Stop(StopKind.PAUSE))
+        else if (d.state in PAUSABLE) transition(id, State.PAUSED)
+    }
+
+    /** Waits until every download told to stop has, and its row is stored: for a process that may die right after. */
+    suspend fun settle() {
+        for (running in jobs.values.filter { it.stop != null }) running.job.join()
         drain()
     }
 
@@ -609,11 +609,10 @@ class DownloadEngine(
             return rows.getValue(id).also { publish(it) }
         }
 
-        override suspend fun setState(state: State, subState: String?) {
-            val cur = rows[id] ?: throw CancellationException("removed")
+        override suspend fun setState(state: State, subState: String?): Unit = synchronized(rowLock) {
+            val cur = rows[id]?.takeIf { it.state != State.REMOVED } ?: throw CancellationException("removed")
             check(StateMachine.canGo(cur.state, state)) { "illegal transition ${cur.state} to $state" }
-            if (cur.state == state && cur.subState == subState) return
-            edit(id) { it.copy(state = state, subState = subState) }
+            if (cur.state != state || cur.subState != subState) change(id) { it.copy(state = state, subState = subState) }
         }
 
         override fun progress(live: Live) { _live.tryEmit(live) }

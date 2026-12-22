@@ -17,7 +17,7 @@ class ActionReceiver : BroadcastReceiver() {
         Hosting.command { engine ->
             try {
                 run(engine, act, ids)
-                engine.drain()
+                engine.settle()
             } finally {
                 done.finish()
             }

@@ -141,8 +141,7 @@ class EngineTest {
                 }.also { it.start() }
             }
             threads.forEach { it.join() }
-            runBlocking { engine.pause(d.id) }
-            runBlocking { delay(20) }
+            runBlocking { engine.pause(d.id); engine.settle(); delay(20) }
             assertEquals("round $round: a paused row stays paused", State.PAUSED, state(d.id))
             // Resume and remove at once: the launch and the remove cross.
             runBlocking { engine.start(d.id); if (round % 2 == 0) delay(1); engine.remove(d.id, undo = 0) }
