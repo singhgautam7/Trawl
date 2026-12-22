@@ -109,6 +109,30 @@ Object? valueOf(WidgetTester t, String key) =>
 final pages = {for (final d in catalog.defs) pageOf(d)};
 
 void main() {
+  testWidgets('file types: add moves, remove makes it other, reset forgets', (t) async {
+    await open(t, Routes.settingsPage(SpecialPages.fileTypes), height: 4000);
+    Finder chip(String label) => find.bySemanticsLabel(label);
+    Object? saved() => valueOf(t, 'fs.typeMap');
+
+    await t.tap(chip('Add to Videos'));
+    await settle(t);
+    await t.enterText(find.byType(TextField), '.APK');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await settle(t);
+    expect(saved(), 'apk:video');
+    expect(chip('Remove apk from Videos'), findsOneWidget);
+    expect(chip('Remove apk from Programs'), findsNothing);
+
+    await t.tap(chip('Remove mp4 from Videos'));
+    await settle(t);
+    expect(saved(), 'apk:video,mp4:other');
+
+    await t.tap(find.text('Reset'));
+    await settle(t);
+    expect(saved(), '');
+    expect(chip('Remove apk from Programs'), findsOneWidget);
+  });
+
   test('every page is linked from the index', () {
     final linked = {
       for (final g in settingsIndex.values) ...g.keys,

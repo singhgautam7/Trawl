@@ -12,7 +12,9 @@ import '../../core/theme/app_theme.dart' hide FileKind;
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_icon_button.dart';
 import '../../shared/widgets/settings_section.dart';
+import '../../shared/widgets/timed_snackbar.dart';
 import '../../shared/widgets/trawl_bottom_sheet.dart';
+import '../../shared/widgets/trawl_chips.dart';
 import '../../shared/widgets/trawl_empty_state.dart';
 import '../../shared/widgets/trawl_skeleton.dart';
 import '../add/kit.dart' show kindName, kindTile, showSheet;
@@ -68,6 +70,116 @@ class _TypeFolderRow extends ConsumerWidget {
     );
   }
 }
+
+/// Which extensions count as what. Only the person's changes are saved, as `ext:kind,ext:kind`.
+class FileTypesPage extends ConsumerWidget {
+  const FileTypesPage({super.key});
+
+  static const _key = 'fs.typeMap';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final builtin = {
+      for (final MapEntry(key: kind, value: exts) in ref.watch(catalogProvider)[_key].builtin.entries)
+        for (final ext in exts.split(' ')) ext: kind,
+    };
+    final saved = ref.watch(settingProvider(_key)) as String? ?? '';
+    final changes = {
+      for (final entry in saved.split(','))
+        if (entry.split(':') case [final ext, final kind]) ext: kind,
+    };
+    final kinds = {...builtin, ...changes};
+
+    // Adding an extension that belongs elsewhere moves it; removing one makes it "other".
+    void put(String ext, String kind) {
+      final next = {...changes, ext: kind};
+      if ((builtin[ext] ?? FileKind.other.name) == kind) next.remove(ext);
+      writeSetting(context, ref, _key, [for (final e in next.keys.toList()..sort()) '$e:${next[e]}'].join(','));
+    }
+
+    return SettingsFrame(
+      title: 'Edit file types',
+      parent: 'Folders',
+      bottom: AppButton(
+        label: 'Reset',
+        fullWidth: true,
+        onPressed: saved.isEmpty ? null : () => writeSetting(context, ref, _key, ''),
+      ),
+      children: [
+        for (final kind in FileKind.values)
+          if (kind != FileKind.other)
+            SettingsBlock(
+              title: kindName(kind),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.lg),
+                  child: Wrap(
+                    spacing: TrawlSpace.sm,
+                    children: [
+                      for (final ext in [for (final e in kinds.entries) if (e.value == kind.name) e.key])
+                        _Tap(
+                          label: 'Remove $ext from ${kindName(kind)}',
+                          onTap: () => put(ext, FileKind.other.name),
+                          child: TrawlChip(label: ext, onDeleted: () {}),
+                        ),
+                      _Tap(
+                        label: 'Add to ${kindName(kind)}',
+                        onTap: () => editText(context, _extension, '', (typed) {
+                          final ext = (typed as String).toLowerCase().replaceFirst('.', '');
+                          if (_extensionShape.hasMatch(ext)) {
+                            put(ext, kind.name);
+                          } else {
+                            showTrawlSnackBar(context, 'That is not a file extension', isError: true);
+                          }
+                        }),
+                        child: const TrawlChip(label: 'Add', icon: Icons.add_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+      ],
+    );
+  }
+}
+
+/// A chip with a full-height touch target and one label.
+class _Tap extends StatelessWidget {
+  const _Tap({required this.label, required this.onTap, required this.child});
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    onTap: onTap,
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        height: TrawlSpace.tapTarget,
+        child: Center(widthFactor: 1, child: IgnorePointer(child: child)),
+      ),
+    ),
+  );
+}
+
+final _extensionShape = RegExp(r'^[a-z0-9_+-]{1,16}$');
+
+/// The sheet's field, shaped like a text setting.
+final _extension = SettingDef.fromJson(const {
+  'key': 'fs.extension',
+  'label': 'Extension',
+  'type': 'text',
+  'maxLength': 17,
+  'page': 'Folders',
+  'group': 'Save to',
+  'store': 'engine',
+});
 
 final storageUseProvider = FutureProvider.autoDispose<List<KindBytes>>(
   (ref) => ref.watch(systemApiProvider).storageUse(),
@@ -306,6 +418,7 @@ Future<void> showSeedLimitsSheet(BuildContext context) => showSheet<void>(
 /// The page at [name], built by hand where the catalogue's rows are not enough.
 Widget settingsPageNamed(String name, String? highlight) => switch (name) {
   SpecialPages.typeFolders => const TypeFoldersPage(),
+  SpecialPages.fileTypes => const FileTypesPage(),
   SpecialPages.storage => const StoragePage(),
   SpecialPages.blockLists => const BlockListsPage(),
   SpecialPages.myRules => const MyRulesPage(),
