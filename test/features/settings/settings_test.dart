@@ -328,6 +328,19 @@ void main() {
     expect(valueOf(t, 'ui.theme'), 'dark');
   });
 
+  testWidgets('block lists: switching one updates the saved count', (t) async {
+    final f = await open(
+      t,
+      Routes.settingsPage(SpecialPages.blockLists),
+      overrides: [browserApiProvider.overrideWith((ref) => _OneList(ref))],
+    );
+    _OneList.fake = f;
+    await t.tap(find.byType(SwitchListTile));
+    await settle(t);
+    expect(valueOf(t, 'ad.lists'), ['easy']);
+    await t.pump(const Duration(seconds: 8));
+  });
+
   testWidgets('block lists: a failed read offers another try', (t) async {
     await open(
       t,
@@ -361,6 +374,20 @@ void main() {
       },
     );
   });
+}
+
+class _OneList extends FakeBrowser {
+  _OneList(Ref ref) : super(FakeTrawl());
+  static late FakeTrawl fake;
+  @override
+  Future<List<BlockListInfo>> blockLists() async => [
+    BlockListInfo(id: 'easy', name: 'Easy', url: '', rules: 1, updatedAt: 0, enabled: false, licence: 'CC'),
+  ];
+  @override
+  Future<CommandResult> setBlockList(String id, bool enabled) async {
+    fake.engineSettings['ad.lists'] = [id];
+    return CommandResult(ok: true);
+  }
 }
 
 class _NoBrowser extends FakeBrowser {

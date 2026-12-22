@@ -276,6 +276,8 @@ class BlockListsPage extends ConsumerWidget {
     if (!context.mounted) return;
     sayResult(context, r, done);
     ref.invalidate(blockListsProvider);
+    // Kotlin writes `ad.lists`, which the row one page up counts.
+    await guard(context, ref.read(settingsProvider.notifier).loadEngine);
   }
 
   @override
