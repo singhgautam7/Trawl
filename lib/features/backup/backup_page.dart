@@ -83,7 +83,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     }
     if (!_ok(preview)) return;
     final info = preview!.info;
-    if (info == null) return;
+    if (info == null || !mounted) return;
     final choice = await showSheet<(List<String>, bool)>(context, (_) => RestoreSheet(info));
     if (choice == null || !mounted) return;
     if (info.encrypted && password == null) {
@@ -213,6 +213,7 @@ class _LastBackupCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final last = ref.watch(lastBackupProvider);
+    final now = ref.watch(pageNowProvider);
     final cs = Theme.of(context).colorScheme;
     final t = context.trawl;
     final (icon, title, line, done) = last.when(
@@ -221,7 +222,7 @@ class _LastBackupCard extends ConsumerWidget {
       error: (_, _) => (Icons.error_outline_rounded, 'Couldn\u2019t read the last backup', errorFor(null).message, false),
       data: (b) => b == null
           ? (Icons.cloud_off_rounded, 'No backup yet', 'Back up to keep your setup safe.', false)
-          : (Icons.check_circle_rounded, 'Backed up ${dateTimeLine(b.createdAt)}', '${b.fileName}, ${formatBytes(b.bytes)}', true),
+          : (Icons.check_circle_rounded, 'Backed up ${dateTimeLine(b.createdAt, now: now)}', '${b.fileName}, ${formatBytes(b.bytes)}', true),
     );
     final fg = done ? t.onCompletedContainer : cs.onSurface;
     final tt = Theme.of(context).textTheme;

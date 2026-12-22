@@ -101,7 +101,7 @@ class AboutPage extends ConsumerWidget {
               title: 'Privacy policy',
               subtitle: 'What stays on your phone',
               onTap: () => privacyPolicyUrl.isEmpty
-                  ? showTrawlSnackBar(context, 'Not available yet')
+                  ? showTrawlSnackBar(context, 'The privacy policy isn\u2019t published yet')
                   : open(privacyPolicyUrl),
             ),
           ],

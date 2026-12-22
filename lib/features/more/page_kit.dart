@@ -1,5 +1,6 @@
 // Pieces shared by More, backup, analytics, speed test and about.
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format/format.dart';
 import '../../core/theme/app_theme.dart';
@@ -80,11 +81,14 @@ Widget buttonPair(BuildContext context, Widget first, Widget second) =>
         ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: TrawlSpace.sm, children: [first, second])
         : Row(spacing: TrawlSpace.sm, children: [Expanded(child: first), Expanded(child: second)]);
 
+/// Today, so tests can pin the dates and day names.
+final pageNowProvider = Provider.autoDispose<DateTime>((ref) => DateTime.now());
+
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /// "18 Dec, 9:12 PM", "Today, 8:32 PM", with the year or the weekday on request.
-String dateTimeLine(int epochMs, {bool year = false, bool weekday = false}) {
-  final day = formatDate(epochMs, now: year ? DateTime(0) : null);
+String dateTimeLine(int epochMs, {DateTime? now, bool year = false, bool weekday = false}) {
+  final day = formatDate(epochMs, now: year ? DateTime(0) : now);
   final line = day.startsWith('Today') ? day : '$day, ${formatClock(epochMs)}';
   return weekday && !day.startsWith('Today')
       ? '${_weekdays[DateTime.fromMillisecondsSinceEpoch(epochMs).weekday - 1]} $line'

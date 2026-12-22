@@ -17,9 +17,6 @@ import '../more/page_kit.dart';
 /// Counted on the phone by Kotlin, over the last [days] days.
 final statsProvider = FutureProvider.autoDispose.family<Stats, int>((ref, days) => ref.watch(systemApiProvider).stats(days));
 
-/// Today's date, so tests can pin the day names.
-final analyticsNowProvider = Provider<DateTime>((ref) => DateTime.now());
-
 const _months = [
   'January', 'February', 'March', 'April', 'May', 'June', //
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -37,7 +34,7 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final now = ref.watch(analyticsNowProvider);
+    final now = ref.watch(pageNowProvider);
     final week = ref.watch(statsProvider(7));
     // The month is the calendar month so far.
     final month = ref.watch(statsProvider(now.day));

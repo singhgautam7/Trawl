@@ -19,7 +19,7 @@ typedef Licence = ({String name, String version, String licence, String copyrigh
 final licenceBundleProvider = Provider<AssetBundle>((ref) => rootBundle);
 
 final licencesProvider = FutureProvider.autoDispose<List<Licence>>((ref) async {
-  final json = jsonDecode(await ref.watch(licenceBundleProvider).loadString('assets/licenses.json')) as Map<String, dynamic>;
+  final json = jsonDecode(await ref.watch(licenceBundleProvider).loadString('assets/licenses.json', cache: false)) as Map<String, dynamic>;
   final texts = json['texts'] as Map<String, dynamic>;
   return [
     for (final i in (json['items'] as List).cast<Map<String, dynamic>>())

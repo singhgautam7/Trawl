@@ -359,6 +359,7 @@ class _History extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(speedHistoryProvider);
+    final now = ref.watch(pageNowProvider);
     final current = ref.watch(speedProvider.select((s) => s.result?.at));
     final bits = ref.watch(settingProvider('ui.speedUnit')) == 'bits';
     if (history.hasError) {
@@ -381,7 +382,7 @@ class _History extends ConsumerWidget {
           children: [
             for (final r in rows.take(10))
               TrawlListRow(
-                title: dateTimeLine(r.at, weekday: true),
+                title: dateTimeLine(r.at, now: now, weekday: true),
                 titleLines: 2,
                 subtitle: _netName(r.network),
                 trailing: Text(

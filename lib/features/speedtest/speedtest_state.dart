@@ -55,7 +55,9 @@ class SpeedTest extends AutoDisposeNotifier<SpeedState> {
     ref.listen(speedTestProvider, (_, next) => next.when(data: _on, error: (_, _) => _fail(), loading: () {}));
     // Leaving the page disposes this, which stops a running test.
     ref.onDispose(() {
-      if (_running) _stopKotlin();
+      if (!_running) return;
+      _running = false;
+      _stopKotlin();
     });
     return const SpeedState();
   }
@@ -104,6 +106,8 @@ class SpeedTest extends AutoDisposeNotifier<SpeedState> {
       case 'done':
         _running = false;
         final r = e.result;
+        // The test before this one is now an earlier test.
+        ref.invalidate(speedHistoryProvider);
         state = r == null
             ? const SpeedState(stage: SpeedStage.failed)
             : SpeedState(stage: SpeedStage.done, downBps: r.downBps, line: state.line, result: r, paused: state.paused);
