@@ -29,7 +29,10 @@ class TestSettings : Settings {
             "net.userAgent" to "default", "net.userAgentCustom" to "", "net.redirectDowngrade" to "ask", "net.proxy.enabled" to false,
             "net.proxy.type" to "http", "net.proxy.host" to "", "net.proxy.port" to 0, "net.proxy.user" to "", "net.proxy.password" to "",
             "net.dns.mode" to "system", "net.dns.customUrl" to "", "net.dataLimit.enabled" to false,
-            "fs.duplicate" to "ask", "fs.lowSpace" to 209715200,
+            "fs.duplicate" to "ask", "fs.lowSpace" to 209715200, "bg.keepAwake" to true,
+            "nt.enabled" to true, "nt.style" to "combined", "nt.detail" to true, "nt.actions" to true, "nt.hideWhenScreenOff" to false,
+            "nt.lockScreen" to "hideNames", "nt.clearFinished" to "keep", "nt.allDone" to true,
+            "net.dataLimit.amount" to 1000, "net.dataLimit.scope" to "trawl",
             "bg.batteryStop" to 0, "bg.saverPause" to false, "bg.chargingOnly" to false,
         ),
     )

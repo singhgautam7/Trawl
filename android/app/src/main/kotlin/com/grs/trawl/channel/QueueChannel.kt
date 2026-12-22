@@ -20,16 +20,6 @@ class QueueChannel(private val context: Context, private val core: suspend () ->
         )
     }
 
-    private fun nextOpening(now: ZonedDateTime, start: Int, stop: Int, days: Set<Int>): Long? {
-        var t = Schedule.nextChange(now, start, stop, days)
-        repeat(16) {
-            val at = t ?: return null
-            if (Schedule.isOpen(at, start, stop, days)) return at.toInstant().toEpochMilli()
-            t = Schedule.nextChange(at, start, stop, days)
-        }
-        return null
-    }
-
     override suspend fun whyNotRunning(): List<BlockReason> = withContext(Dispatchers.IO) {
         val c = core()
         val rows = c.engine.snapshot()
@@ -48,5 +38,18 @@ class QueueChannel(private val context: Context, private val core: suspend () ->
             reason("paused", rows.count { it.state == State.PAUSED }),
             reason("slots", rows.count { it.state == State.WAITING_SLOT }),
         )
+    }
+
+    companion object {
+        /** When the schedule window next opens, epoch ms. */
+        fun nextOpening(now: ZonedDateTime, start: Int, stop: Int, days: Set<Int>): Long? {
+            var t = Schedule.nextChange(now, start, stop, days)
+            repeat(16) {
+                val at = t ?: return null
+                if (Schedule.isOpen(at, start, stop, days)) return at.toInstant().toEpochMilli()
+                t = Schedule.nextChange(at, start, stop, days)
+            }
+            return null
+        }
     }
 }

@@ -1,16 +1,23 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <!-- Cleartext: people paste http links (study 05, AV-29-02). -->
     <application
         android:usesCleartextTraffic="true"
-        android:label="trawl"
+        android:label="Trawl"
         android:name=".TrawlApp"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -28,7 +35,186 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- No magnet or torrent filters until torrents ship (D7). -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+            <!-- Links that look like files. A pattern's ".*" stops at the first dot, so names with dots need their own. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="http"/>
+                <data android:scheme="https"/>
+                <data android:host="*"/>
+                <data android:pathPattern=".*\\.zip"/>
+                <data android:pathPattern=".*\\..*\\.zip"/>
+                <data android:pathPattern=".*\\..*\\..*\\.zip"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.zip"/>
+                <data android:pathPattern=".*\\.rar"/>
+                <data android:pathPattern=".*\\..*\\.rar"/>
+                <data android:pathPattern=".*\\..*\\..*\\.rar"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.rar"/>
+                <data android:pathPattern=".*\\.7z"/>
+                <data android:pathPattern=".*\\..*\\.7z"/>
+                <data android:pathPattern=".*\\..*\\..*\\.7z"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.7z"/>
+                <data android:pathPattern=".*\\.gz"/>
+                <data android:pathPattern=".*\\..*\\.gz"/>
+                <data android:pathPattern=".*\\..*\\..*\\.gz"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.gz"/>
+                <data android:pathPattern=".*\\.tgz"/>
+                <data android:pathPattern=".*\\..*\\.tgz"/>
+                <data android:pathPattern=".*\\..*\\..*\\.tgz"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.tgz"/>
+                <data android:pathPattern=".*\\.bz2"/>
+                <data android:pathPattern=".*\\..*\\.bz2"/>
+                <data android:pathPattern=".*\\..*\\..*\\.bz2"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.bz2"/>
+                <data android:pathPattern=".*\\.xz"/>
+                <data android:pathPattern=".*\\..*\\.xz"/>
+                <data android:pathPattern=".*\\..*\\..*\\.xz"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.xz"/>
+                <data android:pathPattern=".*\\.tar"/>
+                <data android:pathPattern=".*\\..*\\.tar"/>
+                <data android:pathPattern=".*\\..*\\..*\\.tar"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.tar"/>
+                <data android:pathPattern=".*\\.iso"/>
+                <data android:pathPattern=".*\\..*\\.iso"/>
+                <data android:pathPattern=".*\\..*\\..*\\.iso"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.iso"/>
+                <data android:pathPattern=".*\\.img"/>
+                <data android:pathPattern=".*\\..*\\.img"/>
+                <data android:pathPattern=".*\\..*\\..*\\.img"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.img"/>
+                <data android:pathPattern=".*\\.bin"/>
+                <data android:pathPattern=".*\\..*\\.bin"/>
+                <data android:pathPattern=".*\\..*\\..*\\.bin"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.bin"/>
+                <data android:pathPattern=".*\\.apk"/>
+                <data android:pathPattern=".*\\..*\\.apk"/>
+                <data android:pathPattern=".*\\..*\\..*\\.apk"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.apk"/>
+                <data android:pathPattern=".*\\.apks"/>
+                <data android:pathPattern=".*\\..*\\.apks"/>
+                <data android:pathPattern=".*\\..*\\..*\\.apks"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.apks"/>
+                <data android:pathPattern=".*\\.xapk"/>
+                <data android:pathPattern=".*\\..*\\.xapk"/>
+                <data android:pathPattern=".*\\..*\\..*\\.xapk"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.xapk"/>
+                <data android:pathPattern=".*\\.exe"/>
+                <data android:pathPattern=".*\\..*\\.exe"/>
+                <data android:pathPattern=".*\\..*\\..*\\.exe"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.exe"/>
+                <data android:pathPattern=".*\\.msi"/>
+                <data android:pathPattern=".*\\..*\\.msi"/>
+                <data android:pathPattern=".*\\..*\\..*\\.msi"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.msi"/>
+                <data android:pathPattern=".*\\.dmg"/>
+                <data android:pathPattern=".*\\..*\\.dmg"/>
+                <data android:pathPattern=".*\\..*\\..*\\.dmg"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.dmg"/>
+                <data android:pathPattern=".*\\.deb"/>
+                <data android:pathPattern=".*\\..*\\.deb"/>
+                <data android:pathPattern=".*\\..*\\..*\\.deb"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.deb"/>
+                <data android:pathPattern=".*\\.rpm"/>
+                <data android:pathPattern=".*\\..*\\.rpm"/>
+                <data android:pathPattern=".*\\..*\\..*\\.rpm"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.rpm"/>
+                <data android:pathPattern=".*\\.pdf"/>
+                <data android:pathPattern=".*\\..*\\.pdf"/>
+                <data android:pathPattern=".*\\..*\\..*\\.pdf"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.pdf"/>
+                <data android:pathPattern=".*\\.epub"/>
+                <data android:pathPattern=".*\\..*\\.epub"/>
+                <data android:pathPattern=".*\\..*\\..*\\.epub"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.epub"/>
+                <data android:pathPattern=".*\\.mp4"/>
+                <data android:pathPattern=".*\\..*\\.mp4"/>
+                <data android:pathPattern=".*\\..*\\..*\\.mp4"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.mp4"/>
+                <data android:pathPattern=".*\\.mkv"/>
+                <data android:pathPattern=".*\\..*\\.mkv"/>
+                <data android:pathPattern=".*\\..*\\..*\\.mkv"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.mkv"/>
+                <data android:pathPattern=".*\\.webm"/>
+                <data android:pathPattern=".*\\..*\\.webm"/>
+                <data android:pathPattern=".*\\..*\\..*\\.webm"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.webm"/>
+                <data android:pathPattern=".*\\.avi"/>
+                <data android:pathPattern=".*\\..*\\.avi"/>
+                <data android:pathPattern=".*\\..*\\..*\\.avi"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.avi"/>
+                <data android:pathPattern=".*\\.mov"/>
+                <data android:pathPattern=".*\\..*\\.mov"/>
+                <data android:pathPattern=".*\\..*\\..*\\.mov"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.mov"/>
+                <data android:pathPattern=".*\\.m4v"/>
+                <data android:pathPattern=".*\\..*\\.m4v"/>
+                <data android:pathPattern=".*\\..*\\..*\\.m4v"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.m4v"/>
+                <data android:pathPattern=".*\\.mp3"/>
+                <data android:pathPattern=".*\\..*\\.mp3"/>
+                <data android:pathPattern=".*\\..*\\..*\\.mp3"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.mp3"/>
+                <data android:pathPattern=".*\\.m4a"/>
+                <data android:pathPattern=".*\\..*\\.m4a"/>
+                <data android:pathPattern=".*\\..*\\..*\\.m4a"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.m4a"/>
+                <data android:pathPattern=".*\\.flac"/>
+                <data android:pathPattern=".*\\..*\\.flac"/>
+                <data android:pathPattern=".*\\..*\\..*\\.flac"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.flac"/>
+                <data android:pathPattern=".*\\.wav"/>
+                <data android:pathPattern=".*\\..*\\.wav"/>
+                <data android:pathPattern=".*\\..*\\..*\\.wav"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.wav"/>
+                <data android:pathPattern=".*\\.ogg"/>
+                <data android:pathPattern=".*\\..*\\.ogg"/>
+                <data android:pathPattern=".*\\..*\\..*\\.ogg"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.ogg"/>
+                <data android:pathPattern=".*\\.opus"/>
+                <data android:pathPattern=".*\\..*\\.opus"/>
+                <data android:pathPattern=".*\\..*\\..*\\.opus"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.opus"/>
+                <data android:pathPattern=".*\\.aac"/>
+                <data android:pathPattern=".*\\..*\\.aac"/>
+                <data android:pathPattern=".*\\..*\\..*\\.aac"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.aac"/>
+                <data android:pathPattern=".*\\.m3u8"/>
+                <data android:pathPattern=".*\\..*\\.m3u8"/>
+                <data android:pathPattern=".*\\..*\\..*\\.m3u8"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.m3u8"/>
+                <data android:pathPattern=".*\\.mpd"/>
+                <data android:pathPattern=".*\\..*\\.mpd"/>
+                <data android:pathPattern=".*\\..*\\..*\\.mpd"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.mpd"/>
+            </intent-filter>
+            <!-- A link is something to add, not a screen of the app. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
         </activity>
+        <service
+            android:name=".system.TransferJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <service
+            android:name=".system.TransferService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"/>
+        <receiver android:name=".system.ActionReceiver" android:exported="false"/>
+        <receiver android:name=".system.AlarmReceiver" android:exported="false"/>
+        <receiver android:name=".system.SystemReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

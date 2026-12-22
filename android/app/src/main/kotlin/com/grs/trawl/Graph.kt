@@ -9,7 +9,6 @@ import com.grs.trawl.data.SettingsStore
 import com.grs.trawl.data.TrawlDb
 import com.grs.trawl.engine.DownloadEngine
 import com.grs.trawl.engine.HttpClients
-import com.grs.trawl.engine.KeepAlive
 import com.grs.trawl.engine.NamePicker
 import com.grs.trawl.engine.RoomEngineStore
 import com.grs.trawl.engine.Runner
@@ -49,9 +48,6 @@ object Graph {
     val events = EventHub(scope)
     val modules = CopyOnWriteArrayList<ChannelModule>()
 
-    /** Step 4 (service and jobs) sets this before [start]. */
-    var keepAlive: KeepAlive = KeepAlive.None
-
     private val runners = ConcurrentHashMap<DownloadType, Runner>()
 
     /** Plugs a runner into the engine. Register in `TrawlApp.onCreate`, before recovery can start such a row. */
@@ -62,10 +58,18 @@ object Graph {
     /** A link or shortcut from outside (step 7). The UI takes it once, at start or through [deliver]. */
     @Volatile var pendingLaunch: LaunchAction? = null
 
-    fun takeLaunchAction(): LaunchAction? = pendingLaunch.also { pendingLaunch = null }
+    /** True from the UI's first [takeLaunchAction] until it goes: it then hears [deliver]. */
+    @Volatile var uiUp = false
 
-    /** For an action that arrives while the UI is up. */
-    fun deliver(action: LaunchAction) = events.publish(LaunchEvent(action))
+    fun takeLaunchAction(): LaunchAction? {
+        uiUp = true
+        return pendingLaunch.also { pendingLaunch = null }
+    }
+
+    /** For an action that arrives while the app is running. Kept for the start of a UI that is not up yet. */
+    fun deliver(action: LaunchAction) {
+        if (uiUp) events.publish(LaunchEvent(action)) else pendingLaunch = action
+    }
 
     private val built = CompletableDeferred<Core>()
     private var started = false
@@ -89,10 +93,11 @@ object Graph {
             val conditions = AndroidConditions(app).start()
             val engine = DownloadEngine(
                 store, files, settings, scope, conditions.state, clients, namePicker,
-                keepAlive = keepAlive, runnerFor = { runners[it] },
+                runnerFor = { runners[it] },
             )
             val core = Core(settings, db, files, store, clients, namePicker, conditions, engine)
             events.bind(app, core)
+            engine.hold() // Until a screen, a job, a service or a tap can keep it running (system/Hosting).
             engine.start()
             engine.awaitReady()
             built.complete(core)
