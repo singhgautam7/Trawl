@@ -74,7 +74,8 @@ object ErrorWords {
 
     /** The message with its `{placeholders}` filled. One with no value stays as written. */
     fun fill(template: String, args: Map<String, String>): String =
-        Regex("\\{([^}]+)}").replace(template) { m ->
+        // Android's regex engine, unlike the JVM's, rejects a bare closing brace.
+        Regex("\\{([^}]+)\\}").replace(template) { m ->
             val k = m.groupValues[1]
             val v = args[k] ?: return@replace m.value
             val bytes = if (k == "size" || k == "free") v.toLongOrNull() else null

@@ -8,11 +8,13 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.wifi.WifiManager
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import com.grs.trawl.Core
 import com.grs.trawl.Graph
 import com.grs.trawl.data.Download
@@ -22,6 +24,7 @@ import com.grs.trawl.engine.Live
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel as Wake
 import kotlinx.coroutines.delay
@@ -90,6 +93,7 @@ object Hosting {
             @Suppress("DEPRECATION") // The low-latency mode only works with the app on screen.
             wifiLock = app.getSystemService(WifiManager::class.java)
                 .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "trawl:transfer").apply { setReferenceCounted(false) }
+            adopt()
             core = c
             launch {
                 merge(c.engine.rowsChanged.map { }, c.engine.rowsRemoved.map { }, c.settings.changes.map { }, c.conditions.state.map { }).collect { poke() }
@@ -105,9 +109,28 @@ object Hosting {
                 // Looks again by itself only while there is something to let go of.
                 if (cpuLock.isHeld || wifiLock.isHeld) withTimeoutOrNull(Policy.IDLE_MS) { wake.receive() } else wake.receive()
                 delay(GATHER_MS)
-                reconcile(c)
+                // A fault in a notification must not take the downloads down with the process.
+                try {
+                    reconcile(c)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("Trawl", "Hosting: ${e.javaClass.simpleName}")
+                }
             }
         }
+    }
+
+    private lateinit var prefs: SharedPreferences
+    private const val PAUSED_IDS = "paused"
+
+    /** Notifications outlive the process: what an earlier one put up is still ours to take down. */
+    private fun adopt() {
+        prefs = app.getSharedPreferences("notices", Context.MODE_PRIVATE)
+        pausedHere += prefs.getStringSet(PAUSED_IDS, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }
+        val up = notifier.manager.activeNotifications
+        shownPaused = up.filter { it.tag == "paused" }.map { it.id }.toSet()
+        for (n in up) if (n.tag == "battery" || n.tag == "space") groupNotices[n.tag] = Notice(Channel.WAITING, "")
     }
 
     fun poke() {
@@ -283,8 +306,10 @@ object Hosting {
         val manager = notifier.manager
         for (d in rows) {
             val before = states.put(d.id, d.state)
-            if (before == d.state || (before == null && !primed)) continue
-            if (before != null) manager.cancel("result", d.id.toInt())
+            if (before == d.state) continue
+            // A row an earlier process told about and that has since moved on.
+            if (before != null || d.state.isActive && d.state != State.NEEDS_ACTION) manager.cancel("result", d.id.toInt())
+            if (before == null && !primed) continue
             val notice = Notices.result(d, s)
             // A full disk has one notice for all of its downloads, below.
             if (notice != null && !(d.state == State.NEEDS_ACTION && d.subState == "STORAGE_FULL")) {
@@ -379,6 +404,8 @@ object Hosting {
 
     private fun paused(rows: List<Download>, each: Boolean, s: com.grs.trawl.engine.Settings) {
         pausedHere.retainAll { id -> rows.any { it.id == id && it.state.isActive } }
+        val ids = pausedHere.map { it.toString() }.toSet()
+        if (ids != prefs.getStringSet(PAUSED_IDS, emptySet())) prefs.edit().putStringSet(PAUSED_IDS, ids).apply()
         val paused = rows.filter { it.id in pausedHere && it.state == State.PAUSED }
         // One summary for all of them waits until nothing runs; while something does, its own summary is there.
         val show = if (!each && rows.any(Policy::wants)) emptyList() else paused
