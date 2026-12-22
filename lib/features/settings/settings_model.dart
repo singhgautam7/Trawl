@@ -87,8 +87,8 @@ abstract final class SpecialPages {
 }
 
 /// In the catalogue but with nothing behind them in Trawl yet, so not shown: no intent
-/// checks a token, and there are no tips to bring back.
-const notShown = {'au.intents', 'au.intentToken', 'pv.resetTips'};
+/// checks a token, there are no tips to bring back, and nothing picks a block list file.
+const notShown = {'au.intents', 'au.intentToken', 'pv.resetTips', 'tr.ipFilterFile'};
 
 /// Where the boards order rows differently from the catalogue (HANDOFF section 7).
 const _order = [
