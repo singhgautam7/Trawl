@@ -52,7 +52,7 @@ final launchHandlerProvider = Provider<void>((ref) {
     final id = m.downloadId;
     showTrawlSnackBar(
       context,
-      fillMessage(errorFor(m.id).message, m.args),
+      fillMessage(m.args.containsKey('scheme') ? errorFor(m.id).variants['scheme'] ?? errorFor(m.id).message : errorFor(m.id).message, m.args),
       isError: true,
       actionLabel: id == null ? null : 'Fix',
       onAction: id == null ? null : () => showFixSheet(context, id),

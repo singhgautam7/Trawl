@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import com.grs.trawl.system.Hosting
+import com.grs.trawl.browser.registerBrowserViews
 import com.grs.trawl.system.Incoming
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -35,6 +36,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        registerBrowserViews(this, flutterEngine)
         Graph.modules.forEach { it.attach(flutterEngine.dartExecutor.binaryMessenger) }
     }
 

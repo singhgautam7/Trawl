@@ -163,10 +163,6 @@ class DownloadsChannel(private val context: Context, private val core: suspend (
             stream.videoId == null && stream.audioId != null -> "music"
             else -> "video" // the link ends in .m3u8 or .mpd; what gets saved is the video
         }
-        if (spec.onDuplicateFile == "skip" && name != null) {
-            val folder = spec.folderUri?.takeIf { it.isNotEmpty() } ?: c.files.folderFor(kind)
-            if (c.files.freeName(folder, name, emptySet()) != name) return OK
-        }
         val row = c.engine.add(
             AddRequest(
                 url = url, name = name, folderUri = spec.folderUri?.takeIf { it.isNotEmpty() }, kind = kind,
@@ -180,6 +176,7 @@ class DownloadsChannel(private val context: Context, private val core: suspend (
                 // A stream is started below, once its choice is saved.
                 autoStart = (spec.startNow || spec.scheduled) && stream == null,
                 allowHtml = spec.allowWebPage == true, allowBadCert = spec.allowBadCert == true,
+                duplicate = spec.onDuplicateFile,
             ),
         )
         if (stream != null && row != null) {

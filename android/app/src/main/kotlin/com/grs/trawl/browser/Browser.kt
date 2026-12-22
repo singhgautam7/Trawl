@@ -27,6 +27,7 @@ import androidx.webkit.ProfileStore
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.grs.trawl.system.Incoming
 import com.grs.trawl.Core
 import com.grs.trawl.Graph
 import com.grs.trawl.MainActivity
@@ -682,7 +683,7 @@ class Browser private constructor(
         val manager = app.getSystemService(ShortcutManager::class.java)
         if (!manager.isRequestPinShortcutSupported) return
         val label = t.title.ifBlank { t.pageHost }.take(30)
-        val open = Intent(ACTION_BROWSE).setClass(app, MainActivity::class.java).putExtra(EXTRA_URL, t.url)
+        val open = Incoming.open(app, "browser", text = t.url)
         manager.requestPinShortcut(
             ShortcutInfo.Builder(app, "page:${t.url.hashCode()}").setShortLabel(label)
                 .setIcon(Icon.createWithResource(app, app.applicationInfo.icon)).setIntent(open).build(),
@@ -691,8 +692,6 @@ class Browser private constructor(
     }
 
     companion object {
-        const val ACTION_BROWSE = "com.grs.trawl.BROWSE"
-        const val EXTRA_URL = "url"
         private const val PRIVATE = "incognito-"
         private const val THUMBS = "tabs"
         private const val ASKED = "askedForBlockList"
