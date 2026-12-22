@@ -50,8 +50,9 @@ class Manifest(
  * entries are capped, only those names are read and no path is made from a name.
  */
 object BackupFile {
-    const val MAX_FILE = 32 shl 20
-    private const val MAX_DATA = 32 shl 20
+    // Reading takes about five times this in memory, which a small phone must still have.
+    const val MAX_FILE = 16 shl 20
+    private const val MAX_DATA = 16 shl 20
     private const val MAX_MANIFEST = 64 shl 10
     private const val MAX_ENTRIES = 16
     const val ROUNDS = 210_000

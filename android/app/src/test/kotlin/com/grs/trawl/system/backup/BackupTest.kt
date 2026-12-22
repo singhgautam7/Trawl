@@ -253,7 +253,7 @@ class BackupTest {
         refused(E_NOT_BACKUP) { BackupFile.manifest(zipOf("../manifest.json" to "{}".toByteArray())) }
         refused(E_NOT_BACKUP) { BackupFile.data(zipOf("manifest.json" to """{"schema":1}""".toByteArray()), null) }
         refused(E_NOT_BACKUP) { BackupFile.manifest(zipOf("manifest.json" to ByteArray(1 shl 20) { ' '.code.toByte() })) }
-        refused(E_NOT_BACKUP) { BackupFile.data(zipOf("manifest.json" to """{"schema":1}""".toByteArray(), "data.json" to ByteArray(33 shl 20)), null) }
+        refused(E_NOT_BACKUP) { BackupFile.data(zipOf("manifest.json" to """{"schema":1}""".toByteArray(), "data.json" to ByteArray(17 shl 20)), null) }
         refused(E_NOT_BACKUP) { BackupFile.manifest(zipOf(*Array(17) { "e$it" to ByteArray(1) })) }
         refused(E_NOT_BACKUP) { phone().backup.parse("[".repeat(100_000)) }
     }
