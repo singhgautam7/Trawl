@@ -122,6 +122,8 @@ abstract class DownloadDao {
     /** Credentials have no foreign key, so they are removed with their download by hand. */
     @Query("DELETE FROM credential WHERE downloadId = :id") abstract suspend fun deleteCredential(id: Long)
     @Query("SELECT * FROM credential WHERE host = :host") abstract suspend fun credentialForHost(host: String): Credential?
+    @Query("SELECT * FROM credential WHERE host IS NOT NULL ORDER BY host") abstract suspend fun hostCredentials(): List<Credential>
+    @Query("DELETE FROM credential WHERE host IS NOT NULL") abstract suspend fun deleteHostCredentials()
 }
 
 @Dao
@@ -239,6 +241,7 @@ abstract class SiteRuleDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun put(r: SiteRuleEntity)
     @Query("DELETE FROM site_rule WHERE host = :host") abstract suspend fun delete(host: String)
     @Query("SELECT * FROM site_rule") abstract suspend fun everything(): List<SiteRuleEntity>
+    @Query("DELETE FROM site_rule") abstract suspend fun clear()
 }
 
 @Dao

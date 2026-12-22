@@ -127,8 +127,9 @@ class DownloadEngine(
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private val ready = CompletableDeferred<Unit>()
 
-    private val _changed = MutableSharedFlow<Download>(extraBufferCapacity = 512, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    private val _removed = MutableSharedFlow<Long>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    // Big enough that a restore can't push out rows nobody has read yet.
+    private val _changed = MutableSharedFlow<Download>(extraBufferCapacity = 1 shl 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val _removed = MutableSharedFlow<Long>(extraBufferCapacity = 1 shl 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val _live = MutableSharedFlow<Live>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val _messages = MutableSharedFlow<EngineMessage>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val _counts = MutableStateFlow(Counts(0, 0, 0, 0, 0, 0))
@@ -451,6 +452,43 @@ class DownloadEngine(
         wake.trySend(Unit)
     }
 
+    private var freezes = 0
+
+    /**
+     * Stops running downloads (they wait in the queue with their progress) and starts none while [block] runs.
+     * For a restore and the speed test. Unlike [hold], [release] does not end it.
+     */
+    suspend fun <T> frozen(block: suspend () -> T): T {
+        synchronized(rowLock) {
+            freezes++
+            for (id in jobs.keys.toList()) stopJob(id, Stop(StopKind.HOLD))
+        }
+        try {
+            settle()
+            return block()
+        } finally {
+            synchronized(rowLock) { freezes-- }
+            wake.trySend(Unit)
+        }
+    }
+
+    /** After a restore wrote to the store itself: drops the rows the store no longer has and takes up the new ones. */
+    suspend fun reload() {
+        val known = rows.keys.toSet()
+        val stored = write { store.loadAll() }
+        synchronized(rowLock) {
+            for (id in known - stored.mapTo(HashSet()) { it.id }) if (jobs[id] == null && rows.remove(id) != null) _removed.tryEmit(id)
+            for (d in stored) if (rows.putIfAbsent(d.id, d) == null) _changed.tryEmit(d)
+        }
+        _counts.value = computeCounts()
+        wake.trySend(Unit)
+    }
+
+    /** Deletes a work file whose row is already gone. */
+    fun discardFile(uri: String) {
+        runCatching { files.delete(uri) }
+    }
+
     // ── dispatcher ───────────────────────────────────────────────────────────
 
     private suspend fun loop() {
@@ -503,7 +541,7 @@ class DownloadEngine(
             .sortedWith(compareByDescending<Download> { it.priority }.thenBy { it.sortIndex }.thenBy { it.queuedAt }.thenBy { it.id })
         for (d0 in cands) {
             var d = d0
-            if (held) continue
+            if (held || freezes > 0) continue
             // Every byte is here: putting the file in place needs no network and no schedule window.
             if (d.state == State.VERIFYING || d.state == State.MERGING) {
                 if (free > 0 && launchJob(d)) free--
@@ -566,7 +604,7 @@ class DownloadEngine(
     @OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
     private fun launchJob(seen: Download): Boolean = synchronized(rowLock) {
         val id = seen.id
-        if (held || jobs[id] != null || rows[id]?.state != seen.state) return false
+        if (held || freezes > 0 || jobs[id] != null || rows[id]?.state != seen.state) return false
         val first = if (seen.state.holdsSlot) seen.state else if (seen.fileUri != null) State.DOWNLOADING else State.PROBING
         val d = transition(id, first, force = true) { it.copy(startedAt = it.startedAt ?: clock(), lastProgressAt = clock(), httpCode = null) }
             ?: return false

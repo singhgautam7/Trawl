@@ -810,11 +810,17 @@ class GrabEvent extends TrawlEvent {
 
 /// phase: ping, download, upload, done, failed, stopped.
 class SpeedEvent extends TrawlEvent {
-  SpeedEvent({required this.phase, required this.bps, required this.fraction, this.result});
+  SpeedEvent({required this.phase, required this.bps, required this.fraction, this.result, this.pingMs, this.secondsLeft});
   final String phase;
   final int bps;
   final double fraction;
   final SpeedResult? result;
+
+  /// Set once the ping phase is over.
+  final int? pingMs;
+
+  /// Of the running phase.
+  final int? secondsLeft;
 }
 
 class SystemEvent extends TrawlEvent {
