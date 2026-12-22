@@ -360,15 +360,22 @@ class _CompactRow extends ConsumerWidget {
     return InkWell(
       onTap: () => context.push(Routes.details(id)),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(16, r.state == DlState.completed ? 8 : 12, 8, r.state == DlState.completed ? 8 : 12),
+        padding: const EdgeInsets.fromLTRB(TrawlSpace.lg, TrawlSpace.sm, TrawlSpace.sm, TrawlSpace.sm),
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: r.state == DlState.completed ? 56 : 48),
+          constraints: const BoxConstraints(minHeight: TrawlSpace.tapTarget),
+          // Tile and title hang from the top, so they sit the same with a bar or without.
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             spacing: TrawlSpace.md,
             children: [
-              FileTypeTile(kind: toneKind(r)),
+              Padding(
+                padding: const EdgeInsets.only(top: TrawlSpace.xs),
+                child: FileTypeTile(kind: toneKind(r)),
+              ),
               Expanded(
-                child: Consumer(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: TrawlSpace.xs),
+                  child: Consumer(
                   builder: (context, ref, _) {
                     final p = ref.watch(progressProvider(id)) ?? DlProgress(id: id, doneBytes: r.doneBytes, speed: r.speed, etaSec: r.etaSec, percent: r.percent);
                     final t = rowText(r, p, bits: ref.watch(settingProvider('ui.speedUnit')) == 'bits');
@@ -389,6 +396,7 @@ class _CompactRow extends ConsumerWidget {
                       ],
                     );
                   },
+                ),
                 ),
               ),
               ?btn,

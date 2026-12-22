@@ -141,6 +141,7 @@ Future<ProviderContainer> pumpScreen(
   double textScale = 1,
   double height = 780,
   double width = 360,
+  MotionLevel level = MotionLevel.off,
   Map<String, Object> prefs = const {},
   Visited? visited,
   List<Override> overrides = const [],
@@ -148,7 +149,7 @@ Future<ProviderContainer> pumpScreen(
   await loadGoldenFonts();
   usePhone(t, height: height, width: width);
   final f = fake ?? FakeTrawl(rows: boardRows(), catalog: catalog);
-  await t.pumpWidget(await screenApp(page, fake: f, brightness: brightness, textScale: textScale, prefs: prefs, visited: visited, overrides: overrides));
+  await t.pumpWidget(await screenApp(page, fake: f, brightness: brightness, level: level, textScale: textScale, prefs: prefs, visited: visited, overrides: overrides));
   await settle(t);
   return ProviderScope.containerOf(t.element(find.byType(MaterialApp)));
 }

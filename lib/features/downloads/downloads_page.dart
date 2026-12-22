@@ -23,21 +23,12 @@ import '../../shared/widgets/trawl_skeleton.dart';
 import '../add/add_entry.dart';
 import 'downloads_commands.dart';
 import 'downloads_state.dart';
+import 'widgets/animated_rows.dart';
 import 'widgets/download_row.dart';
 import 'widgets/empty_block.dart';
 import 'widgets/filter_sheet.dart';
 import 'widgets/list_card.dart';
 import 'widgets/selection_bar.dart';
-
-/// One line of the list: a download, or the name of a group.
-class _Entry {
-  const _Entry.row(this.id, {required this.first, required this.last}) : header = null;
-  const _Entry.header(this.header) : id = null, first = false, last = false;
-  final int? id;
-  final String? header;
-  final bool first;
-  final bool last;
-}
 
 String _dayLabel(int ms, DateTime now) {
   final d = DateTime.fromMillisecondsSinceEpoch(ms);
@@ -50,14 +41,14 @@ String _dayLabel(int ms, DateTime now) {
   };
 }
 
-/// The list in order with group names and the first and last row of each card.
+/// The list in order with its group names.
 /// With no grouping it follows the ids alone, so a row change never rebuilds it.
-final _entriesProvider = Provider<AsyncValue<List<_Entry>>>((ref) {
+final _entriesProvider = Provider<AsyncValue<List<ListEntry>>>((ref) {
   final ids = ref.watch(downloadsProvider(ref.watch(listQueryProvider)));
   final group = ref.watch(settingProvider('ui.groupBy'));
   return ids.whenData((list) {
     if (group != 'type' && group != 'date') {
-      return [for (final (i, id) in list.indexed) _Entry.row(id, first: i == 0, last: i == list.length - 1)];
+      return [for (final id in list) ListEntry.row(id)];
     }
     final rows = ref.watch(rowsStoreProvider);
     final now = DateTime.now();
@@ -75,8 +66,8 @@ final _entriesProvider = Provider<AsyncValue<List<_Entry>>>((ref) {
     final keys = groups.keys.toList()..sort((a, b) => order[a]!.compareTo(order[b]!));
     return [
       for (final k in keys) ...[
-        _Entry.header(k),
-        for (final (i, id) in groups[k]!.indexed) _Entry.row(id, first: i == 0, last: i == groups[k]!.length - 1),
+        ListEntry.header(k),
+        for (final id in groups[k]!) ListEntry.row(id),
       ],
     ];
   });
@@ -292,39 +283,28 @@ class _Body extends ConsumerWidget {
           ],
         ),
       ),
-      data: (list) {
-        if (list.isEmpty) return SliverToBoxAdapter(child: _Empty());
-        return SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.screenMargin),
-          sliver: SliverList.builder(
-            itemCount: list.length,
-            findChildIndexCallback: (key) {
-              if (key is! ValueKey<int>) return null;
-              final i = list.indexWhere((e) => e.id == key.value);
-              return i < 0 ? null : i;
-            },
-            itemBuilder: (context, i) {
-              final e = list[i];
-              if (e.header != null) {
-                return Padding(
-                  key: ValueKey('group-${e.header}'),
-                  padding: EdgeInsets.only(top: i == 0 ? 0 : TrawlSpace.xl, bottom: TrawlSpace.sm),
-                  child: Text(
-                    e.header!.toUpperCase(),
-                    style: Theme.of(context).textTheme.labelMedium!.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant, letterSpacing: 0.8),
-                  ),
-                );
-              }
-              return ListCardSlice(
-                key: ValueKey(e.id),
-                first: e.first,
-                last: e.last,
-                child: DownloadRow(id: e.id!),
-              );
-            },
-          ),
-        );
-      },
+      data: (list) => AnimatedRows(
+        // A new tab, filter, sort or grouping is another list: nothing moves.
+        scope: (ref.watch(listQueryProvider), ref.watch(settingProvider('ui.groupBy'))),
+        entries: list,
+        hold: (e) => e.id != null && ref.read(rowProvider(e.id!))?.state == DlState.completed,
+        empty: SliverToBoxAdapter(child: _Empty()),
+        builder: (context, e, first, last) {
+          if (e.header != null) {
+            return Padding(
+              padding: EdgeInsets.only(top: e.header == list.firstOrNull?.header ? 0 : TrawlSpace.xl, bottom: TrawlSpace.sm),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  e.header!.toUpperCase(),
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant, letterSpacing: 0.8),
+                ),
+              ),
+            );
+          }
+          return ListCardSlice(first: first, last: last, child: DownloadRow(id: e.id!));
+        },
+      ),
     );
   }
 }
@@ -436,16 +416,21 @@ class _Skeleton extends StatelessWidget {
                     for (final (i, w) in const [170.0, 130.0, 150.0].indexed) ...[
                       if (i > 0) Divider(height: 1, color: cs.outlineVariant),
                       SizedBox(
-                        height: DownloadRow.minHeight,
+                        height: DownloadRow.minHeight + TrawlSpace.xs,
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.lg, vertical: 14),
+                          padding: const EdgeInsets.only(left: TrawlSpace.lg, right: TrawlSpace.xs),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             spacing: TrawlSpace.md,
                             children: [
-                              const TrawlSkeleton(width: 40, height: 40),
+                              const Padding(
+                                padding: EdgeInsets.only(top: DownloadRow.top),
+                                child: TrawlSkeleton(width: 40, height: 40),
+                              ),
                               Expanded(
-                                child: Column(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: DownloadRow.top),
+                                  child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   spacing: TrawlSpace.md,
                                   children: [
@@ -454,8 +439,17 @@ class _Skeleton extends StatelessWidget {
                                     const TrawlSkeleton(width: 110, height: 10, borderRadius: 6),
                                   ],
                                 ),
+                                ),
                               ),
-                              const TrawlSkeleton(width: 40, height: 40, borderRadius: 20),
+                              const SizedBox(
+                                width: 56,
+                                child: Column(
+                                  children: [
+                                    SizedBox.square(dimension: TrawlSpace.tapTarget, child: Center(child: TrawlSkeleton(width: 36, height: 36, borderRadius: 18))),
+                                    SizedBox.square(dimension: TrawlSpace.tapTarget, child: Center(child: TrawlSkeleton(width: 40, height: 40, borderRadius: 20))),
+                                  ],
+                                ),
+                              ),
                             ],
                           ),
                         ),
