@@ -136,14 +136,14 @@ class Grabber(
                 } else if (r.isSuccessful && r.body.contentType()?.subtype?.contains("html") == true) {
                     links(url, r.peekBody(MAX_PAGE).string())
                 } else {
-                    why = status(r.code)
+                    why = if (r.isSuccessful) ListProblem("E-67") else status(r.code)
                     null
                 }
             }
             if (depth == 0) {
                 if (links != null) opened = true
-                // The table has no words for robots.txt, so E-05 ("isn't allowed") stands in.
-                else if (!moved) problem = problem ?: why ?: failure ?: ListProblem("E-05")
+                // No answer and no failure: robots.txt said no.
+                else if (!moved) problem = problem ?: why ?: failure ?: ListProblem("E-66")
             }
             read++
             report()

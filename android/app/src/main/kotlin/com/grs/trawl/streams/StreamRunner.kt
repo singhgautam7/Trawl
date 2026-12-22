@@ -122,7 +122,7 @@ class StreamRunner(
 
     private inner class Run(var d: Download, val host: RunnerHost) {
         val dir = dirOf(d.id)
-        val placing = Placing(files, dir)
+        val placing = Placing(files, dir, Constraints.duplicate(d, settings) == "replace")
         lateinit var ctx: RequestContext
         lateinit var url: HttpUrl
         val rows = ConcurrentHashMap<Long, Segment>()
@@ -559,7 +559,12 @@ class StreamRunner(
                 if (e !is CancellationException && e !is TrawlError) throw e
                 // The engine can only pause, retry or stop a stream from Downloading; Merging would be refused.
                 withContext(NonCancellable) {
-                    runCatching { update { if (it.state == State.MERGING) it.copy(state = State.DOWNLOADING) else it } }
+                    runCatching {
+                        update {
+                            val kept = it.fileUri?.takeIf(files::exists)
+                            it.copy(state = if (it.state == State.MERGING) State.DOWNLOADING else it.state, fileUri = kept)
+                        }
+                    }
                 }
                 throw e
             }

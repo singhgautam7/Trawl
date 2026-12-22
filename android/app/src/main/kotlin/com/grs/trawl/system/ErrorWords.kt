@@ -70,6 +70,8 @@ object ErrorWords {
         "E-63" to Words("Wrong password", "That password is not right."),
         "E-64" to Words("Not a backup", "This file isn't a Trawl backup, or it is damaged."),
         "E-65" to Words("No links", "There are no links in that file."),
+        "E-66" to Words("Not allowed by the site", "This site asks apps not to read that page."),
+        "E-67" to Words("Not a web page", "That address is not a web page."),
     )
 
     private val unknown = Words("Something went wrong", "Something went wrong inside Trawl")

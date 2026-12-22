@@ -1,5 +1,6 @@
 package com.grs.trawl.data
 
+import com.grs.trawl.files.Kinds
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.File
@@ -95,7 +96,8 @@ class SettingsStoreTest {
                     }
                     else -> {
                         val max = r.s("maxLength")?.content?.toInt()
-                        s.set(k, "x"); assertEquals(k, "x", s.string(k))
+                        val x = if (k == "fs.typeMap") "apk:video" else "x" // a format of its own
+                        s.set(k, x); assertEquals(k, x, s.string(k))
                         if (max != null) { s.set(k, "y".repeat(max)); fail(s, k, "y".repeat(max + 1)) }
                         fail(s, k, 5)
                     }
@@ -104,6 +106,19 @@ class SettingsStoreTest {
                 if (r.s("secret")?.boolean != true && (r["default"] as? kotlinx.serialization.json.JsonPrimitive)?.isString == true) assertEquals(k, r["default"]!!.jsonPrimitive.content, s.string(k))
             }
         }
+    }
+
+    @Test fun theSavedTypeChangesDecideKindsAndAreCheckedOnTheWayIn() {
+        val s = open()
+        for (bad in listOf("apk", "apk:nothing", "a b:video", "x:video,y")) fail(s, "fs.typeMap", bad)
+        runBlocking { s.set("fs.typeMap", "apk:document,xyz:video") }
+        assertEquals("document", Kinds.of("a.apk"))
+        assertEquals("video", Kinds.of("a.XYZ"))
+        assertEquals("document", Kinds.of("download", "application/vnd.android.package-archive"))
+        runBlocking { s.reset("fs.typeMap") }
+        assertEquals("program", Kinds.of("a.apk"))
+        val builtin = rows.first { it.s("key")?.content == "fs.typeMap" }.getValue("builtin").jsonObject
+        assertEquals(Kinds.BUILT_IN, builtin.mapValues { it.value.jsonPrimitive.content })
     }
 
     @Test fun typeFolderRowExpandsToNineKeys() {

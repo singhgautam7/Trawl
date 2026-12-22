@@ -902,11 +902,23 @@
  {
   "key": "fs.typeMap",
   "label": "Edit file types",
-  "type": "screen",
+  "type": "text",
   "sub": "Which extensions count as what",
   "page": "Folders",
   "group": "Save to",
-  "store": "engine"
+  "store": "engine",
+  "default": "",
+  "builtin": {
+   "video": "mp4 mkv webm avi mov wmv flv m4v 3gp mpg mpeg ts m2ts ogv",
+   "music": "mp3 m4a aac flac wav ogg oga opus wma mid midi amr",
+   "photo": "jpg jpeg png gif webp bmp heic heif avif svg tif tiff ico",
+   "document": "pdf doc docx xls xlsx ppt pptx txt rtf odt ods odp csv epub mobi md html htm xml json",
+   "compressed": "zip rar 7z tar gz tgz bz2 xz zst lz iso cab",
+   "program": "apk xapk apks aab exe msi dmg deb rpm bat sh jar appimage",
+   "subtitle": "srt vtt ass ssa sub",
+   "torrent": "torrent",
+   "stream": "m3u8 mpd"
+  }
  },
  {
   "key": "fs.duplicate",

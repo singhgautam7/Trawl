@@ -1,5 +1,12 @@
 package com.grs.trawl.streams
 
+import com.grs.trawl.engine.TrawlError
+import org.junit.Assert.fail
+import com.grs.trawl.engine.WorkFile
+import com.grs.trawl.engine.FileStore
+import com.grs.trawl.data.Download
+import java.io.File
+import com.grs.trawl.engine.Constraints
 import com.grs.trawl.data.State
 import com.grs.trawl.engine.resp
 import java.io.ByteArrayOutputStream
@@ -310,6 +317,57 @@ class StreamRunnerTest : StreamRig() {
             assertEquals(at, 6.0, seconds(result(id)), 0.2)
             assertEquals(at, "file://" + result(id).path, row(id).fileUri)
             assertFalse(at, dir(id).exists())
+        }
+    }
+
+    @Test fun aKillBetweenCreatingTheOutputAndNotingItLeavesOneFile() = runBlocking {
+        val row = Download(url = "https://h/a", folderUri = folder.path, finalName = "a.mp4", tempName = "a.mp4.trawlpart", queuedAt = 1, addedAt = 1)
+        val dies = object : FileStore by files {
+            override fun openWork(download: Download): WorkFile { files.openWork(download).close(); throw Kill() }
+        }
+        try { Placing(dies, dir(1).apply { mkdirs() }).place("main", row) {}; fail() } catch (e: Kill) { /* gone */ }
+        Placing(files, dir(1)).place("main", row) { it.writeAt(0, byteArrayOf(1), 1) }
+        assertEquals(listOf("a.mp4"), saved())
+    }
+
+    /** ST-16: the disk fills up while the pieces are being joined. */
+    @Test fun aFullDiskDuringTheMergeEndsInE03AndWorksOnceThereIsRoom() {
+        serveFixtures("/film/v", "vonly")
+        var full = true
+        wrap = { real ->
+            object : FileStore by real {
+                override fun openWork(download: Download): WorkFile {
+                    val w = real.openWork(download)
+                    return object : WorkFile by w {
+                        override fun writeAt(position: Long, buffer: ByteArray, count: Int) {
+                            if (full && position + count > 4096) throw TrawlError("E-03")
+                            w.writeAt(position, buffer, count)
+                        }
+                    }
+                }
+            }
+        }
+        val id = add("/film/v/index.m3u8", "film.mp4") { it.copy(overrides = "name") }
+        assertEquals("E-03", run(id)?.id)
+        assertEquals(emptyList<String>(), saved())
+        assertEquals(null, row(id).fileUri)
+        assertTrue(segments(id).all { File(dir(id), "${it.id}.seg").exists() })
+        val asked = requested("/film/v/s0.ts")
+        full = false
+        done(id)
+        assertEquals(listOf("film.mp4"), saved())
+        assertEquals(asked, requested("/film/v/s0.ts"))
+    }
+
+    @Test fun aTakenNameFollowsThePersonsChoice() {
+        serveFixtures("/film/v", "vonly")
+        for ((choice, names) in listOf("replace" to listOf("film.mp4"), "number" to listOf("film (1).mp4", "film.mp4"))) {
+            folder.listFiles()!!.forEach { it.delete() }
+            File(folder, "film.mp4").writeText("old")
+            val id = add("/film/v/index.m3u8", "film.mp4") { it.copy(overrides = "name," + Constraints.DUPLICATE + choice) }
+            done(id)
+            assertEquals(choice, names, saved())
+            assertEquals(choice, 6.0, seconds(result(id)), 0.2)
         }
     }
 

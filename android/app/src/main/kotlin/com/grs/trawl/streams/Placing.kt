@@ -5,6 +5,7 @@ import com.grs.trawl.engine.FileStore
 import com.grs.trawl.engine.SavedFile
 import com.grs.trawl.engine.WorkFile
 import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
 
 /** A file that is in its place, and its size. */
 class Placed(val file: SavedFile, val size: Long)
@@ -13,7 +14,7 @@ class Placed(val file: SavedFile, val size: Long)
  * Writes finished files to their place so that a kill at any moment leaves neither a second file nor a half one.
  * A small note per output, in the download's private folder, says which file is being written and how far it got.
  */
-internal class Placing(private val files: FileStore, private val dir: File) {
+internal class Placing(private val files: FileStore, private val dir: File, private val replace: Boolean = false) {
     private class Note(val state: String, val uri: String, val name: String, val size: Long)
 
     private fun file(key: String) = File(dir, "$PREFIX$key")
@@ -49,23 +50,36 @@ internal class Placing(private val files: FileStore, private val dir: File) {
                 return Placed(it, note.size)
             }
         }
-        val reuse = (note?.uri ?: known)?.takeIf { files.exists(it) }
+        val reuse = (note?.uri?.ifEmpty { null } ?: known)?.takeIf { files.exists(it) }
+        if (reuse == null) {
+            // A kill between creating the file and noting it leaves it empty, under this download's partial name.
+            if (note?.state == OPEN && d.tempName != d.finalName) {
+                files.findFinished(d.copy(fileUri = null, finalName = d.tempName, totalSize = 0))?.let { files.delete(it.uri) }
+            }
+            write(key, Note(OPEN, "", d.finalName, -1))
+        }
         val work = files.openWork(d.copy(fileUri = reuse, totalSize = -1))
-        val size = work.use {
-            // The note first: from then on this file is found again, or removed with the download.
-            write(key, Note(WORK, it.uri, d.finalName, -1))
-            opened(it.uri)
-            fill(it)
-            it.length()
+        val size = try {
+            work.use {
+                // The note first: from then on this file is found again, or removed with the download.
+                write(key, Note(WORK, it.uri, d.finalName, -1))
+                opened(it.uri)
+                fill(it)
+                it.length()
+            }
+        } catch (e: Exception) {
+            // A failed output (a full disk, say) would only hold space. A stop keeps it: the next run writes over it.
+            if (e !is CancellationException) discard(key)
+            throw e
         }
         val named = d.copy(fileUri = work.uri)
-        val name = files.finishName(named, false)
+        val name = files.finishName(named, replace)
         write(key, Note(READY, work.uri, name, size))
         return finish(key, named.copy(finalName = name), size)
     }
 
     private fun finish(key: String, d: Download, size: Long): Placed {
-        val saved = files.finish(d, false)
+        val saved = files.finish(d, replace)
         write(key, Note(DONE, saved.uri, saved.name, size))
         return Placed(saved, size)
     }
@@ -87,6 +101,7 @@ internal class Placing(private val files: FileStore, private val dir: File) {
 
     private companion object {
         const val PREFIX = "place-"
+        const val OPEN = "open"
         const val WORK = "work"
         const val READY = "ready"
         const val DONE = "done"

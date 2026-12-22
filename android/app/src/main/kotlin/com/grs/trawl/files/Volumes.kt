@@ -27,7 +27,7 @@ interface Volume {
     fun children(folder: String): Map<String, String>
     /** New empty file. [pending] files stay out of gallery apps until [publish]. */
     fun create(folder: String, name: String, mime: String, pending: Boolean): String
-    fun open(uri: String): ParcelFileDescriptor
+    fun open(uri: String, mode: String = "rw"): ParcelFileDescriptor
     fun exists(uri: String): Boolean
     fun delete(uri: String): Boolean
     fun name(uri: String): String?
@@ -64,7 +64,7 @@ class FileVolume(private val root: File? = null, private val freeBytes: (File) -
         if (!f.createNewFile()) throw IOException("Exists")
         return uri(f)
     }
-    override fun open(uri: String): ParcelFileDescriptor = ParcelFileDescriptor.open(file(uri), ParcelFileDescriptor.MODE_READ_WRITE)
+    override fun open(uri: String, mode: String): ParcelFileDescriptor = ParcelFileDescriptor.open(file(uri), ParcelFileDescriptor.parseMode(mode))
     override fun exists(uri: String) = file(uri).exists()
     override fun delete(uri: String) = file(uri).delete()
     override fun name(uri: String) = file(uri).takeIf { it.exists() }?.name
@@ -114,7 +114,7 @@ class MediaVolume(private val context: Context) : Volume {
         }
         return (resolver.insert(table, v) ?: throw IOException("Insert refused")).toString()
     }
-    override fun open(uri: String) = resolver.openFileDescriptor(Uri.parse(uri), "rw") ?: throw IOException("No descriptor")
+    override fun open(uri: String, mode: String) = resolver.openFileDescriptor(Uri.parse(uri), mode) ?: throw IOException("No descriptor")
     override fun exists(uri: String) = query(uri, MediaStore.MediaColumns._ID) { true } == true
     override fun delete(uri: String) = resolver.delete(Uri.parse(uri), null, null) > 0
     override fun name(uri: String) = query(uri, MediaStore.MediaColumns.DISPLAY_NAME) { it.getString(0) }
@@ -171,7 +171,7 @@ class SafVolume(private val context: Context) : Volume {
     }
     override fun create(folder: String, name: String, mime: String, pending: Boolean) =
         (DocumentsContract.createDocument(resolver, doc(folder), mime, name) ?: throw IOException("Create refused")).toString()
-    override fun open(uri: String) = resolver.openFileDescriptor(Uri.parse(uri), "rw") ?: throw IOException("No descriptor")
+    override fun open(uri: String, mode: String) = resolver.openFileDescriptor(Uri.parse(uri), mode) ?: throw IOException("No descriptor")
     override fun exists(uri: String) = runCatching { query(uri, DocumentsContract.Document.COLUMN_DOCUMENT_ID) { true } == true }.getOrDefault(false)
     override fun delete(uri: String) = DocumentsContract.deleteDocument(resolver, Uri.parse(uri))
     override fun name(uri: String) = query(uri, DocumentsContract.Document.COLUMN_DISPLAY_NAME) { it.getString(0) }

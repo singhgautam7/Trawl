@@ -31,6 +31,7 @@ class SettingDef {
       unit = (j['unit'] as String?) ?? '',
       presets = ((j['presets'] as List?) ?? const []).cast<num>(),
       maxLength = j['maxLength'] as int?,
+      builtin = ((j['builtin'] as Map?) ?? const {}).cast<String, String>(),
       page = j['page'] as String,
       group = j['group'] as String,
       store = SettingStore.values.byName(j['store'] as String),
@@ -51,6 +52,9 @@ class SettingDef {
   final String unit;
   final List<num> presets;
   final int? maxLength;
+
+  /// `fs.typeMap` only: the extensions each file type starts with, split by spaces.
+  final Map<String, String> builtin;
 
   /// "Downloads › Advanced".
   final String page;

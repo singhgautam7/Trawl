@@ -65,3 +65,5 @@
 | E-63 | Wrong backup password, or a protected file that was changed | AES-GCM tag does not match | Refused | "That password is not right." | | n/a | BackupTest |
 | E-64 | Not a backup, or damaged | No readable manifest and data in the zip | Refused | "This file isn't a Trawl backup, or it is damaged." | | n/a | BackupTest |
 | E-65 | Import file has no links | No http or https address found | Nothing added | "There are no links in that file." | | n/a | BackupTest |
+| E-66 | robots.txt refuses the start page | The site's rules disallow the path | Grab not started | "This site asks apps not to read that page." | | n/a | GrabberTest |
+| E-67 | The address is not a web page | The start page answers, but not with HTML | Grab not started | "That address is not a web page." | | n/a | GrabberTest |

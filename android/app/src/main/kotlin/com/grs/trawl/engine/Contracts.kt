@@ -31,8 +31,6 @@ interface FileStore {
     fun finishName(download: Download, replace: Boolean): String = download.finalName
     /** The file a [finish] left behind before the row could say so: the final name with exactly the expected size, else null. */
     fun findFinished(download: Download): SavedFile? = null
-    /** Copies a file from the app's private folder to its place, for merged streams. */
-    fun import(source: java.io.File, download: Download, replace: Boolean): SavedFile
     fun delete(uri: String): Boolean
     fun exists(uri: String): Boolean
     fun rename(uri: String, name: String): SavedFile

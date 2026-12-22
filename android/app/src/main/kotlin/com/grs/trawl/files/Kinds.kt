@@ -22,17 +22,30 @@ object Kinds {
     /** The folder name under `Download/Trawl`: Videos, Music and so on. */
     fun folderName(kind: String) = typeKey(kind).replaceFirstChar { it.uppercase() }
 
-    private val byExt: Map<String, String> = buildMap {
-        fun add(kind: String, exts: String) = exts.split(' ').forEach { put(it, kind) }
-        add("video", "mp4 mkv webm avi mov wmv flv m4v 3gp mpg mpeg ts m2ts ogv")
-        add("music", "mp3 m4a aac flac wav ogg oga opus wma mid midi amr")
-        add("photo", "jpg jpeg png gif webp bmp heic heif avif svg tif tiff ico")
-        add("document", "pdf doc docx xls xlsx ppt pptx txt rtf odt ods odp csv epub mobi md html htm xml json")
-        add("compressed", "zip rar 7z tar gz tgz bz2 xz zst lz iso cab")
-        add("program", "apk xapk apks aab exe msi dmg deb rpm bat sh jar appimage")
-        add("subtitle", "srt vtt ass ssa sub")
-        add("torrent", "torrent")
-        add("stream", "m3u8 mpd")
+    /** The built-in map. `fs.typeMap` in assets/settings.json holds the same, for the editor; a test compares them. */
+    val BUILT_IN: Map<String, String> = mapOf(
+        "video" to "mp4 mkv webm avi mov wmv flv m4v 3gp mpg mpeg ts m2ts ogv",
+        "music" to "mp3 m4a aac flac wav ogg oga opus wma mid midi amr",
+        "photo" to "jpg jpeg png gif webp bmp heic heif avif svg tif tiff ico",
+        "document" to "pdf doc docx xls xlsx ppt pptx txt rtf odt ods odp csv epub mobi md html htm xml json",
+        "compressed" to "zip rar 7z tar gz tgz bz2 xz zst lz iso cab",
+        "program" to "apk xapk apks aab exe msi dmg deb rpm bat sh jar appimage",
+        "subtitle" to "srt vtt ass ssa sub",
+        "torrent" to "torrent",
+        "stream" to "m3u8 mpd",
+    )
+
+    private val byExt: Map<String, String> = buildMap { BUILT_IN.forEach { (kind, exts) -> exts.split(' ').forEach { put(it, kind) } } }
+
+    /** The person's own changes, extension to kind. The settings store keeps it current. */
+    @Volatile var changes: Map<String, String> = emptyMap()
+
+    private val CHANGE = Regex("[a-z0-9_+-]{1,16}:(${ALL.joinToString("|")})")
+
+    /** `ext:kind,ext:kind` as `fs.typeMap` is saved; null when [text] is not that. */
+    fun parseChanges(text: String): Map<String, String>? {
+        val entries = text.split(',').filter { it.isNotEmpty() }
+        return if (entries.all(CHANGE::matches)) entries.associate { it.substringBefore(':') to it.substringAfter(':') } else null
     }
 
     // The first extension listed for a type is the one a type gets when the name has none.
@@ -59,14 +72,14 @@ object Kinds {
     fun mimeForExtension(ext: String) = mimes.firstOrNull { it.second == ext.lowercase() }?.first ?: "application/octet-stream"
 
     /**
-     * The kind for a file. Order: the person's own extension map ([overrides], extension to kind), the built-in map,
+     * The kind for a file. Order: the person's own extension map ([own], extension to kind), the built-in map,
      * then the MIME type. The MIME type never beats an extension the name already has.
      */
-    fun of(name: String, mime: String? = null, overrides: Map<String, String> = emptyMap()): String {
+    fun of(name: String, mime: String? = null, own: Map<String, String> = changes): String {
         val ext = Names.extension(name)
-        overrides[ext]?.takeIf { it in ALL }?.let { return it }
+        own[ext]?.takeIf { it in ALL }?.let { return it }
         byExt[ext]?.let { return it }
-        extensionForMime(mime)?.let { byExt[it] }?.let { return it }
+        extensionForMime(mime)?.let { own[it] ?: byExt[it] }?.let { return it }
         return when (cleanMime(mime).substringBefore('/')) {
             "video" -> "video"
             "audio" -> "music"

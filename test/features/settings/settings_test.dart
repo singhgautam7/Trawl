@@ -109,6 +109,30 @@ Object? valueOf(WidgetTester t, String key) =>
 final pages = {for (final d in catalog.defs) pageOf(d)};
 
 void main() {
+  testWidgets('file types: add moves, remove makes it other, reset forgets', (t) async {
+    await open(t, Routes.settingsPage(SpecialPages.fileTypes), height: 4000);
+    Finder chip(String label) => find.bySemanticsLabel(label);
+    Object? saved() => valueOf(t, 'fs.typeMap');
+
+    await t.tap(chip('Add to Videos'));
+    await settle(t);
+    await t.enterText(find.byType(TextField), '.APK');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await settle(t);
+    expect(saved(), 'apk:video');
+    expect(chip('Remove apk from Videos'), findsOneWidget);
+    expect(chip('Remove apk from Programs'), findsNothing);
+
+    await t.tap(chip('Remove mp4 from Videos'));
+    await settle(t);
+    expect(saved(), 'apk:video,mp4:other');
+
+    await t.tap(find.text('Reset'));
+    await settle(t);
+    expect(saved(), '');
+    expect(chip('Remove apk from Programs'), findsOneWidget);
+  });
+
   test('every page is linked from the index', () {
     final linked = {
       for (final g in settingsIndex.values) ...g.keys,
@@ -304,6 +328,19 @@ void main() {
     expect(valueOf(t, 'ui.theme'), 'dark');
   });
 
+  testWidgets('block lists: switching one updates the saved count', (t) async {
+    final f = await open(
+      t,
+      Routes.settingsPage(SpecialPages.blockLists),
+      overrides: [browserApiProvider.overrideWith((ref) => _OneList(ref))],
+    );
+    _OneList.fake = f;
+    await t.tap(find.byType(SwitchListTile));
+    await settle(t);
+    expect(valueOf(t, 'ad.lists'), ['easy']);
+    await t.pump(const Duration(seconds: 8));
+  });
+
   testWidgets('block lists: a failed read offers another try', (t) async {
     await open(
       t,
@@ -337,6 +374,20 @@ void main() {
       },
     );
   });
+}
+
+class _OneList extends FakeBrowser {
+  _OneList(Ref ref) : super(FakeTrawl());
+  static late FakeTrawl fake;
+  @override
+  Future<List<BlockListInfo>> blockLists() async => [
+    BlockListInfo(id: 'easy', name: 'Easy', url: '', rules: 1, updatedAt: 0, enabled: false, licence: 'CC'),
+  ];
+  @override
+  Future<CommandResult> setBlockList(String id, bool enabled) async {
+    fake.engineSettings['ad.lists'] = [id];
+    return CommandResult(ok: true);
+  }
 }
 
 class _NoBrowser extends FakeBrowser {

@@ -353,6 +353,8 @@ const errorTable = <ErrorDef>[
   ErrorDef('E-63', 'Wrong password', 'That password is not right.', []),
   ErrorDef('E-64', 'Not a backup', 'This file isn\'t a Trawl backup, or it is damaged.', []),
   ErrorDef('E-65', 'No links', 'There are no links in that file.', []),
+  ErrorDef('E-66', 'Not allowed by the site', 'This site asks apps not to read that page.', []),
+  ErrorDef('E-67', 'Not a web page', 'That address is not a web page.', []),
 ];
 
 final _byId = {for (final e in errorTable) e.id: e};

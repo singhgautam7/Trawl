@@ -81,6 +81,11 @@ class SettingsStore(
         uiKeys = ui
     }
 
+    private fun changed(key: String) {
+        if (key == TYPE_MAP) Kinds.changes = Kinds.parseChanges(raw(key)).orEmpty()
+        flow.tryEmit(key)
+    }
+
     suspend fun init() {
         for ((k, v) in store.data.first().asMap()) {
             val def = defs[k.name] ?: continue
@@ -88,6 +93,7 @@ class SettingsStore(
             if (def.secret) runCatching { vault.open(Base64.decode(raw, Base64.NO_WRAP)) }.onSuccess { cache[def.key] = it }
             else cache[def.key] = raw
         }
+        Kinds.changes = Kinds.parseChanges(cache[TYPE_MAP].orEmpty()).orEmpty()
     }
 
     private fun def(key: String) = defs[key] ?: throw IllegalArgumentException("Unknown setting $key")
@@ -105,7 +111,7 @@ class SettingsStore(
         val text = validate(def, value)
         store.edit { it[stringPreferencesKey(key)] = if (def.secret && text.isNotEmpty()) Base64.encodeToString(vault.seal(text), Base64.NO_WRAP) else text }
         cache[key] = text
-        flow.tryEmit(key)
+        changed(key)
         return true
     }
 
@@ -113,7 +119,7 @@ class SettingsStore(
     suspend fun reset(key: String? = null) {
         val keys = if (key == null) defs.keys.toList() else listOf(def(key).key)
         store.edit { p -> keys.forEach { p.remove(stringPreferencesKey(it)) } }
-        keys.forEach { if (cache.remove(it) != null) flow.tryEmit(it) }
+        keys.forEach { if (cache.remove(it) != null) changed(it) }
     }
 
     /** Every setting with its current value. A secret shows only whether it is set. */
@@ -146,7 +152,7 @@ class SettingsStore(
         }
         gone.forEach { cache.remove(it) }
         cache.putAll(valid)
-        (gone + valid.keys).toSet().forEach { flow.tryEmit(it) }
+        (gone + valid.keys).toSet().forEach(::changed)
         return valid.size
     }
 
@@ -166,7 +172,10 @@ class SettingsStore(
         T.LIST -> (v as? Collection<*> ?: bad(d)).map { canon(it) }.also { l ->
             if (l.any { it.isEmpty() || ',' in it || (d.options.isNotEmpty() && it !in d.options) }) bad(d)
         }.joinToString(",")
-        T.TEXT -> (v as? String ?: bad(d)).also { if (d.maxLength != null && it.length > d.maxLength) bad(d) }
+        T.TEXT -> (v as? String ?: bad(d)).also {
+            if (d.maxLength != null && it.length > d.maxLength) bad(d)
+            if (d.key == TYPE_MAP && Kinds.parseChanges(it) == null) bad(d)
+        }
     }
 
     private fun bad(d: Def): Nothing = throw IllegalArgumentException("Bad value for ${d.key}")
@@ -183,6 +192,7 @@ class SettingsStore(
 
     companion object {
         private const val TYPE_FOLDERS = "fs.typeFolder.*"
+        private const val TYPE_MAP = "fs.typeMap"
 
         fun create(context: Context) = SettingsStore(
             context.applicationContext.settingsStore,

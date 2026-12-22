@@ -57,6 +57,8 @@ class SettingRow extends ConsumerWidget {
           return ref.watch(systemStateProvider.select((s) => s.valueOrNull?.version)) ?? '';
         case 'ad.lists':
           return value is List && value.isNotEmpty ? '${value.length} on' : 'None';
+        case 'fs.typeMap':
+          return def.sub ?? '';
         case 'ad.custom':
           final n = value is String ? value.split('\n').where((l) => l.trim().isNotEmpty).length : 0;
           return n == 0 ? 'None' : '$n ${n == 1 ? 'rule' : 'rules'}';
@@ -130,6 +132,9 @@ class SettingRow extends ConsumerWidget {
     switch (def.key) {
       case 'ad.lists':
         context.push(Routes.settingsPage(SpecialPages.blockLists));
+        return;
+      case 'fs.typeMap':
+        context.push(Routes.settingsPage(SpecialPages.fileTypes));
         return;
       case 'ad.custom':
         context.push(Routes.settingsPage(SpecialPages.myRules));
