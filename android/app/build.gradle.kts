@@ -112,6 +112,8 @@ dependencies {
     testImplementation("androidx.test:core-ktx:1.6.1")
     testImplementation("com.squareup.okhttp3:mockwebserver3:$okhttp")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:$coroutines")
+    // integration_test holds the debug app at runner 1.3, and instrumented tests must use the app's version.
+    constraints { debugImplementation("androidx.test:runner:1.6.2") }
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:$coroutines")
