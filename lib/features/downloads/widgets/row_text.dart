@@ -14,6 +14,9 @@ class RowText {
   final String text;
   final RowTone tone;
   final String? speed;
+
+  /// [text] on one line. A sentence drops its full stop before the dot.
+  String get line => text.replaceAll('.\n', '\n').replaceAll('\n', ' · ');
 }
 
 /// The one button of a row (design rule 1, board R1).

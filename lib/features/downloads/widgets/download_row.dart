@@ -29,7 +29,7 @@ export 'row_text.dart' show RowButton, RowText, RowTone, barMode, buttonFor, row
 
 /// One download in a list (board R1): tile, name, bar, words, and one button.
 /// Home and Downloads use it. It selects its own row by id, so a progress event
-/// rebuilds only [_RowBar] and [_RowWords], never this widget.
+/// rebuilds only [RowBar] and [_RowWords], never this widget.
 class DownloadRow extends ConsumerStatefulWidget {
   const DownloadRow({super.key, required this.id});
 
@@ -150,8 +150,10 @@ class _RowBody extends StatelessWidget {
   final bool Function() stays;
 
   @override
-  Widget build(BuildContext context) {
-    final mode = barMode(row);
+  Widget build(BuildContext context) => RowFinish(row: row, stays: stays, builder: _build);
+
+  Widget _build(BuildContext context, bool check, bool closing) {
+    final mode = closing ? DownloadBarMode.done : barMode(row);
     final top = compact ? TrawlSpace.sm : DownloadRow.top;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: DownloadRow.minHeight),
@@ -164,7 +166,7 @@ class _RowBody extends StatelessWidget {
           children: [
             Padding(
               padding: EdgeInsets.only(top: top, bottom: top),
-              child: _Tile(row: row, stays: stays),
+              child: RowTile(row: row, check: check),
             ),
             Expanded(
               child: Padding(
@@ -176,7 +178,7 @@ class _RowBody extends StatelessWidget {
                     BarSlot(
                       child: mode == null
                           ? null
-                          : Padding(padding: const EdgeInsets.only(top: _gap), child: _RowBar(row: row, mode: mode)),
+                          : Padding(padding: const EdgeInsets.only(top: _gap), child: RowBar(row: row, mode: mode)),
                     ),
                     Padding(padding: const EdgeInsets.only(top: _gap), child: _RowWords(row: row)),
                   ],
@@ -210,55 +212,85 @@ class _RowBody extends StatelessWidget {
 
 const double _gap = 6;
 
-/// The tile. A download that finishes here gets one light haptic and a check, which
-/// stays while the row leaves, or gives way to the type again where the row stays.
-class _Tile extends StatefulWidget {
-  const _Tile({required this.row, required this.stays});
+/// A download that finishes on screen: one light haptic, the bar closes into the tile
+/// ([closing]) and a check shows ([check]). The check stays while the row leaves, or
+/// gives way to the type again where the row stays.
+class RowFinish extends StatefulWidget {
+  const RowFinish({super.key, required this.row, required this.stays, required this.builder});
   final DlRow row;
   final bool Function() stays;
+  final Widget Function(BuildContext context, bool check, bool closing) builder;
 
   @override
-  State<_Tile> createState() => _TileState();
+  State<RowFinish> createState() => _RowFinishState();
 }
 
-class _TileState extends State<_Tile> {
+class _RowFinishState extends State<RowFinish> {
   bool _check = false;
+  bool _closing = false;
+  Timer? _close;
   Timer? _hold;
 
   @override
-  void didUpdateWidget(_Tile old) {
+  void didUpdateWidget(RowFinish old) {
     super.didUpdateWidget(old);
     if (old.row.state == widget.row.state) return;
-    _hold?.cancel();
-    _check = false;
+    _stop();
     if (widget.row.state != DlState.completed || !rowOnScreen(context)) return;
     TrawlHaptics.confirm(); // at most one per 50 ms, so rows finishing together buzz once
-    if (TrawlMotion.levelOf(context) == MotionLevel.off) return;
+    final level = TrawlMotion.levelOf(context);
+    if (level == MotionLevel.off) return;
     _check = true;
-    _hold = Timer(finishHold, () {
+    _closing = level == MotionLevel.expressive && barMode(old.row) != null;
+    if (_closing) _close = Timer(TrawlMotion.defaultCurve.settle, () => setState(() => _closing = false));
+    _hold = Timer(TrawlMotion.finishHold, () {
       if (widget.stays()) setState(() => _check = false);
     });
   }
 
+  void _stop() {
+    _close?.cancel();
+    _hold?.cancel();
+    _check = _closing = false;
+  }
+
   @override
   void dispose() {
-    _hold?.cancel();
+    _stop();
     super.dispose();
   }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _check, _closing);
+}
+
+/// The tile of a row, which turns into a check when [check] is set.
+class RowTile extends StatelessWidget {
+  const RowTile({super.key, required this.row, required this.check});
+  final DlRow row;
+  final bool check;
 
   @override
   Widget build(BuildContext context) {
     final level = TrawlMotion.levelOf(context);
     final expressive = level == MotionLevel.expressive;
     return RowSwap(
-      tag: _check,
+      tag: check,
       duration: switch (level) {
         MotionLevel.expressive => TrawlMotion.defaultCurve.settle,
         MotionLevel.subtle => TrawlMotion.fxFast,
         MotionLevel.off => null,
       },
       grow: expressive,
-      child: FileTypeTile(kind: toneKind(widget.row), done: _check),
+      // The check comes in round, as the bar's end, and squares off into the tile.
+      child: check && expressive
+          ? TweenAnimationBuilder<double>(
+              tween: Tween(begin: TrawlShape.largeIncreased, end: TrawlShape.medium),
+              duration: TrawlMotion.defaultCurve.settle,
+              curve: TrawlMotion.curveEffects,
+              builder: (context, radius, _) => FileTypeTile(kind: toneKind(row), done: true, radius: radius),
+            )
+          : FileTypeTile(kind: toneKind(row), done: check),
     );
   }
 }
@@ -311,9 +343,9 @@ class _SelectBody extends StatelessWidget {
   }
 }
 
-/// The bar. It alone follows the byte counter.
-class _RowBar extends ConsumerWidget {
-  const _RowBar({required this.row, required this.mode});
+/// The bar of a row. It alone follows the byte counter, and it animates its own changes.
+class RowBar extends ConsumerWidget {
+  const RowBar({super.key, required this.row, required this.mode});
   final DlRow row;
   final DownloadBarMode mode;
 
@@ -321,24 +353,17 @@ class _RowBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ref.watch(progressProvider(row.id));
     final pct = p?.percent ?? row.percent;
-    final level = TrawlMotion.levelOf(context);
-    // A new mode fades over the old one: the colour changes, a paused wave settles, and a
-    // merge starts its own bar from zero.
-    return RowSwap(
-      tag: mode,
-      duration: switch (level) {
-        MotionLevel.expressive => TrawlMotion.fxDefault,
-        MotionLevel.subtle => mode == DownloadBarMode.fail || mode == DownloadBarMode.merge ? TrawlMotion.fxDefault : TrawlMotion.fxFast,
-        MotionLevel.off => mode == DownloadBarMode.wait || mode == DownloadBarMode.down ? TrawlMotion.fxInstant : null,
-      },
-      child: DownloadBar(
-        mode: mode,
-        value: pct < 0 ? null : (pct / 1000).clamp(0.0, 1.0),
-        semanticLabel: 'Progress of ${row.name}',
-      ),
+    return DownloadBar(
+      mode: mode,
+      value: pct < 0 ? null : (pct / 1000).clamp(0.0, 1.0),
+      semanticLabel: 'Progress of ${row.name}',
     );
   }
 }
+
+/// How long the words of a row take to cross-fade when its state changes.
+Duration? wordsSwapTime(BuildContext context) =>
+    TrawlMotion.levelOf(context) == MotionLevel.off ? null : TrawlMotion.fxFast;
 
 /// The words under the bar. A retry countdown ticks once a second.
 class _RowWords extends ConsumerStatefulWidget {
@@ -384,14 +409,13 @@ class _RowWordsState extends ConsumerState<_RowWords> {
     final style = _small(context);
     final color = widget.color ?? _tone(context, t.tone);
     if (widget.short) {
-      return Text(t.text.replaceAll('\n', ' · '), style: style.copyWith(color: color), maxLines: 1, overflow: TextOverflow.ellipsis);
+      return Text(t.line, style: style.copyWith(color: color), maxLines: 1, overflow: TextOverflow.ellipsis);
     }
     final quiet = r.state == DlState.completed || r.state == DlState.queued || r.state == DlState.scheduled;
     final detail = quiet ? rowDetail(r, p) : null;
-    final level = TrawlMotion.levelOf(context);
     return RowSwap(
       tag: r.state,
-      duration: level == MotionLevel.off ? null : TrawlMotion.fxFast,
+      duration: wordsSwapTime(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

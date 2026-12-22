@@ -27,12 +27,15 @@ class AnimatedRows extends StatefulWidget {
     required this.hold,
     required this.builder,
     required this.empty,
+    this.padding = const EdgeInsets.symmetric(horizontal: TrawlSpace.screenMargin),
   });
+
+  final EdgeInsetsGeometry padding;
 
   final Object scope;
   final List<ListEntry> entries;
 
-  /// Whether a leaving entry stays for [finishHold] first.
+  /// Whether a leaving entry stays for [TrawlMotion.finishHold] first.
   final bool Function(ListEntry) hold;
 
   /// [first] and [last] say where the entry sits in its card.
@@ -111,7 +114,7 @@ class _AnimatedRowsState extends State<AnimatedRows> {
     final k = e.key;
     if (_leaving.contains(k) || _holding.containsKey(k)) return;
     if (TrawlMotion.levelOf(context) != MotionLevel.off && widget.hold(e)) {
-      _holding[k] = Timer(finishHold, () {
+      _holding[k] = Timer(TrawlMotion.finishHold, () {
         _holding.remove(k);
         setState(() => _leaving.add(k));
       });
@@ -153,7 +156,7 @@ class _AnimatedRowsState extends State<AnimatedRows> {
     final list = _shown;
     if (list.isEmpty) return widget.empty;
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.screenMargin),
+      padding: widget.padding,
       sliver: SliverList.builder(
         itemCount: list.length,
         findChildIndexCallback: (key) {

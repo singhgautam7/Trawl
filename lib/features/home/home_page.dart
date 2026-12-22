@@ -16,16 +16,18 @@ import '../../shared/widgets/animated_amount.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_icon_button.dart';
 import '../../shared/widgets/download_bar.dart';
-import '../../shared/widgets/file_type_tile.dart';
 import '../../shared/widgets/state_button.dart';
 import '../../shared/widgets/timed_snackbar.dart';
 import '../../shared/widgets/trawl_app_bar.dart';
 import '../../shared/widgets/trawl_list.dart';
 import '../add/add_entry.dart';
 import '../downloads/downloads_commands.dart';
+import '../downloads/widgets/animated_rows.dart';
 import '../downloads/widgets/download_row.dart';
 import '../downloads/widgets/empty_block.dart';
 import '../downloads/widgets/filter_sheet.dart' show typeChips;
+import '../downloads/widgets/list_card.dart';
+import '../downloads/widgets/row_motion.dart';
 import 'home_state.dart';
 import 'widgets/smart_bar.dart';
 
@@ -202,14 +204,25 @@ class _NotifBanner extends ConsumerWidget {
   );
 }
 
-class _Sections extends ConsumerWidget {
+class _Sections extends ConsumerStatefulWidget {
   const _Sections();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Sections> createState() => _SectionsState();
+}
+
+class _SectionsState extends ConsumerState<_Sections> {
+  /// A section stays until its last row has left.
+  bool _active = false;
+  bool _recent = false;
+
+  @override
+  Widget build(BuildContext context) {
     final total = ref.watch(countsProvider.select((c) => c.byTab[ListTab.all] ?? 0));
     final active = ref.watch(activeIdsProvider);
     final recent = ref.watch(recentIdsProvider);
+    _active |= active.isNotEmpty;
+    _recent |= recent.isNotEmpty;
     Widget section(String title, Widget child, {bool seeAll = true}) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -234,38 +247,143 @@ class _Sections extends ConsumerWidget {
               AppButton(label: 'Open browser', type: AppButtonType.outline, height: 40, onPressed: () => context.push(Routes.browser)),
             ],
           ),
-        if (active.isNotEmpty) section('Active', _ActiveCard(ids: active)),
-        if (recent.isNotEmpty)
-          section('Recent', TrawlGroup(children: [for (final id in recent) _CompactRow(key: ValueKey('r$id'), id: id)])),
+        if (_active)
+          KeyedSubtree(
+            key: const ValueKey('active'),
+            child: section(
+              'Active',
+              _Card(
+                ids: active,
+                hold: (id) => ref.read(rowProvider(id))?.state == DlState.completed,
+                onEmpty: () => setState(() => _active = false),
+                row: (id) => _ActiveRow(id: id, first: active.firstOrNull == id),
+              ),
+            ),
+          ),
+        if (_recent)
+          KeyedSubtree(
+            key: const ValueKey('recent'),
+            child: section(
+              'Recent',
+              _Card(ids: recent, onEmpty: () => setState(() => _recent = false), row: (id) => _RecentRow(id: id)),
+            ),
+          ),
         section('Storage used by Trawl', const _Storage(), seeAll: false),
       ],
     );
   }
 }
 
-/// The running downloads: the speed and the first one big, the rest as short rows.
-class _ActiveCard extends ConsumerWidget {
-  const _ActiveCard({required this.ids});
+/// A short card of rows that come and go as the rows of Downloads do.
+class _Card extends StatelessWidget {
+  const _Card({required this.ids, required this.row, required this.onEmpty, this.hold});
   final List<int> ids;
+  final Widget Function(int id) row;
+  final VoidCallback onEmpty;
+
+  /// Whether a leaving row shows its check first.
+  final bool Function(int id)? hold;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final first = ref.watch(rowProvider(ids.first));
-    final speed = ref.watch(progressProvider(ids.first))?.speed ?? 0;
-    final hero = speed > 0 && first?.state == DlState.downloading;
-    final rest = hero ? ids.skip(1) : ids;
-    return TrawlGroup(
-      children: [
-        if (hero) _Hero(row: first!),
-        for (final id in rest) _CompactRow(key: ValueKey('a$id'), id: id),
-      ],
+  Widget build(BuildContext context) => CustomScrollView(
+    // ponytail: shrink-wrapped, which is fine for three rows.
+    shrinkWrap: true,
+    primary: false,
+    physics: const NeverScrollableScrollPhysics(),
+    slivers: [
+      AnimatedRows(
+        scope: 0,
+        padding: EdgeInsets.zero,
+        entries: [for (final id in ids) ListEntry.row(id)],
+        hold: (e) => hold?.call(e.id!) ?? false,
+        empty: SliverToBoxAdapter(child: _Emptied(onEmpty)),
+        // Without this a row's button and words are read as one.
+        builder: (context, e, first, last) => Semantics(
+          explicitChildNodes: true,
+          child: ListCardSlice(first: first, last: last, child: row(e.id!)),
+        ),
+      ),
+    ],
+  );
+}
+
+class _Emptied extends StatefulWidget {
+  const _Emptied(this.onEmpty);
+  final VoidCallback onEmpty;
+
+  @override
+  State<_Emptied> createState() => _EmptiedState();
+}
+
+class _EmptiedState extends State<_Emptied> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onEmpty();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+/// A running download: the first one big while bytes move, else a short row.
+class _ActiveRow extends ConsumerStatefulWidget {
+  const _ActiveRow({required this.id, required this.first});
+  final int id;
+  final bool first;
+
+  @override
+  ConsumerState<_ActiveRow> createState() => _ActiveRowState();
+}
+
+class _ActiveRowState extends ConsumerState<_ActiveRow> {
+  /// Keeps the bar, and so its change, when the row goes from big to short.
+  final _bar = GlobalKey();
+  DlRow? _last;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = widget.id;
+    final r = ref.watch(rowProvider(id)) ?? _last;
+    if (r == null) return const SizedBox.shrink();
+    _last = r;
+    final moving = ref.watch(progressProvider(id).select((p) => (p?.speed ?? r.speed) > 0));
+    return RowFinish(
+      row: r,
+      stays: () => false,
+      builder: (context, check, closing) => widget.first && moving && r.state == DlState.downloading
+          ? _Hero(row: r, barKey: _bar)
+          : _CompactRow(row: r, barKey: _bar, check: check, closing: closing),
     );
   }
 }
 
+class _RecentRow extends ConsumerStatefulWidget {
+  const _RecentRow({required this.id});
+  final int id;
+
+  @override
+  ConsumerState<_RecentRow> createState() => _RecentRowState();
+}
+
+class _RecentRowState extends ConsumerState<_RecentRow> {
+  DlRow? _last;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = ref.watch(rowProvider(widget.id)) ?? _last;
+    if (r == null) return const SizedBox.shrink();
+    _last = r;
+    return _CompactRow(row: r);
+  }
+}
+
 class _Hero extends ConsumerWidget {
-  const _Hero({required this.row});
+  const _Hero({required this.row, required this.barKey});
   final DlRow row;
+  final Key barKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -275,7 +393,6 @@ class _Hero extends ConsumerWidget {
     final speed = p?.speed ?? row.speed;
     final bits = ref.watch(settingProvider('ui.speedUnit')) == 'bits';
     final parts = formatSpeed(speed, bits: bits).split(' ');
-    final pct = p?.percent ?? row.percent;
     final tab = [FontFeature.tabularFigures()];
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 8, 18),
@@ -313,7 +430,7 @@ class _Hero extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: DownloadBar(mode: DownloadBarMode.down, value: pct < 0 ? null : pct / 1000, semanticLabel: 'Progress of ${row.name}'),
+            child: RowBar(key: barKey, row: row, mode: DownloadBarMode.down),
           ),
           Padding(
             padding: const EdgeInsets.only(top: 6, right: 12),
@@ -339,17 +456,20 @@ class _Hero extends ConsumerWidget {
 }
 
 /// A short row: tile, name, one line, one button. Tap opens details.
-class _CompactRow extends ConsumerWidget {
-  const _CompactRow({super.key, required this.id});
-  final int id;
+class _CompactRow extends StatelessWidget {
+  const _CompactRow({required this.row, this.barKey, this.check = false, this.closing = false});
+  final DlRow row;
+  final Key? barKey;
+  final bool check;
+  final bool closing;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final r = ref.watch(rowProvider(id));
-    if (r == null) return const SizedBox.shrink();
+  Widget build(BuildContext context) {
+    final r = row;
+    final id = r.id;
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final mode = barMode(r);
+    final mode = closing ? DownloadBarMode.done : barMode(r);
     final cmd = DownloadCommands(context);
     final btn = switch (buttonFor(r)) {
       RowButton.pause => StateButton(kind: StateButtonKind.pause, onPressed: () => cmd.pause([id])),
@@ -370,33 +490,43 @@ class _CompactRow extends ConsumerWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: TrawlSpace.xs),
-                child: FileTypeTile(kind: toneKind(r)),
+                child: RowTile(row: r, check: check),
               ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(top: TrawlSpace.xs),
-                  child: Consumer(
-                  builder: (context, ref, _) {
-                    final p = ref.watch(progressProvider(id)) ?? DlProgress(id: id, doneBytes: r.doneBytes, speed: r.speed, etaSec: r.etaSec, percent: r.percent);
-                    final t = rowText(r, p, bits: ref.watch(settingProvider('ui.speedUnit')) == 'bits');
-                    final line = switch (r.state) {
-                      DlState.downloading => [
-                        if (p.speed > 0) formatSpeed(p.speed, bits: ref.watch(settingProvider('ui.speedUnit')) == 'bits'),
-                        if (r.totalBytes >= 0 && r.state == DlState.downloading && p.speed <= 0) formatPair(p.doneBytes, r.totalBytes),
-                      ].join(' · '),
-                      _ => t.text.replaceAll('\n', ' · '),
-                    };
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 4,
-                      children: [
-                        Text(r.name, style: text.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        if (mode != null) DownloadBar(mode: mode, value: p.percent < 0 ? null : p.percent / 1000, semanticLabel: 'Progress of ${r.name}'),
-                        Text(line, style: text.bodySmall!.copyWith(color: cs.onSurfaceVariant, fontFeatures: const [FontFeature.tabularFigures()]), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      ],
-                    );
-                  },
-                ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(r.name, style: text.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      BarSlot(
+                        child: mode == null
+                            ? null
+                            : Padding(padding: const EdgeInsets.only(top: TrawlSpace.xs), child: RowBar(key: barKey, row: r, mode: mode)),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: TrawlSpace.xs),
+                        child: Consumer(
+                          builder: (context, ref, _) {
+                            final p = ref.watch(progressProvider(id)) ?? DlProgress(id: id, doneBytes: r.doneBytes, speed: r.speed, etaSec: r.etaSec, percent: r.percent);
+                            final bits = ref.watch(settingProvider('ui.speedUnit')) == 'bits';
+                            final line = r.state != DlState.downloading
+                                ? rowText(r, p, bits: bits).line
+                                : p.speed > 0
+                                    ? formatSpeed(p.speed, bits: bits)
+                                    : r.totalBytes >= 0
+                                        ? formatPair(p.doneBytes, r.totalBytes)
+                                        : '';
+                            return RowSwap(
+                              tag: r.state,
+                              duration: wordsSwapTime(context),
+                              child: Text(line, style: text.bodySmall!.copyWith(color: cs.onSurfaceVariant, fontFeatures: const [FontFeature.tabularFigures()]), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               ?btn,

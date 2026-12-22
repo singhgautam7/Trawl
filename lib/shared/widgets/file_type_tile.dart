@@ -25,11 +25,15 @@ class FileTypeTile extends StatelessWidget {
   /// Shows a check in the finished colours instead of the kind.
   final bool done;
 
+  /// Corner radius.
+  final double radius;
+
   const FileTypeTile({
     super.key,
     required this.kind,
     this.size = 40,
     this.done = false,
+    this.radius = TrawlShape.medium,
   });
 
   @override
@@ -41,7 +45,7 @@ class FileTypeTile extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         color: done ? t.completedContainer : tone.bg,
-        borderRadius: TrawlShape.mediumR,
+        borderRadius: BorderRadius.circular(radius),
       ),
       child: ExcludeSemantics(
         child: Icon(done ? Icons.check_rounded : fileKindIcon(kind), color: done ? t.completed : tone.fg, size: size / 2),

@@ -8,8 +8,10 @@ DlQuery _q(ListTab t) => DlQuery(tab: t, sort: SortBy.newest, kinds: const [], o
 
 /// What is running or waiting for the network, running first. At most three.
 final activeIdsProvider = Provider<List<int>>((ref) {
-  final running = ref.watch(downloadsProvider(_q(ListTab.downloading))).valueOrNull ?? const <int>[];
-  final queued = ref.watch(downloadsProvider(_q(ListTab.queued))).valueOrNull ?? const <int>[];
+  final running = ref.watch(downloadsProvider(_q(ListTab.downloading))).valueOrNull;
+  final queued = ref.watch(downloadsProvider(_q(ListTab.queued))).valueOrNull;
+  // Both lists or neither, so rows don't come in one list at a time.
+  if (running == null || queued == null) return const [];
   final rows = ref.watch(rowsStoreProvider);
   final waiting = [
     for (final id in queued)

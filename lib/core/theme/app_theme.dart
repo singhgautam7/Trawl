@@ -170,6 +170,9 @@ abstract final class TrawlMotion {
   static SpringCurve spatialCurve(MotionLevel l, SpringCurve expressive) =>
       l == MotionLevel.subtle ? subtleCurve : expressive;
 
+  /// How long a finished row shows its check before it leaves (HANDOFF section 9).
+  static const Duration finishHold = Duration(milliseconds: 600);
+
   // ---- Stagger ----
   static const Duration staggerStep = Duration(milliseconds: 30);
   static const int staggerLimit = 6;
