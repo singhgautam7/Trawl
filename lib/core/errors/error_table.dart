@@ -349,6 +349,10 @@ const errorTable = <ErrorDef>[
     FixButton.changeFolder,
   ]),
   ErrorDef('E-58', 'Invalid torrent', 'That torrent file or magnet link isn\'t valid.', [FixButton.chooseAnotherFile]),
+  ErrorDef('E-62', 'Newer backup', 'Update Trawl to restore this file.', []),
+  ErrorDef('E-63', 'Wrong password', 'That password is not right.', []),
+  ErrorDef('E-64', 'Not a backup', 'This file isn\'t a Trawl backup, or it is damaged.', []),
+  ErrorDef('E-65', 'No links', 'There are no links in that file.', []),
 ];
 
 final _byId = {for (final e in errorTable) e.id: e};

@@ -235,8 +235,8 @@ class _Steps extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (phase, percent) = ref.watch(
-      speedProvider.select((s) => (s.phase, (s.fraction.clamp(0, 1) * 100).round())),
+    final (phase, percent, ping, left) = ref.watch(
+      speedProvider.select((s) => (s.phase, (s.fraction.clamp(0, 1) * 100).round(), s.pingMs, s.secondsLeft)),
     );
     final now = speedPhases.indexOf(phase);
     final cs = Theme.of(context).colorScheme;
@@ -250,16 +250,22 @@ class _Steps extends ConsumerWidget {
               child: Row(
                 spacing: TrawlSpace.md,
                 children: [
-                  Icon(
-                    i < now ? Icons.check_circle_rounded : Icons.circle,
-                    size: i < now ? TrawlSpace.xl : TrawlSpace.md,
-                    color: i < now ? context.trawl.completed : (i == now ? cs.primary : cs.outline),
+                  // One width for the tick and the dots, so the names line up.
+                  SizedBox(
+                    width: TrawlSpace.xl,
+                    child: Icon(
+                      i < now ? Icons.check_circle_rounded : Icons.circle,
+                      size: i < now ? TrawlSpace.xl : TrawlSpace.md,
+                      color: i < now ? context.trawl.completed : (i == now ? cs.primary : cs.outline),
+                    ),
                   ),
                   Expanded(
                     child: Text(name, style: tt.titleMedium!.copyWith(color: i > now ? cs.onSurfaceVariant : cs.onSurface)),
                   ),
                   Text(
-                    i < now ? 'Done' : (i > now ? 'Next' : '$percent%'),
+                    i < now
+                        ? (i == 0 && ping != null ? '$ping ms' : 'Done')
+                        : (i > now ? 'Next' : (left != null ? '$left s left' : '$percent%')),
                     style: tt.bodyMedium!.copyWith(
                       color: cs.onSurfaceVariant,
                       fontFeatures: const [FontFeature.tabularFigures()],

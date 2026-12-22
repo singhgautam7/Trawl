@@ -240,8 +240,10 @@ class Backup(
             old.forEach { dao.deleteCredential(it.id) }
             old.map { it.id }.chunked(500).forEach { dao.delete(it) }
         }
-        fun key(url: String, folder: String, name: String) = "$url\n${activeNameKey(folder, name)}"
-        val have = dao.all().filter { it.state != State.REMOVED }.mapTo(HashSet()) { key(noUserInfo(it.url), it.folderUri, it.finalName) }
+        // The same download: its address with its file, or with the moment it was added (a restored one may have been renamed).
+        fun keys(url: String, folder: String, name: String, addedAt: Long) =
+            noUserInfo(url).let { listOf("$it\n${activeNameKey(folder, name)}", "$it\n$addedAt") }
+        val have = dao.all().filter { it.state != State.REMOVED }.flatMapTo(HashSet()) { keys(it.url, it.folderUri, it.finalName, it.addedAt) }
         val now = clock()
         var order = dao.all().maxOfOrNull { it.sortIndex } ?: 0
         for (d in list) {
@@ -250,7 +252,9 @@ class Backup(
             val folderOk = (d.folderUri.startsWith("media:") || d.folderUri.startsWith("content://")) && ".." !in d.folderUri.split('/', ':')
             if (!folderOk) continue
             val name = Names.sanitise(d.name, true)
-            if (!have.add(key(noUserInfo(d.url), d.folderUri, name))) continue
+            val same = keys(d.url, d.folderUri, name, d.addedAt)
+            if (same.any { it in have }) continue
+            have += same
             // Nothing restored starts by itself. A part-done download starts over: its pieces aren't in the file.
             val done = d.state == State.COMPLETED.name
             val row = Download(

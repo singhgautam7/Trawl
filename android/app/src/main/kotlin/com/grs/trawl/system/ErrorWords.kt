@@ -66,6 +66,10 @@ object ErrorWords {
         "E-56" to Words("Nobody sharing", "Nobody is sharing this right now. Trawl will keep looking."),
         "E-57" to Words("Using Trawl space", "Downloading in Trawl's own space, then moving to your folder when done."),
         "E-58" to Words("Invalid torrent", "That torrent file or magnet link isn't valid."),
+        "E-62" to Words("Newer backup", "Update Trawl to restore this file."),
+        "E-63" to Words("Wrong password", "That password is not right."),
+        "E-64" to Words("Not a backup", "This file isn't a Trawl backup, or it is damaged."),
+        "E-65" to Words("No links", "There are no links in that file."),
     )
 
     private val unknown = Words("Something went wrong", "Something went wrong inside Trawl")

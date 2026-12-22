@@ -21,6 +21,8 @@ class SpeedState {
     this.line = const [],
     this.result,
     this.paused = 0,
+    this.pingMs,
+    this.secondsLeft,
   });
 
   final SpeedStage stage;
@@ -43,6 +45,12 @@ class SpeedState {
 
   /// How many downloads this test paused.
   final int paused;
+
+  /// Known once the ping phase is over.
+  final int? pingMs;
+
+  /// Of the running phase.
+  final int? secondsLeft;
 }
 
 class SpeedTest extends AutoDisposeNotifier<SpeedState> {
@@ -119,6 +127,8 @@ class SpeedTest extends AutoDisposeNotifier<SpeedState> {
           downBps: down ? e.bps : state.downBps,
           line: down ? [...state.line, (e.fraction.clamp(0, 1).toDouble(), e.bps)] : state.line,
           paused: state.paused,
+          pingMs: e.pingMs,
+          secondsLeft: e.secondsLeft,
         );
     }
   }

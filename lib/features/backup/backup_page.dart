@@ -104,7 +104,8 @@ class _BackupPageState extends ConsumerState<BackupPage> {
 
   Future<void> _import() => _run(() async {
     final r = await guard(context, _api.importFromOtherApp);
-    if (mounted) sayResult(context, r, 'Imported');
+    // A cancelled file picker has no error and says nothing.
+    if (mounted && r != null && (r.ok || r.errorId != null)) sayResult(context, r, 'Links added, paused');
   });
 
   @override
@@ -172,7 +173,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
             SettingRow(def['bk.encrypt']),
             RowShell(
               label: 'Import from another app',
-              line: 'Links and folders from its export file',
+              line: 'Links from its export file',
               onTap: _busy ? null : _import,
               trailing: const TrawlChevron(),
             ),

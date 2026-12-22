@@ -52,6 +52,22 @@ class EngineTest {
     fun awaitState(id: Long, s: State, ms: Long = 20_000) = until("$id to be $s", ms) { state(id) == s }
     fun sha(name: String) = files.sha(files.result(name)!!)
 
+    @Test fun `frozen stops what runs, starts nothing and lets it carry on after`() {
+        val res = srv.add("/f.bin", Res(1_200_000, onBody = { _, _ -> Thread.sleep(20) }))
+        boot()
+        val d = add("/f.bin")
+        until("running") { engine.row(d.id)!!.downloadedBytes > 0 }
+        runBlocking {
+            engine.frozen {
+                engine.release() // the app coming to the screen does not end it
+                delay(100)
+                assertEquals(State.QUEUED, state(d.id))
+            }
+        }
+        awaitState(d.id, State.COMPLETED, 60_000)
+        assertEquals(res.sha, sha("f.bin"))
+    }
+
     @Test fun `add, run and complete - file, flows, counts, daily stat`() {
         val res = srv.add("/a.bin", Res(1_200_000))
         boot()

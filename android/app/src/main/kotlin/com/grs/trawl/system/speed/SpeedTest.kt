@@ -5,6 +5,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.coroutineScope
@@ -104,31 +105,11 @@ class SpeedTest(client: OkHttpClient, private val config: SpeedTestConfig = Spee
         val warmup = ms / 5
         var warmMs = 0L
         var warmBytes = 0L
+        // The screen moves to this phase at once.
+        report(Reading(name, 0, 0.0, ping, (ms / 1000).toInt()))
         coroutineScope {
-            val workers = config.parallel.map { host ->
-                launch(Dispatchers.IO) {
-                    var size = config.firstRequest
-                    while (!over.get()) {
-                        val n = take(size, limit)
-                        if (n <= 0) break
-                        val began = System.nanoTime()
-                        try {
-                            transfer(name, host, n, moved, over, calls)
-                        } catch (e: Exception) {
-                            // Cancelled because the phase ended, or a real failure that ends the test.
-                            if (!over.get()) {
-                                failed.set(true)
-                                end()
-                            }
-                            break
-                        }
-                        // The next request should take about a second.
-                        val took = (System.nanoTime() - began).coerceAtLeast(1)
-                        size = (n * 1e9 / took).toLong().coerceIn(config.firstRequest, config.maxRequest)
-                    }
-                }
-            }
-            val ticker = launch {
+            // Undispatched and first, so its `finally` is in place before any request: that is what Stop relies on.
+            val ticker = launch(start = CoroutineStart.UNDISPATCHED) {
                 val window = ArrayDeque<Pair<Long, Long>>()
                 window.add(0L to 0L)
                 try {
@@ -150,6 +131,29 @@ class SpeedTest(client: OkHttpClient, private val config: SpeedTestConfig = Spee
                 } finally {
                     // Also the way out when the test is stopped.
                     end()
+                }
+            }
+            val workers = config.parallel.map { host ->
+                launch(Dispatchers.IO) {
+                    var size = config.firstRequest
+                    while (!over.get()) {
+                        val n = take(size, limit)
+                        if (n <= 0) break
+                        val began = System.nanoTime()
+                        try {
+                            transfer(name, host, n, moved, over, calls)
+                        } catch (e: Exception) {
+                            // Cancelled because the phase ended, or a real failure that ends the test.
+                            if (!over.get()) {
+                                failed.set(true)
+                                end()
+                            }
+                            break
+                        }
+                        // The next request should take about a second.
+                        val took = (System.nanoTime() - began).coerceAtLeast(1)
+                        size = (n * 1e9 / took).toLong().coerceIn(config.firstRequest, config.maxRequest)
+                    }
                 }
             }
             workers.joinAll()

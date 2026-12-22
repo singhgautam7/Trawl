@@ -61,3 +61,7 @@
 | E-56 | No peers or seeds, no progress | Torrent state Downloading with 0 peers and 0 bytes for 10 min (`TorrentStatus.numPeers`/`numSeeds`) | Stay active (peers can appear), show a note, never Failed on its own | "Nobody is sharing this right now. Trawl will keep looking." | **Pause**; **Add trackers** | NOT RUN | TR-02 |
 | E-57 | Torrent save path is not a real path (SAF folder, which libtorrent cannot use) | Selected folder is a `content://` tree and no direct file path exists | Download into app storage, then copy to the chosen folder on finish | "Downloading in Trawl's own space, then moving to your folder when done." | **Change folder** | n/a | TR-03 |
 | E-58 | Not a valid `.torrent` or magnet | Bencode parse fails (`TorrentInfo` throws), magnet missing `xt=urn:btih:` | Reject at add | "That torrent file or magnet link isn't valid." | **Choose another file** | NOT RUN | TR-04 |
+| E-62 | Backup is from a newer Trawl | Manifest schema above ours | Refused | "Update Trawl to restore this file." | | n/a | BackupTest |
+| E-63 | Wrong backup password, or a protected file that was changed | AES-GCM tag does not match | Refused | "That password is not right." | | n/a | BackupTest |
+| E-64 | Not a backup, or damaged | No readable manifest and data in the zip | Refused | "This file isn't a Trawl backup, or it is damaged." | | n/a | BackupTest |
+| E-65 | Import file has no links | No http or https address found | Nothing added | "There are no links in that file." | | n/a | BackupTest |

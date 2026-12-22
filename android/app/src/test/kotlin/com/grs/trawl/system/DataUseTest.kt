@@ -24,4 +24,14 @@ class DataUseTest {
         assertTrue("kept after a restart", DataUse(context).reached(emptyMap(), true, s, today = 1))
         assertFalse(use.reached(emptyMap(), true, s, today = 2))
     }
+
+    @Test fun `the whole phone uses Android's count when it may`() {
+        val s = TestSettings().also {
+            it.set("net.dataLimit.enabled", true)
+            it.set("net.dataLimit.scope", "device")
+        }
+        val limit = s.long("net.dataLimit.amount")
+        assertTrue(DataUse(context) { limit }.reached(emptyMap(), true, s, today = 1))
+        assertFalse(DataUse(context) { limit - 1 }.reached(emptyMap(), true, s, today = 1))
+    }
 }
