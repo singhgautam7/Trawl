@@ -60,6 +60,11 @@ Future<void> type(WidgetTester t, String text) async {
 
 void main() {
   goldenHome('home', () => _fake(system: _sys()));
+  // Board HomeScrolled (H2): the header has become the floating pill.
+  goldenHome('home_scrolled', () => _fake(system: _sys()), before: (t) async {
+    await t.drag(find.byType(ListView), const Offset(0, -330));
+    await settle(t);
+  });
   goldenHome('home_tall', () => _fake(system: _sys()), height: 1300);
   goldenHome('home_empty', () => _fake(rows: [], system: _sys()));
   goldenHome('home_offline', () {
