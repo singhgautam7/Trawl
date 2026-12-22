@@ -86,7 +86,7 @@ String ordinal(int n) {
 }
 
 /// "12 s" or "2 min", for a countdown.
-String formatCountdown(int sec) => sec < 60 ? '${sec < 0 ? 0 : sec} s' : '${(sec / 60).ceil()} min';
+String formatCountdown(int sec) => sec < 60 ? '${sec < 1 ? 1 : sec} s' : '${(sec / 60).ceil()} min';
 
 String _waitWords(DlRow r) {
   final id = switch (r.waitReason) {

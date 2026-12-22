@@ -69,24 +69,6 @@ class _TypeFolderRow extends ConsumerWidget {
   }
 }
 
-/// The channel has no call for the type map yet.
-class FileTypesPage extends StatelessWidget {
-  const FileTypesPage({super.key});
-
-  @override
-  Widget build(BuildContext context) => const SettingsFrame(
-    title: 'Edit file types',
-    parent: 'Folders',
-    children: [
-      TrawlEmptyState(
-        icon: Icons.category_rounded,
-        title: 'Not available yet',
-        description: 'Trawl sorts files by their extension. Editing the list comes later.',
-      ),
-    ],
-  );
-}
-
 final storageUseProvider = FutureProvider.autoDispose<List<KindBytes>>(
   (ref) => ref.watch(systemApiProvider).storageUse(),
 );
@@ -324,7 +306,6 @@ Future<void> showSeedLimitsSheet(BuildContext context) => showSheet<void>(
 /// The page at [name], built by hand where the catalogue's rows are not enough.
 Widget settingsPageNamed(String name, String? highlight) => switch (name) {
   SpecialPages.typeFolders => const TypeFoldersPage(),
-  SpecialPages.fileTypes => const FileTypesPage(),
   SpecialPages.storage => const StoragePage(),
   SpecialPages.blockLists => const BlockListsPage(),
   SpecialPages.myRules => const MyRulesPage(),

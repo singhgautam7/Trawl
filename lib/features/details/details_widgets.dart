@@ -6,6 +6,7 @@ import '../../core/channel/api.g.dart';
 import '../../core/data/downloads.dart';
 import '../../core/format/format.dart';
 import '../../core/theme/app_theme.dart' hide FileKind;
+import '../../core/theme/app_theme.dart' as th show FileKind;
 import '../../core/utils/locale_font.dart';
 import '../../shared/widgets/animated_amount.dart';
 import '../../shared/widgets/app_button.dart';
@@ -13,19 +14,19 @@ import '../../shared/widgets/app_icon_button.dart';
 import '../../shared/widgets/download_bar.dart';
 import '../../shared/widgets/file_type_tile.dart' show fileKindIcon;
 import '../../shared/widgets/part_map.dart';
-import '../add/kit.dart';
 
 /// 56 dp tile with the kind's tone, radius 16 (the header of every details page).
 class BigKindTile extends StatelessWidget {
   const BigKindTile({super.key, required this.kind, this.icon, this.completed = false});
-  final FileKind kind;
+  /// From the row, as the list's tile is, so a download has one icon everywhere.
+  final th.FileKind kind;
   final IconData? icon;
   final bool completed;
 
   @override
   Widget build(BuildContext context) {
     final t = context.trawl;
-    final tone = t.tone(toneKind(kind));
+    final tone = t.tone(kind);
     return Container(
       width: 56,
       height: 56,
@@ -33,7 +34,7 @@ class BigKindTile extends StatelessWidget {
         color: completed ? t.completedContainer : tone.bg,
         borderRadius: BorderRadius.circular(TrawlShape.large),
       ),
-      child: Icon(icon ?? fileKindIcon(toneKind(kind)), size: 28, color: completed ? t.onCompletedContainer : tone.fg),
+      child: Icon(icon ?? fileKindIcon(kind), size: 28, color: completed ? t.onCompletedContainer : tone.fg),
     );
   }
 }

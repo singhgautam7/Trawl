@@ -13,20 +13,10 @@ import '../../shared/widgets/file_type_tile.dart';
 import '../../shared/widgets/timed_snackbar.dart';
 import '../../shared/widgets/trawl_bottom_sheet.dart';
 import '../../shared/widgets/trawl_list.dart';
+import '../downloads/widgets/row_text.dart' show toneOfKind;
 
 /// The design's tone set for a contract kind.
-th.FileKind toneKind(FileKind k) => switch (k) {
-  FileKind.video => th.FileKind.videos,
-  FileKind.music => th.FileKind.music,
-  FileKind.photo => th.FileKind.photos,
-  FileKind.document => th.FileKind.documents,
-  FileKind.compressed => th.FileKind.compressed,
-  FileKind.program => th.FileKind.programs,
-  FileKind.subtitle => th.FileKind.subtitles,
-  FileKind.torrent => th.FileKind.torrents,
-  FileKind.stream => th.FileKind.streams,
-  FileKind.other => th.FileKind.others,
-};
+th.FileKind toneKind(FileKind k) => toneOfKind(k);
 
 /// The category name used on the boards.
 String kindName(FileKind k) => switch (k) {

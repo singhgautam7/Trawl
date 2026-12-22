@@ -79,12 +79,15 @@ const subPages = <String, Map<String, PageInfo>>{
 /// Pages built by hand, under the same route as the rest.
 abstract final class SpecialPages {
   static const typeFolders = 'Folders › Folder for each type';
-  static const fileTypes = 'Folders › File types';
   static const storage = 'Folders › Storage and cache';
   static const blockLists = 'Ad blocking › Block lists';
   static const myRules = 'Ad blocking › My rules';
   static const theme = 'Appearance › Theme';
 }
+
+/// In the catalogue but with nothing behind them in Trawl yet, so not shown: there is no
+/// editor for the type map, no intent checks a token, and there are no tips to bring back.
+const notShown = {'fs.typeMap', 'au.intentToken', 'pv.resetTips'};
 
 /// Where the boards order rows differently from the catalogue (HANDOFF section 7).
 const _order = [
@@ -101,7 +104,7 @@ String pageOf(SettingDef d) => d.pagePath.join(' › ');
 Map<String, List<SettingDef>> groupsOn(SettingsCatalog cat, String page) {
   final out = <String, List<SettingDef>>{};
   for (final d in cat.defs) {
-    if (pageOf(d) == page) (out[d.group] ??= []).add(d);
+    if (pageOf(d) == page && !notShown.contains(d.key)) (out[d.group] ??= []).add(d);
   }
   for (final rows in out.values) {
     // A stable reorder of the named keys among themselves.
@@ -123,7 +126,7 @@ Map<String, List<SettingDef>> groupsOn(SettingsCatalog cat, String page) {
 List<SettingDef> searchHits(SettingsCatalog cat, String query) {
   final pages = [for (final group in settingsIndex.values) ...group.keys];
   final words = query.toLowerCase().split(RegExp(r'\s+'));
-  final hits = cat.search(query);
+  final hits = [for (final d in cat.search(query)) if (!notShown.contains(d.key)) d];
   int rank(SettingDef d) =>
       (words.every(d.label.toLowerCase().contains) ? 0 : pages.length) + pages.indexOf(d.pagePath.first);
   final order = [for (var i = 0; i < hits.length; i++) i]
@@ -170,7 +173,6 @@ final dependsOn = <String, (String, bool Function(Object?))>{
   'br.userAgentCustom': ('br.userAgent', _custom),
   'au.clip.allUrls': ('au.clip.enabled', _on),
   'au.clip.exclude': ('au.clip.enabled', _on),
-  'au.intentToken': ('au.intents', _on),
   'ad.cosmetic': ('ad.filterLists', _on),
   for (final k in ['seedRatio', 'seedMinutes', 'seedWifiOnly', 'seedCharging', 'maxActiveSeeds'])
     'tr.$k': ('tr.seed', _on),

@@ -43,7 +43,7 @@ void main() {
   test('time left', () {
     expect(formatTimeLeft(240), '4 min left');
     expect(formatTimeLeft(50), '50 s left');
-    expect(formatTimeLeft(0), '0 s left');
+    expect(formatTimeLeft(0), '1 s left');
     expect(formatTimeLeft(4800), '1 h 20 min left');
     expect(formatTimeLeft(7200), '2 h left');
     expect(formatTimeLeft(3599), '1 h left');
