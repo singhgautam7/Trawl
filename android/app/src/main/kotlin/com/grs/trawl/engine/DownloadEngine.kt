@@ -10,6 +10,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
@@ -69,6 +73,8 @@ class AddRequest(
     val allowBadCert: Boolean = false,
     val batchId: Long? = null,
     val mimeType: String? = null,
+    /** The person's choice for this file when the name is taken: replace, number or skip. Null follows `fs.duplicate`. */
+    val duplicate: String? = null,
 )
 
 const val PRIORITY_HIGH = 1
@@ -85,7 +91,8 @@ class EngineMessage(val id: Long, val errorId: String, val args: Map<String, Str
  * The download engine (study 04 sections 1, 9 and 11). Process singleton with an injectable constructor.
  *
  * State lives in [rows] (memory) and is written through one writer coroutine, so writes reach the store in the order
- * they were made and the engine never holds a lock across a store call. The dispatcher is one coroutine woken by events
+ * they were made and the engine never holds a lock across a store call. [rowLock] makes each decision about a row one
+ * step: whether it has a job ([jobs] changes only under it) and what its state becomes. The dispatcher is one coroutine woken by events
  * (a command, a condition change, a timer). Every running download is one job that calls a [Runner].
  *
  * Priority is an int: [PRIORITY_HIGH] 1, [PRIORITY_NORMAL] 0, [PRIORITY_LOW] -1. Order is priority, then `sortIndex`, then `queuedAt`.
@@ -142,7 +149,7 @@ class DownloadEngine(
         @Volatile var stop: Stop? = null
     }
 
-    private enum class StopKind { PAUSE, CONSTRAINT, BUMP, SCHEDULE, NETWORK, REMOVE }
+    private enum class StopKind { PAUSE, CONSTRAINT, BUMP, SCHEDULE, NETWORK, REMOVE, HOLD }
     private class Stop(val kind: StopKind, val block: Block? = null)
 
     // ── start and recovery ───────────────────────────────────────────────────
@@ -216,17 +223,28 @@ class DownloadEngine(
     }
 
     /** Changes a row in memory and writes it. Null when the row is gone. */
-    suspend fun edit(id: Long, f: (Download) -> Download): Download? {
+    suspend fun edit(id: Long, f: (Download) -> Download): Download? = change(id, f)
+
+    private fun change(id: Long, f: (Download) -> Download): Download? {
         val n = mutateMem(id, f) ?: return null
         persist(id)
         publish(n)
         return n
     }
 
-    private suspend fun transition(id: Long, to: State, sub: String? = null, args: Map<String, String>? = null, force: Boolean = false, f: (Download) -> Download = { it }): Download? {
+    /**
+     * Null when the row is gone, has been removed (only [revive] brings it back), or is no longer in [from]:
+     * something else decided first.
+     */
+    private fun transition(
+        id: Long, to: State, sub: String? = null, args: Map<String, String>? = null, force: Boolean = false,
+        from: State? = null, revive: Boolean = false, f: (Download) -> Download = { it },
+    ): Download? = synchronized(rowLock) {
         val cur = rows[id] ?: return null
+        if (from != null && cur.state != from) return null
+        if (cur.state == State.REMOVED && to != State.REMOVED && !revive) return null
         check(force || StateMachine.canGo(cur.state, to)) { "illegal transition ${cur.state} to $to" }
-        return edit(id) { f(it).copy(state = to, subState = sub, errorArgs = args?.let(::json), activeName = if (to.isActive) it.activeName else null) }
+        change(id) { f(it).copy(state = to, subState = sub, errorArgs = args?.let(::json), activeName = if (to.isActive) it.activeName else null) }
             .also { wake.trySend(Unit) }
     }
 
@@ -240,7 +258,7 @@ class DownloadEngine(
         val now = clock()
         val raw = r.name?.takeIf { it.isNotBlank() } ?: namePicker(NameInput(emptyList(), r.url, r.url, r.mimeType, null))
         val folder = r.folderUri ?: files.folderFor(r.kind)
-        val dup = settings.string("fs.duplicate")
+        val dup = r.duplicate ?: settings.string("fs.duplicate")
         val auto = r.autoStart ?: settings.bool("dl.autoStart")
         val top = settings.string("q.addPosition") == "top"
         val order = rows.values.map { it.sortIndex }.let { if (top) (it.minOrNull() ?: 0) - 1 else (it.maxOrNull() ?: 0) + 1 }
@@ -259,7 +277,7 @@ class DownloadEngine(
                     activeName = key(folder, name), mimeType = r.mimeType, kind = r.kind, expectedHashType = r.expectedHashType, expectedHash = r.expectedHash,
                     priority = r.priority, sortIndex = order, queuedAt = now, addedAt = now, lastProgressAt = now, userAgent = r.userAgent,
                     maxParts = r.maxParts, speedLimit = r.speedLimit, wifiOnly = r.wifiOnly, scheduled = r.scheduled, startAt = r.startAt,
-                    allowHtml = r.allowHtml, allowBadCert = r.allowBadCert, batchId = r.batchId, overrides = listOfNotNull("name".takeIf { r.name != null }, "hash".takeIf { r.expectedHash != null }).joinToString(",").ifEmpty { null },
+                    allowHtml = r.allowHtml, allowBadCert = r.allowBadCert, batchId = r.batchId, overrides = listOfNotNull("name".takeIf { r.name != null }, "hash".takeIf { r.expectedHash != null }, r.duplicate?.let { Constraints.DUPLICATE + it }).joinToString(",").ifEmpty { null },
                 )
             }
         }
@@ -284,10 +302,17 @@ class DownloadEngine(
 
     suspend fun startAll() = rows.values.filter { it.state == State.PAUSED }.forEach { requeue(it.id) }
 
-    suspend fun pause(id: Long) {
+    /** A running download turns Paused once its job has saved its place; [settle] waits for that. */
+    suspend fun pause(id: Long) = synchronized(rowLock) {
         val d = rows[id] ?: return
         if (jobs[id] != null) stopJob(id, Stop(StopKind.PAUSE))
-        else if (d.state in setOf(State.QUEUED, State.SCHEDULED, State.WAITING_NETWORK, State.WAITING_SLOT, State.RETRYING)) transition(id, State.PAUSED, null, null)
+        else if (d.state in PAUSABLE) transition(id, State.PAUSED)
+    }
+
+    /** Waits until every download told to stop has, and its row is stored: for a process that may die right after. */
+    suspend fun settle() {
+        for (running in jobs.values.filter { it.stop != null }) running.job.join()
+        drain()
     }
 
     suspend fun pauseAll() = rows.values.filter { it.state.isActive && it.state != State.PAUSED && it.state != State.NEEDS_ACTION }.forEach { pause(it.id) }
@@ -298,20 +323,24 @@ class DownloadEngine(
         if (d.state == State.REMOVED || d.state == State.COMPLETED) return
         if (d.state in setOf(State.PAUSED, State.FAILED, State.NEEDS_ACTION)) requeue(id) { it.copy(priority = PRIORITY_HIGH) }
         else edit(id) { it.copy(priority = PRIORITY_HIGH) }
-        if (jobs[id] == null && jobs.size >= settings.int("dl.maxConcurrent")) {
-            val victim = jobs.keys.mapNotNull { rows[it] }.filter { it.id != id }.minWithOrNull(compareBy<Download> { it.priority }.thenByDescending { it.queuedAt })
-            if (victim != null) stopJob(victim.id, Stop(StopKind.BUMP))
+        synchronized(rowLock) {
+            if (jobs[id] == null && jobs.size >= settings.int("dl.maxConcurrent")) {
+                val victim = jobs.keys.mapNotNull { rows[it] }.filter { it.id != id }.minWithOrNull(compareBy<Download> { it.priority }.thenByDescending { it.queuedAt })
+                if (victim != null) stopJob(victim.id, Stop(StopKind.BUMP))
+            }
         }
         wake.trySend(Unit)
     }
 
     /** Hides the row now and deletes it after the undo time (or at once when undo is 0). */
     suspend fun remove(id: Long, deleteFile: Boolean = false, undo: Long = undoMs) {
-        val d = rows[id] ?: return
-        if (d.state == State.REMOVED) return
-        before[id] = d.state
-        if (jobs[id] != null) stopJob(id, Stop(StopKind.REMOVE))
-        transition(id, State.REMOVED, null, null) { it.copy(removeAt = clock() + undo, removeFile = deleteFile) }
+        synchronized(rowLock) {
+            val d = rows[id] ?: return
+            if (d.state == State.REMOVED) return
+            before[id] = d.state
+            stopJob(id, Stop(StopKind.REMOVE))
+            transition(id, State.REMOVED) { it.copy(removeAt = clock() + undo, removeFile = deleteFile) }
+        }
     }
 
     /** Brings a removed row back while the undo time lasts. */
@@ -321,8 +350,7 @@ class DownloadEngine(
         val prior = before.remove(id)?.takeIf { it != State.REMOVED } ?: State.PAUSED
         val back = if (prior.holdsSlot || prior == State.RETRYING) State.QUEUED else prior
         reactivate(id)
-        transition(id, back, null, null, force = true) { it.copy(removeAt = null, removeFile = false) }
-        return true
+        return transition(id, back, force = true, from = State.REMOVED, revive = true) { it.copy(removeAt = null, removeFile = false) } != null
     }
 
     suspend fun retry(id: Long) = start(id)
@@ -338,7 +366,7 @@ class DownloadEngine(
             FixAction.RETRY, FixAction.RETRY_MISSING_PIECES -> if (stuck) requeue(id) else return false
             FixAction.START_OVER -> if (stuck) { reset(id); requeue(id) } else return false
             FixAction.DOWNLOAD_AGAIN -> if (stuck || d.state == State.COMPLETED) { reset(id, deleteFinished = true); requeue(id, force = true) } else return false
-            FixAction.KEEP_WAITING -> if (d.state == State.NEEDS_ACTION) transition(id, State.PAUSED, null, null) else return false
+            FixAction.KEEP_WAITING -> if (d.state == State.NEEDS_ACTION) transition(id, State.PAUSED, from = State.NEEDS_ACTION) else return false
             FixAction.KEEP_OLD_SAVE_NEW -> if (d.state == State.NEEDS_ACTION) { keepOld(d); reset(id); requeue(id) } else return false
             FixAction.KEEP_FILE_ANYWAY -> if (d.state == State.FAILED && d.subState == "E-15") requeue(id) { x -> x.copy(warnings = listOfNotNull(x.warnings, "checksumIgnored").joinToString(",")) } else return false
             FixAction.SAVE_WEB_PAGE -> if (stuck) requeue(id) { it.copy(allowHtml = true) } else return false
@@ -355,10 +383,14 @@ class DownloadEngine(
         return true
     }
 
-    private suspend fun requeue(id: Long, force: Boolean = false, change: (Download) -> Download = { it }) {
+    /** [own] is the row's running job asking; anyone else finds a running row left alone. */
+    private suspend fun requeue(id: Long, force: Boolean = false, own: Boolean = false, change: (Download) -> Download = { it }) {
         reactivate(id)
-        transition(id, State.QUEUED, null, null, force = force) {
-            change(it).copy(retryCount = 0, retryAt = null, httpCode = null, recovered = false, lastProgressAt = clock())
+        synchronized(rowLock) {
+            if (!own && rows[id]?.state?.holdsSlot == true) return
+            transition(id, State.QUEUED, force = force) {
+                change(it).copy(retryCount = 0, retryAt = null, httpCode = null, recovered = false, lastProgressAt = clock())
+            }
         }
     }
 
@@ -399,6 +431,26 @@ class DownloadEngine(
         runCatching { files.finish(d.copy(finalName = files.freeName(d.folderUri, old, emptySet())), false) }
     }
 
+    @Volatile private var held = false
+    val isHeld get() = held
+
+    /**
+     * Android will not keep the process working (refused foreground start, `onTimeout`, a start in the background):
+     * running downloads go back to waiting with their progress, and nothing starts until [release].
+     */
+    fun hold() {
+        synchronized(rowLock) {
+            held = true
+            for (id in jobs.keys.toList()) stopJob(id, Stop(StopKind.HOLD))
+        }
+    }
+
+    /** The app is on screen, a job or service is up, or the person tapped Continue. */
+    fun release() {
+        held = false
+        wake.trySend(Unit)
+    }
+
     // ── dispatcher ───────────────────────────────────────────────────────────
 
     private suspend fun loop() {
@@ -425,7 +477,7 @@ class DownloadEngine(
 
         for (d in rows.values.filter { it.state == State.REMOVED }) {
             val due = d.removeAt ?: now
-            if (due <= now && jobs[d.id] == null) finalizeRemove(d) else if (due > now) at(due)
+            if (due <= now && jobs[d.id] == null) finalizeRemove(d.id, now) else if (due > now) at(due)
         }
 
         val open = scheduleOpen(now)
@@ -437,7 +489,7 @@ class DownloadEngine(
         // Running downloads that may not go on.
         for ((id, rj) in jobs) {
             val d = rows[id] ?: continue
-            if (rj.stop != null || d.state == State.VERIFYING || d.state == State.MERGING) continue
+            if (rj.stop != null) continue
             val block = Constraints.check(d, c, settings)
             when {
                 block != null -> stopJob(id, Stop(StopKind.CONSTRAINT, block))
@@ -451,41 +503,44 @@ class DownloadEngine(
             .sortedWith(compareByDescending<Download> { it.priority }.thenBy { it.sortIndex }.thenBy { it.queuedAt }.thenBy { it.id })
         for (d0 in cands) {
             var d = d0
+            if (held) continue
             // Every byte is here: putting the file in place needs no network and no schedule window.
             if (d.state == State.VERIFYING || d.state == State.MERGING) {
-                if (free > 0) { free--; launchJob(d) }
+                if (free > 0 && launchJob(d)) free--
                 continue
             }
             val startAt = d.startAt
             if (startAt != null && startAt > now) {
-                if (d.state != State.SCHEDULED) d = transition(d.id, State.SCHEDULED) ?: continue
+                if (d.state != State.SCHEDULED) d = transition(d.id, State.SCHEDULED, from = d.state) ?: continue
                 at(startAt); continue
             }
             if (scheduleHeld(d, open)) {
-                if (d.state != State.SCHEDULED) transition(d.id, State.SCHEDULED)
+                if (d.state != State.SCHEDULED) transition(d.id, State.SCHEDULED, from = d.state)
                 continue
             }
-            if (d.state == State.SCHEDULED) d = transition(d.id, State.QUEUED, f = { it.copy(startAt = null) }) ?: continue
+            if (d.state == State.SCHEDULED) d = transition(d.id, State.QUEUED, from = d.state, f = { it.copy(startAt = null) }) ?: continue
             if (d.state == State.RETRYING && (d.retryAt ?: 0) > now) { at(d.retryAt); continue }
             val block = Constraints.check(d, c, settings)
             if (block != null) {
                 if (d.state != State.WAITING_NETWORK || d.subState != block.reason || (d.errorArgs != null) != (block.why != null))
-                    transition(d.id, State.WAITING_NETWORK, block.reason, block.why?.let { mapOf("why" to it) })
+                    transition(d.id, State.WAITING_NETWORK, block.reason, block.why?.let { mapOf("why" to it) }, from = d.state)
                 continue
             }
             if (free <= 0) {
-                if (d.state != State.WAITING_SLOT) transition(d.id, State.WAITING_SLOT)
+                if (d.state != State.WAITING_SLOT) transition(d.id, State.WAITING_SLOT, from = d.state)
                 continue
             }
-            free--
-            launchJob(d)
+            if (launchJob(d)) free--
         }
         return next
     }
 
-    private fun stopJob(id: Long, s: Stop) {
+    private fun stopJob(id: Long, s: Stop) = synchronized(rowLock) {
         val rj = jobs[id] ?: return
-        if (rj.stop != null) return
+        // What the person asks for wins over a stop already on its way.
+        if (rj.stop != null && s.kind != StopKind.PAUSE && s.kind != StopKind.REMOVE) return
+        // Checking and joining need no network, slot or window: only the person or the system stops them.
+        if (rows[id]?.state.isLastPhase && s.kind !in setOf(StopKind.PAUSE, StopKind.REMOVE, StopKind.HOLD)) return
         rj.stop = s
         rj.job.cancel()
     }
@@ -504,21 +559,34 @@ class DownloadEngine(
         for (id in jobs.keys.toList()) stopJob(id, Stop(StopKind.NETWORK))
     }
 
-    private fun launchJob(d: Download) {
+    /**
+     * Registers the job and takes the state in one step, or does nothing when a command has changed the row since [seen].
+     * ATOMIC: the body, and with it the clean-up, runs even when the job is cancelled before it starts.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
+    private fun launchJob(seen: Download): Boolean = synchronized(rowLock) {
+        val id = seen.id
+        if (held || jobs[id] != null || rows[id]?.state != seen.state) return false
+        val first = if (seen.state.holdsSlot) seen.state else if (seen.fileUri != null) State.DOWNLOADING else State.PROBING
+        val d = transition(id, first, force = true) { it.copy(startedAt = it.startedAt ?: clock(), lastProgressAt = clock(), httpCode = null) }
+            ?: return false
         val rj = RunningJob()
-        jobs[d.id] = rj
-        val first = jobs.size == 1
-        if (first) keepAlive.started()
-        val job = scope.launch(start = CoroutineStart.LAZY) {
-            try { runJob(d.id, rj) } finally {
-                jobs.remove(d.id)
-                buckets.remove(d.id)
-                if (jobs.isEmpty()) keepAlive.stopped()
+        if (jobs.isEmpty()) keepAlive.started()
+        rj.job = scope.launch(start = CoroutineStart.ATOMIC) {
+            try {
+                runJob(d)
+            } finally {
+                synchronized(rowLock) {
+                    rj.stop?.let { onStopped(id, it) }
+                    jobs.remove(id)
+                    buckets.remove(id)
+                    if (jobs.isEmpty()) keepAlive.stopped()
+                }
                 wake.trySend(Unit)
             }
         }
-        rj.job = job
-        job.start()
+        jobs[id] = rj
+        true
     }
 
     // ── one download ─────────────────────────────────────────────────────────
@@ -531,7 +599,8 @@ class DownloadEngine(
                 // The name was found out by the probe: reserve it again (R-NAME-3).
                 val r = write {
                     store.rename(id) { taken, _ ->
-                        val name = files.freeName(n.folderUri, n.finalName, taken)
+                        val replace = Constraints.duplicate(n, settings) == "replace" && key(n.folderUri, n.finalName) !in taken
+                        val name = if (replace) n.finalName else files.freeName(n.folderUri, n.finalName, taken)
                         rows.getValue(id).copy(finalName = name, tempName = tempName(name), activeName = key(n.folderUri, name))
                     }
                 }
@@ -540,11 +609,10 @@ class DownloadEngine(
             return rows.getValue(id).also { publish(it) }
         }
 
-        override suspend fun setState(state: State, subState: String?) {
-            val cur = rows[id] ?: throw CancellationException("removed")
+        override suspend fun setState(state: State, subState: String?): Unit = synchronized(rowLock) {
+            val cur = rows[id]?.takeIf { it.state != State.REMOVED } ?: throw CancellationException("removed")
             check(StateMachine.canGo(cur.state, state)) { "illegal transition ${cur.state} to $state" }
-            if (cur.state == state && cur.subState == subState) return
-            edit(id) { it.copy(state = state, subState = subState) }
+            if (cur.state != state || cur.subState != subState) change(id) { it.copy(state = state, subState = subState) }
         }
 
         override fun progress(live: Live) { _live.tryEmit(live) }
@@ -565,21 +633,18 @@ class DownloadEngine(
         override fun note(errorId: String, args: Map<String, String>) { _messages.tryEmit(EngineMessage(id, errorId, args)) }
     }
 
-    private suspend fun runJob(id: Long, rj: RunningJob) {
+    private suspend fun runJob(d: Download) {
+        val id = d.id
         val start = clock()
-        val cur = rows[id] ?: return
-        val first = if (cur.state.holdsSlot) cur.state else if (cur.fileUri != null) State.DOWNLOADING else State.PROBING
-        val d = transition(id, first, null, null, force = true) {
-            it.copy(startedAt = it.startedAt ?: clock(), lastProgressAt = clock(), httpCode = null)
-        } ?: return
         val bytes0 = d.downloadedBytes
         val runner = runnerFor(d.type) ?: http
         try {
+            currentCoroutineContext().ensureActive()
             runner.run(d, JobHost(id))
-            transition(id, State.COMPLETED, null, null, force = true) { it.copy(completedAt = clock(), retryCount = 0, recovered = false) }
+            transition(id, State.COMPLETED, force = true) { it.copy(completedAt = clock(), retryCount = 0, recovered = false) }
             stat(id, bytes0, start, done = true, failed = false)
         } catch (e: CancellationException) {
-            withContext(NonCancellable) { onStopped(id, rj.stop); stat(id, bytes0, start, done = false, failed = false) }
+            withContext(NonCancellable) { stat(id, bytes0, start, done = false, failed = false) }
             throw e
         } catch (e: TrawlError) {
             withContext(NonCancellable) { onError(id, e, bytes0); stat(id, bytes0, start, done = false, failed = rows[id]?.state == State.FAILED) }
@@ -598,15 +663,22 @@ class DownloadEngine(
         edit(id) { it.copy(activeMs = it.activeMs + ms) }
     }
 
-    private suspend fun onStopped(id: Long, s: Stop?) {
-        if (s == null || rows[id] == null) return
+    /** Runs under [rowLock] as the job goes. The runner may have ended the row another way first. */
+    private fun onStopped(id: Long, s: Stop) {
+        val d = rows[id] ?: return
+        if (s.kind == StopKind.PAUSE) {
+            if (d.state in PAUSABLE) transition(id, State.PAUSED)
+            return
+        }
+        // The last two phases keep their state: recovery and the dispatcher run them again.
+        if (!d.state.holdsSlot || d.state.isLastPhase) return
         when (s.kind) {
-            StopKind.PAUSE -> transition(id, State.PAUSED, null, null)
             StopKind.CONSTRAINT -> transition(id, State.WAITING_NETWORK, s.block?.reason, s.block?.why?.let { mapOf("why" to it) })
             StopKind.NETWORK -> transition(id, State.WAITING_NETWORK, "SWITCH")
             StopKind.BUMP -> transition(id, State.WAITING_SLOT)
             StopKind.SCHEDULE -> transition(id, State.SCHEDULED)
-            StopKind.REMOVE -> {}
+            StopKind.HOLD -> transition(id, if (d.scheduled && settings.bool("q.schedule.enabled")) State.SCHEDULED else State.QUEUED)
+            StopKind.PAUSE, StopKind.REMOVE -> {}
         }
     }
 
@@ -627,8 +699,8 @@ class DownloadEngine(
         when (e.id) {
             "E-09" -> needs("HTML_RECEIVED")
             "E-06" -> when (settings.string("dl.changedFile")) {
-                "restart" -> { reset(id); requeue(id, force = true) }
-                "keepBoth" -> { keepOld(d); reset(id); requeue(id, force = true) }
+                "restart" -> { reset(id); requeue(id, force = true, own = true) }
+                "keepBoth" -> { keepOld(d); reset(id); requeue(id, force = true, own = true) }
                 else -> needs("FILE_CHANGED")
             }
             "E-05" -> needs("LINK_EXPIRED")
@@ -672,9 +744,14 @@ class DownloadEngine(
         transition(id, State.RETRYING, e.id, e.args + ("errorId" to e.id)) { it.copy(retryCount = n + 1, retryAt = now + wait, httpCode = e.httpCode) }
     }
 
-    private suspend fun finalizeRemove(d: Download) {
+    private suspend fun finalizeRemove(id: Long, now: Long) {
+        // Undo may have got there first.
+        val d = synchronized(rowLock) {
+            val cur = rows[id]?.takeIf { it.state == State.REMOVED && (it.removeAt ?: now) <= now && jobs[id] == null } ?: return
+            rows.remove(id)
+            cur
+        }
         d.fileUri?.let { if (d.completedAt == null || d.removeFile) runCatching { files.delete(it) } }
-        rows.remove(d.id)
         before.remove(d.id)
         write { store.delete(d.id) }
         _removed.tryEmit(d.id)
@@ -684,7 +761,13 @@ class DownloadEngine(
     private fun json(m: Map<String, String>) = m.entries.joinToString(",", "{", "}") { (k, v) -> "\"${esc(k)}\":\"${esc(v)}\"" }
     private fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ")
 
+    private val State?.isLastPhase get() = this == State.VERIFYING || this == State.MERGING
+
     private companion object {
+        val PAUSABLE = setOf(
+            State.QUEUED, State.SCHEDULED, State.WAITING_NETWORK, State.WAITING_SLOT, State.RETRYING,
+            State.PROBING, State.DOWNLOADING, State.VERIFYING, State.MERGING,
+        )
         val WAITING = setOf(State.QUEUED, State.SCHEDULED, State.WAITING_NETWORK, State.WAITING_SLOT, State.RETRYING)
         val CANDIDATES = setOf(State.QUEUED, State.SCHEDULED, State.WAITING_NETWORK, State.WAITING_SLOT, State.RETRYING, State.VERIFYING, State.MERGING, State.PROBING, State.DOWNLOADING)
     }

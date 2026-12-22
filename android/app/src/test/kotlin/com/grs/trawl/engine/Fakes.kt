@@ -29,7 +29,10 @@ class TestSettings : Settings {
             "net.userAgent" to "default", "net.userAgentCustom" to "", "net.redirectDowngrade" to "ask", "net.proxy.enabled" to false,
             "net.proxy.type" to "http", "net.proxy.host" to "", "net.proxy.port" to 0, "net.proxy.user" to "", "net.proxy.password" to "",
             "net.dns.mode" to "system", "net.dns.customUrl" to "", "net.dataLimit.enabled" to false,
-            "fs.duplicate" to "ask", "fs.lowSpace" to 209715200,
+            "fs.duplicate" to "ask", "fs.lowSpace" to 209715200, "bg.keepAwake" to true,
+            "nt.enabled" to true, "nt.style" to "combined", "nt.detail" to true, "nt.actions" to true, "nt.hideWhenScreenOff" to false,
+            "nt.lockScreen" to "hideNames", "nt.clearFinished" to "keep", "nt.allDone" to true,
+            "net.dataLimit.amount" to 1000, "net.dataLimit.scope" to "trawl",
             "bg.batteryStop" to 0, "bg.saverPause" to false, "bg.chargingOnly" to false,
         ),
     )
@@ -128,6 +131,8 @@ class MemFiles : FileStore {
     fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     fun result(name: String) = finished.entries.firstOrNull { it.key.endsWith("/$name") }?.value
 
+    @Volatile var onRead: (() -> Unit)? = null
+    @Volatile var onFinishName: (() -> Unit)? = null
     override fun openWork(download: Download): WorkFile {
         val uri = download.fileUri ?: "mem://work/${download.folderUri}/${download.tempName}"
         if (download.fileUri != null && (vanish || !works.containsKey(uri))) throw TrawlError("E-40")
@@ -152,6 +157,7 @@ class MemFiles : FileStore {
                 w.len = bytes
             }
             override fun readAt(position: Long, buffer: ByteArray): Int = synchronized(w) {
+                onRead?.invoke()
                 if (position >= w.len) return -1
                 val n = minOf(buffer.size.toLong(), w.len - position).toInt()
                 System.arraycopy(w.data, position.toInt(), buffer, 0, n)
@@ -168,8 +174,10 @@ class MemFiles : FileStore {
         afterFinish?.invoke()
         return SavedFile("mem://done/${download.folderUri}/$name", name)
     }
-    override fun finishName(download: Download, replace: Boolean) =
-        if (replace) download.finalName else freeName(download.folderUri, download.finalName, emptySet())
+    override fun finishName(download: Download, replace: Boolean): String {
+        onFinishName?.invoke()
+        return if (replace) download.finalName else freeName(download.folderUri, download.finalName, emptySet())
+    }
     override fun findFinished(download: Download): SavedFile? {
         val uri = "mem://done/${download.folderUri}/${download.finalName}"
         return if (finished[uri]?.size?.toLong() == download.totalSize) SavedFile(uri, download.finalName) else null

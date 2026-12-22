@@ -1,12 +1,16 @@
 package com.grs.trawl
 
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import com.grs.trawl.system.Hosting
+import com.grs.trawl.system.Incoming
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 
 class MainActivity : FlutterActivity() {
     private var result: CompletableDeferred<Intent?>? = null
@@ -15,6 +19,18 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         current = WeakReference(this)
         super.onCreate(savedInstanceState)
+        // A rebuilt activity, or one reopened from recents, carries an intent that was already acted on.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) launch(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        launch(intent)
+    }
+
+    private fun launch(intent: Intent) {
+        Incoming.read(intent)?.let(Graph::deliver)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -24,14 +40,26 @@ class MainActivity : FlutterActivity() {
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         Graph.modules.forEach { it.detach() }
+        Graph.uiUp = false
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onResume() {
         super.onResume()
         current = WeakReference(this)
+        Hosting.resume()
+        clearOpened()
         // The person may be back from a settings page.
         Graph.events.systemChanged()
+    }
+
+    /** `nt.clearFinished` = when opened. */
+    private fun clearOpened() {
+        Graph.scope.launch {
+            if (Graph.core().settings.string("nt.clearFinished") != "opened") return@launch
+            val manager = getSystemService(NotificationManager::class.java)
+            manager.activeNotifications.filter { it.tag == "result" || it.tag == "done" }.forEach { manager.cancel(it.tag, it.id) }
+        }
     }
 
     override fun onDestroy() {
