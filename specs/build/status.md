@@ -46,6 +46,8 @@ Needs the owner: the icon export (D9), and a public GitHub repo before the Play 
 ## Where the merged work is
 Finished pieces are collected on branch `worktree-agent-aca971a4fa8af9b29` first, then `main` is fast-forwarded to it.
 
+Still being built, to merge next: `worktree-agent-a3caf750ac8ca6556` (`system.md` C, with `installStreams` and the lost-pause fix) and `worktree-agent-a0aa0f596995624e4` (D18 rows and motion). Then wire the browser as listed above, look at the splash and icon on `trawl_a` in light and dark, try the whole app, fast-forward `main`, and start `extras.md`.
+
 ## What the screens expect from Kotlin
 - `pickFolder` returns a pick with an empty uri when Android refuses the folder, null when cancelled.
 - `move(id, '')` means the default folder.
