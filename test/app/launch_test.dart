@@ -33,6 +33,19 @@ void main() {
 
   String path(ProviderContainer c) => c.read(routerProvider).state.matchedLocation;
 
+  for (final brightness in Brightness.values) {
+    testWidgets('the system bars take the page colour, ${brightness.name}', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await start(tester, onboarded: false);
+      final theme = Theme.of(tester.element(find.byType(Scaffold).first));
+      expect(theme.brightness, brightness);
+      final bars = SystemChrome.latestStyle!;
+      expect(bars.statusBarColor, Colors.transparent);
+      expect(bars.systemNavigationBarColor, theme.colorScheme.surface);
+    });
+  }
+
   testWidgets('first run comes first and holds a shared link until setup is done', (tester) async {
     final (fake, c) = await start(tester, onboarded: false);
     expect(path(c), '/welcome');

@@ -138,6 +138,9 @@ class _SystemBars extends ConsumerWidget {
     final dark = scheme.brightness == Brightness.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
+        // Android 15 and up draw both bars clear. Before that Flutter tints the top one and leaves the bottom one black.
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: scheme.surface,
         statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
         statusBarBrightness: dark ? Brightness.dark : Brightness.light,
         systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
