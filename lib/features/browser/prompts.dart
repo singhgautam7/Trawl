@@ -114,7 +114,7 @@ Future<void> _download(
       onPrimary: () => Navigator.of(c).pop(true),
     ),
     child: group([
-      KitRow(leading: kindTile(spec.kind ?? FileKind.other), title: name, titleLines: 2, subtitle: e.detail),
+      KitRow(leading: kindTile(spec.kind ?? FileKind.other), title: name, titleLines: 2, subtitle: e.detail == name ? null : e.detail),
       if (system != null)
         KitRow(
           leading: const Icon(Icons.folder_rounded, size: TrawlSpace.xl),

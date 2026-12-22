@@ -78,6 +78,9 @@ class Tab(val id: Long, val incognito: Boolean) {
 
     /** The host of the page, read on WebView's request thread. */
     @Volatile var pageHost = ""
+
+    /** Host to sign-in, for downloads this tab starts. Never written down; gone with the tab. */
+    val signedIn = HashMap<String, StoredCredential>()
     @Volatile var pageSecure = false
     @Volatile var finder = Finder()
     val blocked = AtomicInteger()
@@ -617,11 +620,16 @@ class Browser private constructor(
     private fun isMedia(kind: String) = kind == "video" || kind == "music"
 
     /** The download as the browser would have asked for it: this address's cookies, this page as referer. */
-    private fun spec(t: Tab, url: String, name: String?, kind: String?) = AddSpec(
+    private fun spec(t: Tab, url: String, name: String?, kind: String?): AddSpec = AddSpec(
         url = url, headers = listOfNotNull(referer(t.url, url)?.let { HeaderPair("Referer", it) }), startNow = true, scheduled = false,
         name = name, kind = kind?.let { FileKind.valueOf(it.uppercase()) }, pageUrl = t.url.ifEmpty { null },
         cookies = cookieManager(t).getCookie(url), userAgent = userAgent(t),
+        username = signedIn(t, url)?.username, password = signedIn(t, url)?.password,
     )
+
+    /** What the person signed in to this address's site with, in this tab. Never sent on over a less secure connection. */
+    private fun signedIn(t: Tab, url: String): StoredCredential? =
+        if (t.pageSecure && !url.startsWith("https:", ignoreCase = true)) null else t.signedIn[host(url)]
 
     // ── downloads the page starts ────────────────────────────────────────
 
@@ -689,6 +697,7 @@ class Browser private constructor(
                     handler.cancel()
                 } else {
                     if (save) scope.launch(Dispatchers.IO) { data.saveSignIn(host, who.username, Vault().seal(who.password), t.incognito) }
+                    t.signedIn[host] = who
                     handler.proceed(who.username, who.password)
                 }
             }
@@ -698,7 +707,10 @@ class Browser private constructor(
         if (t.incognito || !handler.useHttpAuthUsernamePassword() || host != t.pageHost || !t.pageSecure) return ask()
         scope.launch {
             val saved = withContext(Dispatchers.IO) { core.store.credential(NO_DOWNLOAD, host) }
-            if (saved != null) handler.proceed(saved.username, saved.password) else ask()
+            if (saved != null) {
+                t.signedIn[host] = saved
+                handler.proceed(saved.username, saved.password)
+            } else ask()
         }
     }
 
