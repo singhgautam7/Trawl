@@ -41,6 +41,7 @@ Trawl uses the `INTERNET` permission, because downloading needs it. The app conn
 - The DNS service you have chosen, if you turn on private DNS.
 - Google Safe Browsing, through Android WebView, while the Safe Browsing setting is on. This is part of Android, not of Trawl.
 - Cloudflare's speed test servers (`speed.cloudflare.com`), only when you run a speed test. Trawl does not send them your results.
+- For torrents only: trackers, other people sharing the same torrent, and the public network that helps find them (DHT). They can see your network address, as with any torrent app. This starts only when you add a torrent. A tracker list is fetched only if you enter its address.
 
 Nothing is sent to us. We run no server. The sites and services above receive what any web request contains, such as your network address, and they have their own privacy policies.
 

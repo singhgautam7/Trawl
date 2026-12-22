@@ -32,6 +32,30 @@ enum FixAction {
   useOneConnection, saveAsTs, saveTracksSeparately, keepPartial,
 }
 
+/// What a torrent row shows besides bytes. Set on torrent rows only.
+class TorrentLive {
+  TorrentLive({
+    required this.peers, required this.seeds, required this.upSpeed, required this.ratio, required this.sharing,
+    required this.seedRatio, required this.gettingInfo, required this.quiet,
+  });
+  final int peers;
+  final int seeds;
+  final int upSpeed;
+  final double ratio;
+
+  /// Finished and giving to others. The row's state is `completed`.
+  final bool sharing;
+
+  /// Where sharing stops. 0 means no ratio limit.
+  final double seedRatio;
+
+  /// A magnet link that has no file list yet. The row's state is `probing`.
+  final bool gettingInfo;
+
+  /// Nobody shared anything for 10 minutes (E-56). The row goes on trying.
+  final bool quiet;
+}
+
 /// One row. Everything a list needs, nothing more.
 class DlRow {
   DlRow({
@@ -39,7 +63,7 @@ class DlRow {
     required this.totalBytes, required this.doneBytes, required this.speed, required this.etaSec,
     required this.percent, required this.addedAt, required this.host, required this.canResume,
     required this.wifiOnly, required this.scheduled, this.errorId, this.errorArgs, this.waitReason,
-    this.queuePos, this.retryAt, this.startAt, this.completedAt, this.mime,
+    this.queuePos, this.retryAt, this.startAt, this.completedAt, this.mime, this.torrent,
   });
   final int id;
   final DlType type;
@@ -76,16 +100,18 @@ class DlRow {
   final int? startAt;
   final int? completedAt;
   final String? mime;
+  final TorrentLive? torrent;
 }
 
 /// Only what changes while bytes move.
 class DlProgress {
-  DlProgress({required this.id, required this.doneBytes, required this.speed, required this.etaSec, required this.percent});
+  DlProgress({required this.id, required this.doneBytes, required this.speed, required this.etaSec, required this.percent, this.torrent});
   final int id;
   final int doneBytes;
   final int speed;
   final int etaSec;
   final int percent;
+  final TorrentLive? torrent;
 }
 
 class DlCounts {
@@ -353,6 +379,168 @@ class StreamChoice {
 abstract class StreamsApi {
   @async
   StreamInfo inspect(String url, List<HeaderPair> headers, String? cookies, String? userAgent);
+}
+
+// ── Torrents ─────────────────────────────────────────────────────────────
+
+class TorrentFile {
+  TorrentFile({required this.index, required this.path, required this.size, required this.doneBytes, required this.priority});
+  final int index;
+
+  /// Inside the torrent, parted by `/`. Never starts with one.
+  final String path;
+  final int size;
+  final int doneBytes;
+
+  /// 0 don't download, 1 normal, 2 first.
+  final int priority;
+}
+
+/// What a magnet link or torrent file holds, before it is added.
+class TorrentMeta {
+  TorrentMeta({
+    required this.source, required this.infoHash, required this.name, required this.totalBytes, required this.files,
+    required this.folderLabel, required this.freeBytes, this.duplicateOf, this.errorId, this.errorArgs,
+  });
+
+  /// Pass this back in [TorrentSpec.source].
+  final String source;
+  final String infoHash;
+  final String name;
+  final int totalBytes;
+  final List<TorrentFile> files;
+  final String folderLabel;
+  final int freeBytes;
+
+  /// Id of a download with the same info hash.
+  final int? duplicateOf;
+
+  /// E-55 no details in 2 minutes, E-58 not a torrent, or a link error.
+  final String? errorId;
+  final Map<String, String>? errorArgs;
+}
+
+class TorrentSpec {
+  TorrentSpec({required this.source, required this.startNow, required this.scheduled, this.folderUri, this.fileIndexes, this.sequential});
+
+  /// A magnet link, or the `source` of a [TorrentMeta].
+  final String source;
+  final bool startNow;
+  final bool scheduled;
+  final String? folderUri;
+
+  /// Null means every file.
+  final List<int>? fileIndexes;
+
+  /// Null means use `tr.sequential`.
+  final bool? sequential;
+}
+
+class SeedLimits {
+  SeedLimits({required this.enabled, required this.ratio, required this.minutes, required this.wifiOnly});
+  final bool enabled;
+
+  /// 0 means no limit, for both.
+  final double ratio;
+  final int minutes;
+  final bool wifiOnly;
+}
+
+class TorrentPeer {
+  TorrentPeer({required this.address, required this.encrypted, required this.downSpeed, required this.percent});
+  final String address;
+  final bool encrypted;
+  final int downSpeed;
+
+  /// 0 to 1000 of the file.
+  final int percent;
+}
+
+class TorrentTracker {
+  TorrentTracker({required this.url, required this.status, required this.seeds, required this.peers, this.nextAt});
+  final String url;
+
+  /// working, updating, waiting or failing.
+  final String status;
+
+  /// -1 when the tracker doesn't say.
+  final int seeds;
+  final int peers;
+  final int? nextAt;
+}
+
+class TorrentDetails {
+  TorrentDetails({
+    required this.live, required this.infoHash, required this.magnet, required this.pieceCount, required this.pieceSize, required this.cells,
+    required this.uploaded, required this.sequential, required this.isPrivate, required this.limits, required this.files,
+    required this.peers, required this.trackers,
+  });
+  final TorrentLive live;
+  final String infoHash;
+  final String magnet;
+
+  /// 0 until the file list is known.
+  final int pieceCount;
+  final int pieceSize;
+
+  /// Pieces squeezed into at most 48 cells of 0 to 100.
+  final Uint8List cells;
+  final int uploaded;
+  final bool sequential;
+  final bool isPrivate;
+  final SeedLimits limits;
+  final List<TorrentFile> files;
+
+  /// Empty while `tr.showPeers` is off.
+  final List<TorrentPeer> peers;
+  final List<TorrentTracker> trackers;
+}
+
+/// Pause, start, remove, move and the rest are in [DownloadsApi].
+@HostApi()
+abstract class TorrentsApi {
+  /// Reads a magnet link, an info hash, a web link to a torrent file or a content uri.
+  /// A magnet link waits up to 2 minutes for its file list. Problems come back in `errorId`.
+  @async
+  TorrentMeta open(String source);
+
+  /// Ends a waiting [open]. It then returns with E-55.
+  @async
+  void cancelOpen(String source);
+
+  /// Android's file picker, then [open]. Null when nothing was picked.
+  @async
+  TorrentMeta? pickFile();
+  @async
+  CommandResult add(TorrentSpec spec);
+
+  /// Null when it is not a torrent.
+  @async
+  TorrentDetails? details(int id);
+  @async
+  CommandResult setPriority(int id, List<int> fileIndexes, int priority);
+
+  /// Tracker addresses in free text, one per line.
+  @async
+  CommandResult addTrackers(int id, String text);
+  @async
+  CommandResult removeTracker(int id, String url);
+  @async
+  CommandResult reannounce(int id);
+  @async
+  CommandResult recheck(int id);
+  @async
+  CommandResult setSequential(int id, bool sequential);
+
+  /// Null goes back to the settings.
+  @async
+  CommandResult setLimits(int id, SeedLimits? limits);
+  @async
+  CommandResult stopSharing(int id);
+
+  /// Saves the torrent file into the download's folder.
+  @async
+  CommandResult saveTorrentFile(int id);
 }
 
 // ── Queue and schedule ───────────────────────────────────────────────────
@@ -764,7 +952,8 @@ abstract class SystemApi {
   LaunchAction? takeLaunchAction();
 }
 
-/// kind: add, addMany, browser, download, queue, fix, pasteLink, newTab, incognito.
+/// kind: add, addMany, browser, download, queue, fix, pasteLink, newTab, incognito, torrent.
+/// For torrent, `text` is what [TorrentsApi.open] takes.
 class LaunchAction {
   LaunchAction({required this.kind, this.text, this.id});
   final String kind;

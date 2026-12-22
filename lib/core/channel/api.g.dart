@@ -379,6 +379,91 @@ enum FixAction {
   keepPartial;
 }
 
+/// What a torrent row shows besides bytes. Set on torrent rows only.
+class TorrentLive {
+  TorrentLive({
+    required this.peers,
+    required this.seeds,
+    required this.upSpeed,
+    required this.ratio,
+    required this.sharing,
+    required this.seedRatio,
+    required this.gettingInfo,
+    required this.quiet,
+  });
+
+  int peers;
+
+  int seeds;
+
+  int upSpeed;
+
+  double ratio;
+
+  /// Finished and giving to others. The row's state is `completed`.
+  bool sharing;
+
+  /// Where sharing stops. 0 means no ratio limit.
+  double seedRatio;
+
+  /// A magnet link that has no file list yet. The row's state is `probing`.
+  bool gettingInfo;
+
+  /// Nobody shared anything for 10 minutes (E-56). The row goes on trying.
+  bool quiet;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      peers,
+      seeds,
+      upSpeed,
+      ratio,
+      sharing,
+      seedRatio,
+      gettingInfo,
+      quiet,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static TorrentLive decode(Object result) {
+    result as List<Object?>;
+    return TorrentLive(
+      peers: result[0]! as int,
+      seeds: result[1]! as int,
+      upSpeed: result[2]! as int,
+      ratio: result[3]! as double,
+      sharing: result[4]! as bool,
+      seedRatio: result[5]! as double,
+      gettingInfo: result[6]! as bool,
+      quiet: result[7]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TorrentLive || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(peers, other.peers) && _deepEquals(seeds, other.seeds) && _deepEquals(upSpeed, other.upSpeed) && _deepEquals(ratio, other.ratio) && _deepEquals(sharing, other.sharing) && _deepEquals(seedRatio, other.seedRatio) && _deepEquals(gettingInfo, other.gettingInfo) && _deepEquals(quiet, other.quiet);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TorrentLive(peers: $peers, seeds: $seeds, upSpeed: $upSpeed, ratio: $ratio, sharing: $sharing, seedRatio: $seedRatio, gettingInfo: $gettingInfo, quiet: $quiet)';
+  }
+}
+
 /// One row. Everything a list needs, nothing more.
 class DlRow {
   DlRow({
@@ -405,6 +490,7 @@ class DlRow {
     this.startAt,
     this.completedAt,
     this.mime,
+    this.torrent,
   });
 
   int id;
@@ -459,6 +545,8 @@ class DlRow {
 
   String? mime;
 
+  TorrentLive? torrent;
+
   List<Object?> _toList() {
     return <Object?>[
       id,
@@ -484,6 +572,7 @@ class DlRow {
       startAt,
       completedAt,
       mime,
+      torrent,
     ];
   }
 
@@ -516,6 +605,7 @@ class DlRow {
       startAt: result[20] as int?,
       completedAt: result[21] as int?,
       mime: result[22] as String?,
+      torrent: result[23] as TorrentLive?,
     );
   }
 
@@ -528,7 +618,7 @@ class DlRow {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) && _deepEquals(type, other.type) && _deepEquals(state, other.state) && _deepEquals(kind, other.kind) && _deepEquals(name, other.name) && _deepEquals(totalBytes, other.totalBytes) && _deepEquals(doneBytes, other.doneBytes) && _deepEquals(speed, other.speed) && _deepEquals(etaSec, other.etaSec) && _deepEquals(percent, other.percent) && _deepEquals(addedAt, other.addedAt) && _deepEquals(host, other.host) && _deepEquals(canResume, other.canResume) && _deepEquals(wifiOnly, other.wifiOnly) && _deepEquals(scheduled, other.scheduled) && _deepEquals(errorId, other.errorId) && _deepEquals(errorArgs, other.errorArgs) && _deepEquals(waitReason, other.waitReason) && _deepEquals(queuePos, other.queuePos) && _deepEquals(retryAt, other.retryAt) && _deepEquals(startAt, other.startAt) && _deepEquals(completedAt, other.completedAt) && _deepEquals(mime, other.mime);
+    return _deepEquals(id, other.id) && _deepEquals(type, other.type) && _deepEquals(state, other.state) && _deepEquals(kind, other.kind) && _deepEquals(name, other.name) && _deepEquals(totalBytes, other.totalBytes) && _deepEquals(doneBytes, other.doneBytes) && _deepEquals(speed, other.speed) && _deepEquals(etaSec, other.etaSec) && _deepEquals(percent, other.percent) && _deepEquals(addedAt, other.addedAt) && _deepEquals(host, other.host) && _deepEquals(canResume, other.canResume) && _deepEquals(wifiOnly, other.wifiOnly) && _deepEquals(scheduled, other.scheduled) && _deepEquals(errorId, other.errorId) && _deepEquals(errorArgs, other.errorArgs) && _deepEquals(waitReason, other.waitReason) && _deepEquals(queuePos, other.queuePos) && _deepEquals(retryAt, other.retryAt) && _deepEquals(startAt, other.startAt) && _deepEquals(completedAt, other.completedAt) && _deepEquals(mime, other.mime) && _deepEquals(torrent, other.torrent);
   }
 
   @override
@@ -537,7 +627,7 @@ class DlRow {
 
   @override
   String toString() {
-    return 'DlRow(id: $id, type: $type, state: $state, kind: $kind, name: $name, totalBytes: $totalBytes, doneBytes: $doneBytes, speed: $speed, etaSec: $etaSec, percent: $percent, addedAt: $addedAt, host: $host, canResume: $canResume, wifiOnly: $wifiOnly, scheduled: $scheduled, errorId: $errorId, errorArgs: $errorArgs, waitReason: $waitReason, queuePos: $queuePos, retryAt: $retryAt, startAt: $startAt, completedAt: $completedAt, mime: $mime)';
+    return 'DlRow(id: $id, type: $type, state: $state, kind: $kind, name: $name, totalBytes: $totalBytes, doneBytes: $doneBytes, speed: $speed, etaSec: $etaSec, percent: $percent, addedAt: $addedAt, host: $host, canResume: $canResume, wifiOnly: $wifiOnly, scheduled: $scheduled, errorId: $errorId, errorArgs: $errorArgs, waitReason: $waitReason, queuePos: $queuePos, retryAt: $retryAt, startAt: $startAt, completedAt: $completedAt, mime: $mime, torrent: $torrent)';
   }
 }
 
@@ -549,6 +639,7 @@ class DlProgress {
     required this.speed,
     required this.etaSec,
     required this.percent,
+    this.torrent,
   });
 
   int id;
@@ -561,6 +652,8 @@ class DlProgress {
 
   int percent;
 
+  TorrentLive? torrent;
+
   List<Object?> _toList() {
     return <Object?>[
       id,
@@ -568,6 +661,7 @@ class DlProgress {
       speed,
       etaSec,
       percent,
+      torrent,
     ];
   }
 
@@ -582,6 +676,7 @@ class DlProgress {
       speed: result[2]! as int,
       etaSec: result[3]! as int,
       percent: result[4]! as int,
+      torrent: result[5] as TorrentLive?,
     );
   }
 
@@ -594,7 +689,7 @@ class DlProgress {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) && _deepEquals(doneBytes, other.doneBytes) && _deepEquals(speed, other.speed) && _deepEquals(etaSec, other.etaSec) && _deepEquals(percent, other.percent);
+    return _deepEquals(id, other.id) && _deepEquals(doneBytes, other.doneBytes) && _deepEquals(speed, other.speed) && _deepEquals(etaSec, other.etaSec) && _deepEquals(percent, other.percent) && _deepEquals(torrent, other.torrent);
   }
 
   @override
@@ -603,7 +698,7 @@ class DlProgress {
 
   @override
   String toString() {
-    return 'DlProgress(id: $id, doneBytes: $doneBytes, speed: $speed, etaSec: $etaSec, percent: $percent)';
+    return 'DlProgress(id: $id, doneBytes: $doneBytes, speed: $speed, etaSec: $etaSec, percent: $percent, torrent: $torrent)';
   }
 }
 
@@ -1625,6 +1720,537 @@ class StreamChoice {
   @override
   String toString() {
     return 'StreamChoice(type: $type, subtitleIds: $subtitleIds, videoId: $videoId, audioId: $audioId)';
+  }
+}
+
+class TorrentFile {
+  TorrentFile({
+    required this.index,
+    required this.path,
+    required this.size,
+    required this.doneBytes,
+    required this.priority,
+  });
+
+  int index;
+
+  /// Inside the torrent, parted by `/`. Never starts with one.
+  String path;
+
+  int size;
+
+  int doneBytes;
+
+  /// 0 don't download, 1 normal, 2 first.
+  int priority;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      index,
+      path,
+      size,
+      doneBytes,
+      priority,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static TorrentFile decode(Object result) {
+    result as List<Object?>;
+    return TorrentFile(
+      index: result[0]! as int,
+      path: result[1]! as String,
+      size: result[2]! as int,
+      doneBytes: result[3]! as int,
+      priority: result[4]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TorrentFile || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(index, other.index) && _deepEquals(path, other.path) && _deepEquals(size, other.size) && _deepEquals(doneBytes, other.doneBytes) && _deepEquals(priority, other.priority);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TorrentFile(index: $index, path: $path, size: $size, doneBytes: $doneBytes, priority: $priority)';
+  }
+}
+
+/// What a magnet link or torrent file holds, before it is added.
+class TorrentMeta {
+  TorrentMeta({
+    required this.source,
+    required this.infoHash,
+    required this.name,
+    required this.totalBytes,
+    required this.files,
+    required this.folderLabel,
+    required this.freeBytes,
+    this.duplicateOf,
+    this.errorId,
+    this.errorArgs,
+  });
+
+  /// Pass this back in [TorrentSpec.source].
+  String source;
+
+  String infoHash;
+
+  String name;
+
+  int totalBytes;
+
+  List<TorrentFile> files;
+
+  String folderLabel;
+
+  int freeBytes;
+
+  /// Id of a download with the same info hash.
+  int? duplicateOf;
+
+  /// E-55 no details in 2 minutes, E-58 not a torrent, or a link error.
+  String? errorId;
+
+  Map<String, String>? errorArgs;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      source,
+      infoHash,
+      name,
+      totalBytes,
+      files,
+      folderLabel,
+      freeBytes,
+      duplicateOf,
+      errorId,
+      errorArgs,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static TorrentMeta decode(Object result) {
+    result as List<Object?>;
+    return TorrentMeta(
+      source: result[0]! as String,
+      infoHash: result[1]! as String,
+      name: result[2]! as String,
+      totalBytes: result[3]! as int,
+      files: (result[4]! as List<Object?>).cast<TorrentFile>(),
+      folderLabel: result[5]! as String,
+      freeBytes: result[6]! as int,
+      duplicateOf: result[7] as int?,
+      errorId: result[8] as String?,
+      errorArgs: (result[9] as Map<Object?, Object?>?)?.cast<String, String>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TorrentMeta || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(source, other.source) && _deepEquals(infoHash, other.infoHash) && _deepEquals(name, other.name) && _deepEquals(totalBytes, other.totalBytes) && _deepEquals(files, other.files) && _deepEquals(folderLabel, other.folderLabel) && _deepEquals(freeBytes, other.freeBytes) && _deepEquals(duplicateOf, other.duplicateOf) && _deepEquals(errorId, other.errorId) && _deepEquals(errorArgs, other.errorArgs);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TorrentMeta(source: $source, infoHash: $infoHash, name: $name, totalBytes: $totalBytes, files: $files, folderLabel: $folderLabel, freeBytes: $freeBytes, duplicateOf: $duplicateOf, errorId: $errorId, errorArgs: $errorArgs)';
+  }
+}
+
+class TorrentSpec {
+  TorrentSpec({
+    required this.source,
+    required this.startNow,
+    required this.scheduled,
+    this.folderUri,
+    this.fileIndexes,
+    this.sequential,
+  });
+
+  /// A magnet link, or the `source` of a [TorrentMeta].
+  String source;
+
+  bool startNow;
+
+  bool scheduled;
+
+  String? folderUri;
+
+  /// Null means every file.
+  List<int>? fileIndexes;
+
+  /// Null means use `tr.sequential`.
+  bool? sequential;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      source,
+      startNow,
+      scheduled,
+      folderUri,
+      fileIndexes,
+      sequential,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static TorrentSpec decode(Object result) {
+    result as List<Object?>;
+    return TorrentSpec(
+      source: result[0]! as String,
+      startNow: result[1]! as bool,
+      scheduled: result[2]! as bool,
+      folderUri: result[3] as String?,
+      fileIndexes: (result[4] as List<Object?>?)?.cast<int>(),
+      sequential: result[5] as bool?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TorrentSpec || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(source, other.source) && _deepEquals(startNow, other.startNow) && _deepEquals(scheduled, other.scheduled) && _deepEquals(folderUri, other.folderUri) && _deepEquals(fileIndexes, other.fileIndexes) && _deepEquals(sequential, other.sequential);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TorrentSpec(source: $source, startNow: $startNow, scheduled: $scheduled, folderUri: $folderUri, fileIndexes: $fileIndexes, sequential: $sequential)';
+  }
+}
+
+class SeedLimits {
+  SeedLimits({
+    required this.enabled,
+    required this.ratio,
+    required this.minutes,
+    required this.wifiOnly,
+  });
+
+  bool enabled;
+
+  /// 0 means no limit, for both.
+  double ratio;
+
+  int minutes;
+
+  bool wifiOnly;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      enabled,
+      ratio,
+      minutes,
+      wifiOnly,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static SeedLimits decode(Object result) {
+    result as List<Object?>;
+    return SeedLimits(
+      enabled: result[0]! as bool,
+      ratio: result[1]! as double,
+      minutes: result[2]! as int,
+      wifiOnly: result[3]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SeedLimits || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(enabled, other.enabled) && _deepEquals(ratio, other.ratio) && _deepEquals(minutes, other.minutes) && _deepEquals(wifiOnly, other.wifiOnly);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SeedLimits(enabled: $enabled, ratio: $ratio, minutes: $minutes, wifiOnly: $wifiOnly)';
+  }
+}
+
+class TorrentPeer {
+  TorrentPeer({
+    required this.address,
+    required this.encrypted,
+    required this.downSpeed,
+    required this.percent,
+  });
+
+  String address;
+
+  bool encrypted;
+
+  int downSpeed;
+
+  /// 0 to 1000 of the file.
+  int percent;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      address,
+      encrypted,
+      downSpeed,
+      percent,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static TorrentPeer decode(Object result) {
+    result as List<Object?>;
+    return TorrentPeer(
+      address: result[0]! as String,
+      encrypted: result[1]! as bool,
+      downSpeed: result[2]! as int,
+      percent: result[3]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TorrentPeer || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(address, other.address) && _deepEquals(encrypted, other.encrypted) && _deepEquals(downSpeed, other.downSpeed) && _deepEquals(percent, other.percent);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TorrentPeer(address: $address, encrypted: $encrypted, downSpeed: $downSpeed, percent: $percent)';
+  }
+}
+
+class TorrentTracker {
+  TorrentTracker({
+    required this.url,
+    required this.status,
+    required this.seeds,
+    required this.peers,
+    this.nextAt,
+  });
+
+  String url;
+
+  /// working, updating, waiting or failing.
+  String status;
+
+  /// -1 when the tracker doesn't say.
+  int seeds;
+
+  int peers;
+
+  int? nextAt;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      url,
+      status,
+      seeds,
+      peers,
+      nextAt,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static TorrentTracker decode(Object result) {
+    result as List<Object?>;
+    return TorrentTracker(
+      url: result[0]! as String,
+      status: result[1]! as String,
+      seeds: result[2]! as int,
+      peers: result[3]! as int,
+      nextAt: result[4] as int?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TorrentTracker || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(url, other.url) && _deepEquals(status, other.status) && _deepEquals(seeds, other.seeds) && _deepEquals(peers, other.peers) && _deepEquals(nextAt, other.nextAt);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TorrentTracker(url: $url, status: $status, seeds: $seeds, peers: $peers, nextAt: $nextAt)';
+  }
+}
+
+class TorrentDetails {
+  TorrentDetails({
+    required this.live,
+    required this.infoHash,
+    required this.magnet,
+    required this.pieceCount,
+    required this.pieceSize,
+    required this.cells,
+    required this.uploaded,
+    required this.sequential,
+    required this.isPrivate,
+    required this.limits,
+    required this.files,
+    required this.peers,
+    required this.trackers,
+  });
+
+  TorrentLive live;
+
+  String infoHash;
+
+  String magnet;
+
+  /// 0 until the file list is known.
+  int pieceCount;
+
+  int pieceSize;
+
+  /// Pieces squeezed into at most 48 cells of 0 to 100.
+  Uint8List cells;
+
+  int uploaded;
+
+  bool sequential;
+
+  bool isPrivate;
+
+  SeedLimits limits;
+
+  List<TorrentFile> files;
+
+  /// Empty while `tr.showPeers` is off.
+  List<TorrentPeer> peers;
+
+  List<TorrentTracker> trackers;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      live,
+      infoHash,
+      magnet,
+      pieceCount,
+      pieceSize,
+      cells,
+      uploaded,
+      sequential,
+      isPrivate,
+      limits,
+      files,
+      peers,
+      trackers,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static TorrentDetails decode(Object result) {
+    result as List<Object?>;
+    return TorrentDetails(
+      live: result[0]! as TorrentLive,
+      infoHash: result[1]! as String,
+      magnet: result[2]! as String,
+      pieceCount: result[3]! as int,
+      pieceSize: result[4]! as int,
+      cells: result[5]! as Uint8List,
+      uploaded: result[6]! as int,
+      sequential: result[7]! as bool,
+      isPrivate: result[8]! as bool,
+      limits: result[9]! as SeedLimits,
+      files: (result[10]! as List<Object?>).cast<TorrentFile>(),
+      peers: (result[11]! as List<Object?>).cast<TorrentPeer>(),
+      trackers: (result[12]! as List<Object?>).cast<TorrentTracker>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TorrentDetails || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(live, other.live) && _deepEquals(infoHash, other.infoHash) && _deepEquals(magnet, other.magnet) && _deepEquals(pieceCount, other.pieceCount) && _deepEquals(pieceSize, other.pieceSize) && _deepEquals(cells, other.cells) && _deepEquals(uploaded, other.uploaded) && _deepEquals(sequential, other.sequential) && _deepEquals(isPrivate, other.isPrivate) && _deepEquals(limits, other.limits) && _deepEquals(files, other.files) && _deepEquals(peers, other.peers) && _deepEquals(trackers, other.trackers);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TorrentDetails(live: $live, infoHash: $infoHash, magnet: $magnet, pieceCount: $pieceCount, pieceSize: $pieceSize, cells: $cells, uploaded: $uploaded, sequential: $sequential, isPrivate: $isPrivate, limits: $limits, files: $files, peers: $peers, trackers: $trackers)';
   }
 }
 
@@ -2998,7 +3624,8 @@ class Stats {
   }
 }
 
-/// kind: add, addMany, browser, download, queue, fix, pasteLink, newTab, incognito.
+/// kind: add, addMany, browser, download, queue, fix, pasteLink, newTab, incognito, torrent.
+/// For torrent, `text` is what [TorrentsApi.open] takes.
 class LaunchAction {
   LaunchAction({
     required this.kind,
@@ -3580,134 +4207,158 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is FixAction) {
       buffer.putUint8(134);
       writeValue(buffer, value.index);
-    }    else if (value is DlRow) {
+    }    else if (value is TorrentLive) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
-    }    else if (value is DlProgress) {
+    }    else if (value is DlRow) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    }    else if (value is DlCounts) {
+    }    else if (value is DlProgress) {
       buffer.putUint8(137);
       writeValue(buffer, value.encode());
-    }    else if (value is DlQuery) {
+    }    else if (value is DlCounts) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    }    else if (value is HeaderPair) {
+    }    else if (value is DlQuery) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    }    else if (value is ProbeInfo) {
+    }    else if (value is HeaderPair) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    }    else if (value is AddSpec) {
+    }    else if (value is ProbeInfo) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    }    else if (value is CommandResult) {
+    }    else if (value is AddSpec) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    }    else if (value is PartInfo) {
+    }    else if (value is CommandResult) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    }    else if (value is TrackInfo) {
+    }    else if (value is PartInfo) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    }    else if (value is DlDetails) {
+    }    else if (value is TrackInfo) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    }    else if (value is StreamOption) {
+    }    else if (value is DlDetails) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    }    else if (value is StreamInfo) {
+    }    else if (value is StreamOption) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    }    else if (value is StreamChoice) {
+    }    else if (value is StreamInfo) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    }    else if (value is ScheduleState) {
+    }    else if (value is StreamChoice) {
       buffer.putUint8(149);
       writeValue(buffer, value.encode());
-    }    else if (value is BlockReason) {
+    }    else if (value is TorrentFile) {
       buffer.putUint8(150);
       writeValue(buffer, value.encode());
-    }    else if (value is BrowserTab) {
+    }    else if (value is TorrentMeta) {
       buffer.putUint8(151);
       writeValue(buffer, value.encode());
-    }    else if (value is PageState) {
+    }    else if (value is TorrentSpec) {
       buffer.putUint8(152);
       writeValue(buffer, value.encode());
-    }    else if (value is FoundItem) {
+    }    else if (value is SeedLimits) {
       buffer.putUint8(153);
       writeValue(buffer, value.encode());
-    }    else if (value is Bookmark) {
+    }    else if (value is TorrentPeer) {
       buffer.putUint8(154);
       writeValue(buffer, value.encode());
-    }    else if (value is HistoryItem) {
+    }    else if (value is TorrentTracker) {
       buffer.putUint8(155);
       writeValue(buffer, value.encode());
-    }    else if (value is SiteRule) {
+    }    else if (value is TorrentDetails) {
       buffer.putUint8(156);
       writeValue(buffer, value.encode());
-    }    else if (value is BlockListInfo) {
+    }    else if (value is ScheduleState) {
       buffer.putUint8(157);
       writeValue(buffer, value.encode());
-    }    else if (value is GrabSpec) {
+    }    else if (value is BlockReason) {
       buffer.putUint8(158);
       writeValue(buffer, value.encode());
-    }    else if (value is GrabFile) {
+    }    else if (value is BrowserTab) {
       buffer.putUint8(159);
       writeValue(buffer, value.encode());
-    }    else if (value is BackupInfo) {
+    }    else if (value is PageState) {
       buffer.putUint8(160);
       writeValue(buffer, value.encode());
-    }    else if (value is BackupResult) {
+    }    else if (value is FoundItem) {
       buffer.putUint8(161);
       writeValue(buffer, value.encode());
-    }    else if (value is SpeedResult) {
+    }    else if (value is Bookmark) {
       buffer.putUint8(162);
       writeValue(buffer, value.encode());
-    }    else if (value is SystemState) {
+    }    else if (value is HistoryItem) {
       buffer.putUint8(163);
       writeValue(buffer, value.encode());
-    }    else if (value is FolderPick) {
+    }    else if (value is SiteRule) {
       buffer.putUint8(164);
       writeValue(buffer, value.encode());
-    }    else if (value is KindBytes) {
+    }    else if (value is BlockListInfo) {
       buffer.putUint8(165);
       writeValue(buffer, value.encode());
-    }    else if (value is HostBytes) {
+    }    else if (value is GrabSpec) {
       buffer.putUint8(166);
       writeValue(buffer, value.encode());
-    }    else if (value is Stats) {
+    }    else if (value is GrabFile) {
       buffer.putUint8(167);
       writeValue(buffer, value.encode());
-    }    else if (value is LaunchAction) {
+    }    else if (value is BackupInfo) {
       buffer.putUint8(168);
       writeValue(buffer, value.encode());
-    }    else if (value is ProgressEvent) {
+    }    else if (value is BackupResult) {
       buffer.putUint8(169);
       writeValue(buffer, value.encode());
-    }    else if (value is RowsEvent) {
+    }    else if (value is SpeedResult) {
       buffer.putUint8(170);
       writeValue(buffer, value.encode());
-    }    else if (value is PageEvent) {
+    }    else if (value is SystemState) {
       buffer.putUint8(171);
       writeValue(buffer, value.encode());
-    }    else if (value is BrowserPromptEvent) {
+    }    else if (value is FolderPick) {
       buffer.putUint8(172);
       writeValue(buffer, value.encode());
-    }    else if (value is GrabEvent) {
+    }    else if (value is KindBytes) {
       buffer.putUint8(173);
       writeValue(buffer, value.encode());
-    }    else if (value is SpeedEvent) {
+    }    else if (value is HostBytes) {
       buffer.putUint8(174);
       writeValue(buffer, value.encode());
-    }    else if (value is SystemEvent) {
+    }    else if (value is Stats) {
       buffer.putUint8(175);
       writeValue(buffer, value.encode());
-    }    else if (value is MessageEvent) {
+    }    else if (value is LaunchAction) {
       buffer.putUint8(176);
       writeValue(buffer, value.encode());
-    }    else if (value is LaunchEvent) {
+    }    else if (value is ProgressEvent) {
       buffer.putUint8(177);
+      writeValue(buffer, value.encode());
+    }    else if (value is RowsEvent) {
+      buffer.putUint8(178);
+      writeValue(buffer, value.encode());
+    }    else if (value is PageEvent) {
+      buffer.putUint8(179);
+      writeValue(buffer, value.encode());
+    }    else if (value is BrowserPromptEvent) {
+      buffer.putUint8(180);
+      writeValue(buffer, value.encode());
+    }    else if (value is GrabEvent) {
+      buffer.putUint8(181);
+      writeValue(buffer, value.encode());
+    }    else if (value is SpeedEvent) {
+      buffer.putUint8(182);
+      writeValue(buffer, value.encode());
+    }    else if (value is SystemEvent) {
+      buffer.putUint8(183);
+      writeValue(buffer, value.encode());
+    }    else if (value is MessageEvent) {
+      buffer.putUint8(184);
+      writeValue(buffer, value.encode());
+    }    else if (value is LaunchEvent) {
+      buffer.putUint8(185);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -3736,90 +4387,106 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : FixAction.values[value];
       case 135:
-        return DlRow.decode(readValue(buffer)!);
+        return TorrentLive.decode(readValue(buffer)!);
       case 136:
-        return DlProgress.decode(readValue(buffer)!);
+        return DlRow.decode(readValue(buffer)!);
       case 137:
-        return DlCounts.decode(readValue(buffer)!);
+        return DlProgress.decode(readValue(buffer)!);
       case 138:
-        return DlQuery.decode(readValue(buffer)!);
+        return DlCounts.decode(readValue(buffer)!);
       case 139:
-        return HeaderPair.decode(readValue(buffer)!);
+        return DlQuery.decode(readValue(buffer)!);
       case 140:
-        return ProbeInfo.decode(readValue(buffer)!);
+        return HeaderPair.decode(readValue(buffer)!);
       case 141:
-        return AddSpec.decode(readValue(buffer)!);
+        return ProbeInfo.decode(readValue(buffer)!);
       case 142:
-        return CommandResult.decode(readValue(buffer)!);
+        return AddSpec.decode(readValue(buffer)!);
       case 143:
-        return PartInfo.decode(readValue(buffer)!);
+        return CommandResult.decode(readValue(buffer)!);
       case 144:
-        return TrackInfo.decode(readValue(buffer)!);
+        return PartInfo.decode(readValue(buffer)!);
       case 145:
-        return DlDetails.decode(readValue(buffer)!);
+        return TrackInfo.decode(readValue(buffer)!);
       case 146:
-        return StreamOption.decode(readValue(buffer)!);
+        return DlDetails.decode(readValue(buffer)!);
       case 147:
-        return StreamInfo.decode(readValue(buffer)!);
+        return StreamOption.decode(readValue(buffer)!);
       case 148:
-        return StreamChoice.decode(readValue(buffer)!);
+        return StreamInfo.decode(readValue(buffer)!);
       case 149:
-        return ScheduleState.decode(readValue(buffer)!);
+        return StreamChoice.decode(readValue(buffer)!);
       case 150:
-        return BlockReason.decode(readValue(buffer)!);
+        return TorrentFile.decode(readValue(buffer)!);
       case 151:
-        return BrowserTab.decode(readValue(buffer)!);
+        return TorrentMeta.decode(readValue(buffer)!);
       case 152:
-        return PageState.decode(readValue(buffer)!);
+        return TorrentSpec.decode(readValue(buffer)!);
       case 153:
-        return FoundItem.decode(readValue(buffer)!);
+        return SeedLimits.decode(readValue(buffer)!);
       case 154:
-        return Bookmark.decode(readValue(buffer)!);
+        return TorrentPeer.decode(readValue(buffer)!);
       case 155:
-        return HistoryItem.decode(readValue(buffer)!);
+        return TorrentTracker.decode(readValue(buffer)!);
       case 156:
-        return SiteRule.decode(readValue(buffer)!);
+        return TorrentDetails.decode(readValue(buffer)!);
       case 157:
-        return BlockListInfo.decode(readValue(buffer)!);
+        return ScheduleState.decode(readValue(buffer)!);
       case 158:
-        return GrabSpec.decode(readValue(buffer)!);
+        return BlockReason.decode(readValue(buffer)!);
       case 159:
-        return GrabFile.decode(readValue(buffer)!);
+        return BrowserTab.decode(readValue(buffer)!);
       case 160:
-        return BackupInfo.decode(readValue(buffer)!);
+        return PageState.decode(readValue(buffer)!);
       case 161:
-        return BackupResult.decode(readValue(buffer)!);
+        return FoundItem.decode(readValue(buffer)!);
       case 162:
-        return SpeedResult.decode(readValue(buffer)!);
+        return Bookmark.decode(readValue(buffer)!);
       case 163:
-        return SystemState.decode(readValue(buffer)!);
+        return HistoryItem.decode(readValue(buffer)!);
       case 164:
-        return FolderPick.decode(readValue(buffer)!);
+        return SiteRule.decode(readValue(buffer)!);
       case 165:
-        return KindBytes.decode(readValue(buffer)!);
+        return BlockListInfo.decode(readValue(buffer)!);
       case 166:
-        return HostBytes.decode(readValue(buffer)!);
+        return GrabSpec.decode(readValue(buffer)!);
       case 167:
-        return Stats.decode(readValue(buffer)!);
+        return GrabFile.decode(readValue(buffer)!);
       case 168:
-        return LaunchAction.decode(readValue(buffer)!);
+        return BackupInfo.decode(readValue(buffer)!);
       case 169:
-        return ProgressEvent.decode(readValue(buffer)!);
+        return BackupResult.decode(readValue(buffer)!);
       case 170:
-        return RowsEvent.decode(readValue(buffer)!);
+        return SpeedResult.decode(readValue(buffer)!);
       case 171:
-        return PageEvent.decode(readValue(buffer)!);
+        return SystemState.decode(readValue(buffer)!);
       case 172:
-        return BrowserPromptEvent.decode(readValue(buffer)!);
+        return FolderPick.decode(readValue(buffer)!);
       case 173:
-        return GrabEvent.decode(readValue(buffer)!);
+        return KindBytes.decode(readValue(buffer)!);
       case 174:
-        return SpeedEvent.decode(readValue(buffer)!);
+        return HostBytes.decode(readValue(buffer)!);
       case 175:
-        return SystemEvent.decode(readValue(buffer)!);
+        return Stats.decode(readValue(buffer)!);
       case 176:
-        return MessageEvent.decode(readValue(buffer)!);
+        return LaunchAction.decode(readValue(buffer)!);
       case 177:
+        return ProgressEvent.decode(readValue(buffer)!);
+      case 178:
+        return RowsEvent.decode(readValue(buffer)!);
+      case 179:
+        return PageEvent.decode(readValue(buffer)!);
+      case 180:
+        return BrowserPromptEvent.decode(readValue(buffer)!);
+      case 181:
+        return GrabEvent.decode(readValue(buffer)!);
+      case 182:
+        return SpeedEvent.decode(readValue(buffer)!);
+      case 183:
+        return SystemEvent.decode(readValue(buffer)!);
+      case 184:
+        return MessageEvent.decode(readValue(buffer)!);
+      case 185:
         return LaunchEvent.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -4369,6 +5036,284 @@ class StreamsApi {
     )
     ;
     return pigeonVar_replyValue! as StreamInfo;
+  }
+}
+
+/// Pause, start, remove, move and the rest are in [DownloadsApi].
+class TorrentsApi {
+  /// Constructor for [TorrentsApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  TorrentsApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  /// Reads a magnet link, an info hash, a web link to a torrent file or a content uri.
+  /// A magnet link waits up to 2 minutes for its file list. Problems come back in `errorId`.
+  Future<TorrentMeta> open(String source) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.TorrentsApi.open$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[source]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as TorrentMeta;
+  }
+
+  /// Ends a waiting [open]. It then returns with E-55.
+  Future<void> cancelOpen(String source) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.TorrentsApi.cancelOpen$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[source]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Android's file picker, then [open]. Null when nothing was picked.
+  Future<TorrentMeta?> pickFile() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.TorrentsApi.pickFile$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as TorrentMeta?;
+  }
+
+  Future<CommandResult> add(TorrentSpec spec) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.TorrentsApi.add$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[spec]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as CommandResult;
+  }
+
+  /// Null when it is not a torrent.
+  Future<TorrentDetails?> details(int id) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.TorrentsApi.details$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[id]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as TorrentDetails?;
+  }
+
+  Future<CommandResult> setPriority(int id, List<int> fileIndexes, int priority) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.TorrentsApi.setPriority$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[id, fileIndexes, priority]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as CommandResult;
+  }
+
+  /// Tracker addresses in free text, one per line.
+  Future<CommandResult> addTrackers(int id, String text) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.TorrentsApi.addTrackers$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[id, text]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as CommandResult;
+  }
+
+  Future<CommandResult> removeTracker(int id, String url) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.TorrentsApi.removeTracker$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[id, url]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as CommandResult;
+  }
+
+  Future<CommandResult> reannounce(int id) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.TorrentsApi.reannounce$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[id]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as CommandResult;
+  }
+
+  Future<CommandResult> recheck(int id) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.TorrentsApi.recheck$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[id]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as CommandResult;
+  }
+
+  Future<CommandResult> setSequential(int id, bool sequential) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.TorrentsApi.setSequential$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[id, sequential]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as CommandResult;
+  }
+
+  /// Null goes back to the settings.
+  Future<CommandResult> setLimits(int id, SeedLimits? limits) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.TorrentsApi.setLimits$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[id, limits]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as CommandResult;
+  }
+
+  Future<CommandResult> stopSharing(int id) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.TorrentsApi.stopSharing$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[id]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as CommandResult;
+  }
+
+  /// Saves the torrent file into the download's folder.
+  Future<CommandResult> saveTorrentFile(int id) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.trawl.TorrentsApi.saveTorrentFile$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[id]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as CommandResult;
   }
 }
 

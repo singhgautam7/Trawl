@@ -531,6 +531,79 @@ enum class FixAction(val raw: Int) {
 }
 
 /**
+ * What a torrent row shows besides bytes. Set on torrent rows only.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class TorrentLive (
+  val peers: Long,
+  val seeds: Long,
+  val upSpeed: Long,
+  val ratio: Double,
+  /** Finished and giving to others. The row's state is `completed`. */
+  val sharing: Boolean,
+  /** Where sharing stops. 0 means no ratio limit. */
+  val seedRatio: Double,
+  /** A magnet link that has no file list yet. The row's state is `probing`. */
+  val gettingInfo: Boolean,
+  /** Nobody shared anything for 10 minutes (E-56). The row goes on trying. */
+  val quiet: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TorrentLive {
+      val peers = pigeonVar_list[0] as Long
+      val seeds = pigeonVar_list[1] as Long
+      val upSpeed = pigeonVar_list[2] as Long
+      val ratio = pigeonVar_list[3] as Double
+      val sharing = pigeonVar_list[4] as Boolean
+      val seedRatio = pigeonVar_list[5] as Double
+      val gettingInfo = pigeonVar_list[6] as Boolean
+      val quiet = pigeonVar_list[7] as Boolean
+      return TorrentLive(peers, seeds, upSpeed, ratio, sharing, seedRatio, gettingInfo, quiet)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      peers,
+      seeds,
+      upSpeed,
+      ratio,
+      sharing,
+      seedRatio,
+      gettingInfo,
+      quiet,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TorrentLive
+    return ApiPigeonUtils.deepEquals(this.peers, other.peers) && ApiPigeonUtils.deepEquals(this.seeds, other.seeds) && ApiPigeonUtils.deepEquals(this.upSpeed, other.upSpeed) && ApiPigeonUtils.deepEquals(this.ratio, other.ratio) && ApiPigeonUtils.deepEquals(this.sharing, other.sharing) && ApiPigeonUtils.deepEquals(this.seedRatio, other.seedRatio) && ApiPigeonUtils.deepEquals(this.gettingInfo, other.gettingInfo) && ApiPigeonUtils.deepEquals(this.quiet, other.quiet)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + ApiPigeonUtils.deepHash(this.peers)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.seeds)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.upSpeed)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.ratio)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.sharing)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.seedRatio)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.gettingInfo)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.quiet)
+    return result
+  }
+  override fun toString(): String {
+    return "TorrentLive(peers=$peers, seeds=$seeds, upSpeed=$upSpeed, ratio=$ratio, sharing=$sharing, seedRatio=$seedRatio, gettingInfo=$gettingInfo, quiet=$quiet)"
+  }
+}
+
+/**
  * One row. Everything a list needs, nothing more.
  *
  * Generated class from Pigeon that represents data sent in messages.
@@ -564,7 +637,8 @@ data class DlRow (
   val retryAt: Long? = null,
   val startAt: Long? = null,
   val completedAt: Long? = null,
-  val mime: String? = null
+  val mime: String? = null,
+  val torrent: TorrentLive? = null
 )
  {
   companion object {
@@ -592,7 +666,8 @@ data class DlRow (
       val startAt = pigeonVar_list[20] as Long?
       val completedAt = pigeonVar_list[21] as Long?
       val mime = pigeonVar_list[22] as String?
-      return DlRow(id, type, state, kind, name, totalBytes, doneBytes, speed, etaSec, percent, addedAt, host, canResume, wifiOnly, scheduled, errorId, errorArgs, waitReason, queuePos, retryAt, startAt, completedAt, mime)
+      val torrent = pigeonVar_list[23] as TorrentLive?
+      return DlRow(id, type, state, kind, name, totalBytes, doneBytes, speed, etaSec, percent, addedAt, host, canResume, wifiOnly, scheduled, errorId, errorArgs, waitReason, queuePos, retryAt, startAt, completedAt, mime, torrent)
     }
   }
   fun toList(): List<Any?> {
@@ -620,6 +695,7 @@ data class DlRow (
       startAt,
       completedAt,
       mime,
+      torrent,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -630,7 +706,7 @@ data class DlRow (
       return true
     }
     val other = other as DlRow
-    return ApiPigeonUtils.deepEquals(this.id, other.id) && ApiPigeonUtils.deepEquals(this.type, other.type) && ApiPigeonUtils.deepEquals(this.state, other.state) && ApiPigeonUtils.deepEquals(this.kind, other.kind) && ApiPigeonUtils.deepEquals(this.name, other.name) && ApiPigeonUtils.deepEquals(this.totalBytes, other.totalBytes) && ApiPigeonUtils.deepEquals(this.doneBytes, other.doneBytes) && ApiPigeonUtils.deepEquals(this.speed, other.speed) && ApiPigeonUtils.deepEquals(this.etaSec, other.etaSec) && ApiPigeonUtils.deepEquals(this.percent, other.percent) && ApiPigeonUtils.deepEquals(this.addedAt, other.addedAt) && ApiPigeonUtils.deepEquals(this.host, other.host) && ApiPigeonUtils.deepEquals(this.canResume, other.canResume) && ApiPigeonUtils.deepEquals(this.wifiOnly, other.wifiOnly) && ApiPigeonUtils.deepEquals(this.scheduled, other.scheduled) && ApiPigeonUtils.deepEquals(this.errorId, other.errorId) && ApiPigeonUtils.deepEquals(this.errorArgs, other.errorArgs) && ApiPigeonUtils.deepEquals(this.waitReason, other.waitReason) && ApiPigeonUtils.deepEquals(this.queuePos, other.queuePos) && ApiPigeonUtils.deepEquals(this.retryAt, other.retryAt) && ApiPigeonUtils.deepEquals(this.startAt, other.startAt) && ApiPigeonUtils.deepEquals(this.completedAt, other.completedAt) && ApiPigeonUtils.deepEquals(this.mime, other.mime)
+    return ApiPigeonUtils.deepEquals(this.id, other.id) && ApiPigeonUtils.deepEquals(this.type, other.type) && ApiPigeonUtils.deepEquals(this.state, other.state) && ApiPigeonUtils.deepEquals(this.kind, other.kind) && ApiPigeonUtils.deepEquals(this.name, other.name) && ApiPigeonUtils.deepEquals(this.totalBytes, other.totalBytes) && ApiPigeonUtils.deepEquals(this.doneBytes, other.doneBytes) && ApiPigeonUtils.deepEquals(this.speed, other.speed) && ApiPigeonUtils.deepEquals(this.etaSec, other.etaSec) && ApiPigeonUtils.deepEquals(this.percent, other.percent) && ApiPigeonUtils.deepEquals(this.addedAt, other.addedAt) && ApiPigeonUtils.deepEquals(this.host, other.host) && ApiPigeonUtils.deepEquals(this.canResume, other.canResume) && ApiPigeonUtils.deepEquals(this.wifiOnly, other.wifiOnly) && ApiPigeonUtils.deepEquals(this.scheduled, other.scheduled) && ApiPigeonUtils.deepEquals(this.errorId, other.errorId) && ApiPigeonUtils.deepEquals(this.errorArgs, other.errorArgs) && ApiPigeonUtils.deepEquals(this.waitReason, other.waitReason) && ApiPigeonUtils.deepEquals(this.queuePos, other.queuePos) && ApiPigeonUtils.deepEquals(this.retryAt, other.retryAt) && ApiPigeonUtils.deepEquals(this.startAt, other.startAt) && ApiPigeonUtils.deepEquals(this.completedAt, other.completedAt) && ApiPigeonUtils.deepEquals(this.mime, other.mime) && ApiPigeonUtils.deepEquals(this.torrent, other.torrent)
   }
 
   override fun hashCode(): Int {
@@ -658,10 +734,11 @@ data class DlRow (
     result = 31 * result + ApiPigeonUtils.deepHash(this.startAt)
     result = 31 * result + ApiPigeonUtils.deepHash(this.completedAt)
     result = 31 * result + ApiPigeonUtils.deepHash(this.mime)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.torrent)
     return result
   }
   override fun toString(): String {
-    return "DlRow(id=$id, type=$type, state=$state, kind=$kind, name=$name, totalBytes=$totalBytes, doneBytes=$doneBytes, speed=$speed, etaSec=$etaSec, percent=$percent, addedAt=$addedAt, host=$host, canResume=$canResume, wifiOnly=$wifiOnly, scheduled=$scheduled, errorId=$errorId, errorArgs=$errorArgs, waitReason=$waitReason, queuePos=$queuePos, retryAt=$retryAt, startAt=$startAt, completedAt=$completedAt, mime=$mime)"
+    return "DlRow(id=$id, type=$type, state=$state, kind=$kind, name=$name, totalBytes=$totalBytes, doneBytes=$doneBytes, speed=$speed, etaSec=$etaSec, percent=$percent, addedAt=$addedAt, host=$host, canResume=$canResume, wifiOnly=$wifiOnly, scheduled=$scheduled, errorId=$errorId, errorArgs=$errorArgs, waitReason=$waitReason, queuePos=$queuePos, retryAt=$retryAt, startAt=$startAt, completedAt=$completedAt, mime=$mime, torrent=$torrent)"
   }
 }
 
@@ -675,7 +752,8 @@ data class DlProgress (
   val doneBytes: Long,
   val speed: Long,
   val etaSec: Long,
-  val percent: Long
+  val percent: Long,
+  val torrent: TorrentLive? = null
 )
  {
   companion object {
@@ -685,7 +763,8 @@ data class DlProgress (
       val speed = pigeonVar_list[2] as Long
       val etaSec = pigeonVar_list[3] as Long
       val percent = pigeonVar_list[4] as Long
-      return DlProgress(id, doneBytes, speed, etaSec, percent)
+      val torrent = pigeonVar_list[5] as TorrentLive?
+      return DlProgress(id, doneBytes, speed, etaSec, percent, torrent)
     }
   }
   fun toList(): List<Any?> {
@@ -695,6 +774,7 @@ data class DlProgress (
       speed,
       etaSec,
       percent,
+      torrent,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -705,7 +785,7 @@ data class DlProgress (
       return true
     }
     val other = other as DlProgress
-    return ApiPigeonUtils.deepEquals(this.id, other.id) && ApiPigeonUtils.deepEquals(this.doneBytes, other.doneBytes) && ApiPigeonUtils.deepEquals(this.speed, other.speed) && ApiPigeonUtils.deepEquals(this.etaSec, other.etaSec) && ApiPigeonUtils.deepEquals(this.percent, other.percent)
+    return ApiPigeonUtils.deepEquals(this.id, other.id) && ApiPigeonUtils.deepEquals(this.doneBytes, other.doneBytes) && ApiPigeonUtils.deepEquals(this.speed, other.speed) && ApiPigeonUtils.deepEquals(this.etaSec, other.etaSec) && ApiPigeonUtils.deepEquals(this.percent, other.percent) && ApiPigeonUtils.deepEquals(this.torrent, other.torrent)
   }
 
   override fun hashCode(): Int {
@@ -715,10 +795,11 @@ data class DlProgress (
     result = 31 * result + ApiPigeonUtils.deepHash(this.speed)
     result = 31 * result + ApiPigeonUtils.deepHash(this.etaSec)
     result = 31 * result + ApiPigeonUtils.deepHash(this.percent)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.torrent)
     return result
   }
   override fun toString(): String {
-    return "DlProgress(id=$id, doneBytes=$doneBytes, speed=$speed, etaSec=$etaSec, percent=$percent)"
+    return "DlProgress(id=$id, doneBytes=$doneBytes, speed=$speed, etaSec=$etaSec, percent=$percent, torrent=$torrent)"
   }
 }
 
@@ -1559,6 +1640,444 @@ data class StreamChoice (
   }
   override fun toString(): String {
     return "StreamChoice(type=$type, subtitleIds=$subtitleIds, videoId=$videoId, audioId=$audioId)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class TorrentFile (
+  val index: Long,
+  /** Inside the torrent, parted by `/`. Never starts with one. */
+  val path: String,
+  val size: Long,
+  val doneBytes: Long,
+  /** 0 don't download, 1 normal, 2 first. */
+  val priority: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TorrentFile {
+      val index = pigeonVar_list[0] as Long
+      val path = pigeonVar_list[1] as String
+      val size = pigeonVar_list[2] as Long
+      val doneBytes = pigeonVar_list[3] as Long
+      val priority = pigeonVar_list[4] as Long
+      return TorrentFile(index, path, size, doneBytes, priority)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      index,
+      path,
+      size,
+      doneBytes,
+      priority,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TorrentFile
+    return ApiPigeonUtils.deepEquals(this.index, other.index) && ApiPigeonUtils.deepEquals(this.path, other.path) && ApiPigeonUtils.deepEquals(this.size, other.size) && ApiPigeonUtils.deepEquals(this.doneBytes, other.doneBytes) && ApiPigeonUtils.deepEquals(this.priority, other.priority)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + ApiPigeonUtils.deepHash(this.index)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.path)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.size)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.doneBytes)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.priority)
+    return result
+  }
+  override fun toString(): String {
+    return "TorrentFile(index=$index, path=$path, size=$size, doneBytes=$doneBytes, priority=$priority)"
+  }
+}
+
+/**
+ * What a magnet link or torrent file holds, before it is added.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class TorrentMeta (
+  /** Pass this back in [TorrentSpec.source]. */
+  val source: String,
+  val infoHash: String,
+  val name: String,
+  val totalBytes: Long,
+  val files: List<TorrentFile>,
+  val folderLabel: String,
+  val freeBytes: Long,
+  /** Id of a download with the same info hash. */
+  val duplicateOf: Long? = null,
+  /** E-55 no details in 2 minutes, E-58 not a torrent, or a link error. */
+  val errorId: String? = null,
+  val errorArgs: Map<String, String>? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TorrentMeta {
+      val source = pigeonVar_list[0] as String
+      val infoHash = pigeonVar_list[1] as String
+      val name = pigeonVar_list[2] as String
+      val totalBytes = pigeonVar_list[3] as Long
+      val files = pigeonVar_list[4] as List<TorrentFile>
+      val folderLabel = pigeonVar_list[5] as String
+      val freeBytes = pigeonVar_list[6] as Long
+      val duplicateOf = pigeonVar_list[7] as Long?
+      val errorId = pigeonVar_list[8] as String?
+      val errorArgs = pigeonVar_list[9] as Map<String, String>?
+      return TorrentMeta(source, infoHash, name, totalBytes, files, folderLabel, freeBytes, duplicateOf, errorId, errorArgs)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      source,
+      infoHash,
+      name,
+      totalBytes,
+      files,
+      folderLabel,
+      freeBytes,
+      duplicateOf,
+      errorId,
+      errorArgs,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TorrentMeta
+    return ApiPigeonUtils.deepEquals(this.source, other.source) && ApiPigeonUtils.deepEquals(this.infoHash, other.infoHash) && ApiPigeonUtils.deepEquals(this.name, other.name) && ApiPigeonUtils.deepEquals(this.totalBytes, other.totalBytes) && ApiPigeonUtils.deepEquals(this.files, other.files) && ApiPigeonUtils.deepEquals(this.folderLabel, other.folderLabel) && ApiPigeonUtils.deepEquals(this.freeBytes, other.freeBytes) && ApiPigeonUtils.deepEquals(this.duplicateOf, other.duplicateOf) && ApiPigeonUtils.deepEquals(this.errorId, other.errorId) && ApiPigeonUtils.deepEquals(this.errorArgs, other.errorArgs)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + ApiPigeonUtils.deepHash(this.source)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.infoHash)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.name)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.totalBytes)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.files)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.folderLabel)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.freeBytes)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.duplicateOf)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.errorId)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.errorArgs)
+    return result
+  }
+  override fun toString(): String {
+    return "TorrentMeta(source=$source, infoHash=$infoHash, name=$name, totalBytes=$totalBytes, files=$files, folderLabel=$folderLabel, freeBytes=$freeBytes, duplicateOf=$duplicateOf, errorId=$errorId, errorArgs=$errorArgs)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class TorrentSpec (
+  /** A magnet link, or the `source` of a [TorrentMeta]. */
+  val source: String,
+  val startNow: Boolean,
+  val scheduled: Boolean,
+  val folderUri: String? = null,
+  /** Null means every file. */
+  val fileIndexes: List<Long>? = null,
+  /** Null means use `tr.sequential`. */
+  val sequential: Boolean? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TorrentSpec {
+      val source = pigeonVar_list[0] as String
+      val startNow = pigeonVar_list[1] as Boolean
+      val scheduled = pigeonVar_list[2] as Boolean
+      val folderUri = pigeonVar_list[3] as String?
+      val fileIndexes = pigeonVar_list[4] as List<Long>?
+      val sequential = pigeonVar_list[5] as Boolean?
+      return TorrentSpec(source, startNow, scheduled, folderUri, fileIndexes, sequential)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      source,
+      startNow,
+      scheduled,
+      folderUri,
+      fileIndexes,
+      sequential,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TorrentSpec
+    return ApiPigeonUtils.deepEquals(this.source, other.source) && ApiPigeonUtils.deepEquals(this.startNow, other.startNow) && ApiPigeonUtils.deepEquals(this.scheduled, other.scheduled) && ApiPigeonUtils.deepEquals(this.folderUri, other.folderUri) && ApiPigeonUtils.deepEquals(this.fileIndexes, other.fileIndexes) && ApiPigeonUtils.deepEquals(this.sequential, other.sequential)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + ApiPigeonUtils.deepHash(this.source)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.startNow)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.scheduled)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.folderUri)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.fileIndexes)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.sequential)
+    return result
+  }
+  override fun toString(): String {
+    return "TorrentSpec(source=$source, startNow=$startNow, scheduled=$scheduled, folderUri=$folderUri, fileIndexes=$fileIndexes, sequential=$sequential)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class SeedLimits (
+  val enabled: Boolean,
+  /** 0 means no limit, for both. */
+  val ratio: Double,
+  val minutes: Long,
+  val wifiOnly: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SeedLimits {
+      val enabled = pigeonVar_list[0] as Boolean
+      val ratio = pigeonVar_list[1] as Double
+      val minutes = pigeonVar_list[2] as Long
+      val wifiOnly = pigeonVar_list[3] as Boolean
+      return SeedLimits(enabled, ratio, minutes, wifiOnly)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      enabled,
+      ratio,
+      minutes,
+      wifiOnly,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SeedLimits
+    return ApiPigeonUtils.deepEquals(this.enabled, other.enabled) && ApiPigeonUtils.deepEquals(this.ratio, other.ratio) && ApiPigeonUtils.deepEquals(this.minutes, other.minutes) && ApiPigeonUtils.deepEquals(this.wifiOnly, other.wifiOnly)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + ApiPigeonUtils.deepHash(this.enabled)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.ratio)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.minutes)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.wifiOnly)
+    return result
+  }
+  override fun toString(): String {
+    return "SeedLimits(enabled=$enabled, ratio=$ratio, minutes=$minutes, wifiOnly=$wifiOnly)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class TorrentPeer (
+  val address: String,
+  val encrypted: Boolean,
+  val downSpeed: Long,
+  /** 0 to 1000 of the file. */
+  val percent: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TorrentPeer {
+      val address = pigeonVar_list[0] as String
+      val encrypted = pigeonVar_list[1] as Boolean
+      val downSpeed = pigeonVar_list[2] as Long
+      val percent = pigeonVar_list[3] as Long
+      return TorrentPeer(address, encrypted, downSpeed, percent)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      address,
+      encrypted,
+      downSpeed,
+      percent,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TorrentPeer
+    return ApiPigeonUtils.deepEquals(this.address, other.address) && ApiPigeonUtils.deepEquals(this.encrypted, other.encrypted) && ApiPigeonUtils.deepEquals(this.downSpeed, other.downSpeed) && ApiPigeonUtils.deepEquals(this.percent, other.percent)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + ApiPigeonUtils.deepHash(this.address)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.encrypted)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.downSpeed)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.percent)
+    return result
+  }
+  override fun toString(): String {
+    return "TorrentPeer(address=$address, encrypted=$encrypted, downSpeed=$downSpeed, percent=$percent)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class TorrentTracker (
+  val url: String,
+  /** working, updating, waiting or failing. */
+  val status: String,
+  /** -1 when the tracker doesn't say. */
+  val seeds: Long,
+  val peers: Long,
+  val nextAt: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TorrentTracker {
+      val url = pigeonVar_list[0] as String
+      val status = pigeonVar_list[1] as String
+      val seeds = pigeonVar_list[2] as Long
+      val peers = pigeonVar_list[3] as Long
+      val nextAt = pigeonVar_list[4] as Long?
+      return TorrentTracker(url, status, seeds, peers, nextAt)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      url,
+      status,
+      seeds,
+      peers,
+      nextAt,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TorrentTracker
+    return ApiPigeonUtils.deepEquals(this.url, other.url) && ApiPigeonUtils.deepEquals(this.status, other.status) && ApiPigeonUtils.deepEquals(this.seeds, other.seeds) && ApiPigeonUtils.deepEquals(this.peers, other.peers) && ApiPigeonUtils.deepEquals(this.nextAt, other.nextAt)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + ApiPigeonUtils.deepHash(this.url)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.status)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.seeds)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.peers)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.nextAt)
+    return result
+  }
+  override fun toString(): String {
+    return "TorrentTracker(url=$url, status=$status, seeds=$seeds, peers=$peers, nextAt=$nextAt)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class TorrentDetails (
+  val live: TorrentLive,
+  val infoHash: String,
+  val magnet: String,
+  /** 0 until the file list is known. */
+  val pieceCount: Long,
+  val pieceSize: Long,
+  /** Pieces squeezed into at most 48 cells of 0 to 100. */
+  val cells: ByteArray,
+  val uploaded: Long,
+  val sequential: Boolean,
+  val isPrivate: Boolean,
+  val limits: SeedLimits,
+  val files: List<TorrentFile>,
+  /** Empty while `tr.showPeers` is off. */
+  val peers: List<TorrentPeer>,
+  val trackers: List<TorrentTracker>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TorrentDetails {
+      val live = pigeonVar_list[0] as TorrentLive
+      val infoHash = pigeonVar_list[1] as String
+      val magnet = pigeonVar_list[2] as String
+      val pieceCount = pigeonVar_list[3] as Long
+      val pieceSize = pigeonVar_list[4] as Long
+      val cells = pigeonVar_list[5] as ByteArray
+      val uploaded = pigeonVar_list[6] as Long
+      val sequential = pigeonVar_list[7] as Boolean
+      val isPrivate = pigeonVar_list[8] as Boolean
+      val limits = pigeonVar_list[9] as SeedLimits
+      val files = pigeonVar_list[10] as List<TorrentFile>
+      val peers = pigeonVar_list[11] as List<TorrentPeer>
+      val trackers = pigeonVar_list[12] as List<TorrentTracker>
+      return TorrentDetails(live, infoHash, magnet, pieceCount, pieceSize, cells, uploaded, sequential, isPrivate, limits, files, peers, trackers)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      live,
+      infoHash,
+      magnet,
+      pieceCount,
+      pieceSize,
+      cells,
+      uploaded,
+      sequential,
+      isPrivate,
+      limits,
+      files,
+      peers,
+      trackers,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TorrentDetails
+    return ApiPigeonUtils.deepEquals(this.live, other.live) && ApiPigeonUtils.deepEquals(this.infoHash, other.infoHash) && ApiPigeonUtils.deepEquals(this.magnet, other.magnet) && ApiPigeonUtils.deepEquals(this.pieceCount, other.pieceCount) && ApiPigeonUtils.deepEquals(this.pieceSize, other.pieceSize) && ApiPigeonUtils.deepEquals(this.cells, other.cells) && ApiPigeonUtils.deepEquals(this.uploaded, other.uploaded) && ApiPigeonUtils.deepEquals(this.sequential, other.sequential) && ApiPigeonUtils.deepEquals(this.isPrivate, other.isPrivate) && ApiPigeonUtils.deepEquals(this.limits, other.limits) && ApiPigeonUtils.deepEquals(this.files, other.files) && ApiPigeonUtils.deepEquals(this.peers, other.peers) && ApiPigeonUtils.deepEquals(this.trackers, other.trackers)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + ApiPigeonUtils.deepHash(this.live)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.infoHash)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.magnet)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.pieceCount)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.pieceSize)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.cells)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.uploaded)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.sequential)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.isPrivate)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.limits)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.files)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.peers)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.trackers)
+    return result
+  }
+  override fun toString(): String {
+    return "TorrentDetails(live=$live, infoHash=$infoHash, magnet=$magnet, pieceCount=$pieceCount, pieceSize=$pieceSize, cells=${cells.contentToString()}, uploaded=$uploaded, sequential=$sequential, isPrivate=$isPrivate, limits=$limits, files=$files, peers=$peers, trackers=$trackers)"
   }
 }
 
@@ -2686,7 +3205,8 @@ data class Stats (
 }
 
 /**
- * kind: add, addMany, browser, download, queue, fix, pasteLink, newTab, incognito.
+ * kind: add, addMany, browser, download, queue, fix, pasteLink, newTab, incognito, torrent.
+ * For torrent, `text` is what [TorrentsApi.open] takes.
  *
  * Generated class from Pigeon that represents data sent in messages.
  */
@@ -3196,215 +3716,255 @@ private open class ApiPigeonCodec : StandardMessageCodec() {
       }
       135.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DlRow.fromList(it)
+          TorrentLive.fromList(it)
         }
       }
       136.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DlProgress.fromList(it)
+          DlRow.fromList(it)
         }
       }
       137.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DlCounts.fromList(it)
+          DlProgress.fromList(it)
         }
       }
       138.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DlQuery.fromList(it)
+          DlCounts.fromList(it)
         }
       }
       139.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          HeaderPair.fromList(it)
+          DlQuery.fromList(it)
         }
       }
       140.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ProbeInfo.fromList(it)
+          HeaderPair.fromList(it)
         }
       }
       141.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AddSpec.fromList(it)
+          ProbeInfo.fromList(it)
         }
       }
       142.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CommandResult.fromList(it)
+          AddSpec.fromList(it)
         }
       }
       143.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PartInfo.fromList(it)
+          CommandResult.fromList(it)
         }
       }
       144.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrackInfo.fromList(it)
+          PartInfo.fromList(it)
         }
       }
       145.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DlDetails.fromList(it)
+          TrackInfo.fromList(it)
         }
       }
       146.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          StreamOption.fromList(it)
+          DlDetails.fromList(it)
         }
       }
       147.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          StreamInfo.fromList(it)
+          StreamOption.fromList(it)
         }
       }
       148.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          StreamChoice.fromList(it)
+          StreamInfo.fromList(it)
         }
       }
       149.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ScheduleState.fromList(it)
+          StreamChoice.fromList(it)
         }
       }
       150.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BlockReason.fromList(it)
+          TorrentFile.fromList(it)
         }
       }
       151.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BrowserTab.fromList(it)
+          TorrentMeta.fromList(it)
         }
       }
       152.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PageState.fromList(it)
+          TorrentSpec.fromList(it)
         }
       }
       153.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FoundItem.fromList(it)
+          SeedLimits.fromList(it)
         }
       }
       154.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          Bookmark.fromList(it)
+          TorrentPeer.fromList(it)
         }
       }
       155.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          HistoryItem.fromList(it)
+          TorrentTracker.fromList(it)
         }
       }
       156.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SiteRule.fromList(it)
+          TorrentDetails.fromList(it)
         }
       }
       157.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BlockListInfo.fromList(it)
+          ScheduleState.fromList(it)
         }
       }
       158.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          GrabSpec.fromList(it)
+          BlockReason.fromList(it)
         }
       }
       159.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          GrabFile.fromList(it)
+          BrowserTab.fromList(it)
         }
       }
       160.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BackupInfo.fromList(it)
+          PageState.fromList(it)
         }
       }
       161.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BackupResult.fromList(it)
+          FoundItem.fromList(it)
         }
       }
       162.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SpeedResult.fromList(it)
+          Bookmark.fromList(it)
         }
       }
       163.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SystemState.fromList(it)
+          HistoryItem.fromList(it)
         }
       }
       164.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FolderPick.fromList(it)
+          SiteRule.fromList(it)
         }
       }
       165.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          KindBytes.fromList(it)
+          BlockListInfo.fromList(it)
         }
       }
       166.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          HostBytes.fromList(it)
+          GrabSpec.fromList(it)
         }
       }
       167.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          Stats.fromList(it)
+          GrabFile.fromList(it)
         }
       }
       168.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LaunchAction.fromList(it)
+          BackupInfo.fromList(it)
         }
       }
       169.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ProgressEvent.fromList(it)
+          BackupResult.fromList(it)
         }
       }
       170.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          RowsEvent.fromList(it)
+          SpeedResult.fromList(it)
         }
       }
       171.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PageEvent.fromList(it)
+          SystemState.fromList(it)
         }
       }
       172.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BrowserPromptEvent.fromList(it)
+          FolderPick.fromList(it)
         }
       }
       173.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          GrabEvent.fromList(it)
+          KindBytes.fromList(it)
         }
       }
       174.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SpeedEvent.fromList(it)
+          HostBytes.fromList(it)
         }
       }
       175.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SystemEvent.fromList(it)
+          Stats.fromList(it)
         }
       }
       176.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          MessageEvent.fromList(it)
+          LaunchAction.fromList(it)
         }
       }
       177.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          ProgressEvent.fromList(it)
+        }
+      }
+      178.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          RowsEvent.fromList(it)
+        }
+      }
+      179.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          PageEvent.fromList(it)
+        }
+      }
+      180.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          BrowserPromptEvent.fromList(it)
+        }
+      }
+      181.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          GrabEvent.fromList(it)
+        }
+      }
+      182.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SpeedEvent.fromList(it)
+        }
+      }
+      183.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SystemEvent.fromList(it)
+        }
+      }
+      184.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          MessageEvent.fromList(it)
+        }
+      }
+      185.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           LaunchEvent.fromList(it)
         }
@@ -3438,176 +3998,208 @@ private open class ApiPigeonCodec : StandardMessageCodec() {
         stream.write(134)
         writeValue(stream, value.raw.toLong())
       }
-      is DlRow -> {
+      is TorrentLive -> {
         stream.write(135)
         writeValue(stream, value.toList())
       }
-      is DlProgress -> {
+      is DlRow -> {
         stream.write(136)
         writeValue(stream, value.toList())
       }
-      is DlCounts -> {
+      is DlProgress -> {
         stream.write(137)
         writeValue(stream, value.toList())
       }
-      is DlQuery -> {
+      is DlCounts -> {
         stream.write(138)
         writeValue(stream, value.toList())
       }
-      is HeaderPair -> {
+      is DlQuery -> {
         stream.write(139)
         writeValue(stream, value.toList())
       }
-      is ProbeInfo -> {
+      is HeaderPair -> {
         stream.write(140)
         writeValue(stream, value.toList())
       }
-      is AddSpec -> {
+      is ProbeInfo -> {
         stream.write(141)
         writeValue(stream, value.toList())
       }
-      is CommandResult -> {
+      is AddSpec -> {
         stream.write(142)
         writeValue(stream, value.toList())
       }
-      is PartInfo -> {
+      is CommandResult -> {
         stream.write(143)
         writeValue(stream, value.toList())
       }
-      is TrackInfo -> {
+      is PartInfo -> {
         stream.write(144)
         writeValue(stream, value.toList())
       }
-      is DlDetails -> {
+      is TrackInfo -> {
         stream.write(145)
         writeValue(stream, value.toList())
       }
-      is StreamOption -> {
+      is DlDetails -> {
         stream.write(146)
         writeValue(stream, value.toList())
       }
-      is StreamInfo -> {
+      is StreamOption -> {
         stream.write(147)
         writeValue(stream, value.toList())
       }
-      is StreamChoice -> {
+      is StreamInfo -> {
         stream.write(148)
         writeValue(stream, value.toList())
       }
-      is ScheduleState -> {
+      is StreamChoice -> {
         stream.write(149)
         writeValue(stream, value.toList())
       }
-      is BlockReason -> {
+      is TorrentFile -> {
         stream.write(150)
         writeValue(stream, value.toList())
       }
-      is BrowserTab -> {
+      is TorrentMeta -> {
         stream.write(151)
         writeValue(stream, value.toList())
       }
-      is PageState -> {
+      is TorrentSpec -> {
         stream.write(152)
         writeValue(stream, value.toList())
       }
-      is FoundItem -> {
+      is SeedLimits -> {
         stream.write(153)
         writeValue(stream, value.toList())
       }
-      is Bookmark -> {
+      is TorrentPeer -> {
         stream.write(154)
         writeValue(stream, value.toList())
       }
-      is HistoryItem -> {
+      is TorrentTracker -> {
         stream.write(155)
         writeValue(stream, value.toList())
       }
-      is SiteRule -> {
+      is TorrentDetails -> {
         stream.write(156)
         writeValue(stream, value.toList())
       }
-      is BlockListInfo -> {
+      is ScheduleState -> {
         stream.write(157)
         writeValue(stream, value.toList())
       }
-      is GrabSpec -> {
+      is BlockReason -> {
         stream.write(158)
         writeValue(stream, value.toList())
       }
-      is GrabFile -> {
+      is BrowserTab -> {
         stream.write(159)
         writeValue(stream, value.toList())
       }
-      is BackupInfo -> {
+      is PageState -> {
         stream.write(160)
         writeValue(stream, value.toList())
       }
-      is BackupResult -> {
+      is FoundItem -> {
         stream.write(161)
         writeValue(stream, value.toList())
       }
-      is SpeedResult -> {
+      is Bookmark -> {
         stream.write(162)
         writeValue(stream, value.toList())
       }
-      is SystemState -> {
+      is HistoryItem -> {
         stream.write(163)
         writeValue(stream, value.toList())
       }
-      is FolderPick -> {
+      is SiteRule -> {
         stream.write(164)
         writeValue(stream, value.toList())
       }
-      is KindBytes -> {
+      is BlockListInfo -> {
         stream.write(165)
         writeValue(stream, value.toList())
       }
-      is HostBytes -> {
+      is GrabSpec -> {
         stream.write(166)
         writeValue(stream, value.toList())
       }
-      is Stats -> {
+      is GrabFile -> {
         stream.write(167)
         writeValue(stream, value.toList())
       }
-      is LaunchAction -> {
+      is BackupInfo -> {
         stream.write(168)
         writeValue(stream, value.toList())
       }
-      is ProgressEvent -> {
+      is BackupResult -> {
         stream.write(169)
         writeValue(stream, value.toList())
       }
-      is RowsEvent -> {
+      is SpeedResult -> {
         stream.write(170)
         writeValue(stream, value.toList())
       }
-      is PageEvent -> {
+      is SystemState -> {
         stream.write(171)
         writeValue(stream, value.toList())
       }
-      is BrowserPromptEvent -> {
+      is FolderPick -> {
         stream.write(172)
         writeValue(stream, value.toList())
       }
-      is GrabEvent -> {
+      is KindBytes -> {
         stream.write(173)
         writeValue(stream, value.toList())
       }
-      is SpeedEvent -> {
+      is HostBytes -> {
         stream.write(174)
         writeValue(stream, value.toList())
       }
-      is SystemEvent -> {
+      is Stats -> {
         stream.write(175)
         writeValue(stream, value.toList())
       }
-      is MessageEvent -> {
+      is LaunchAction -> {
         stream.write(176)
         writeValue(stream, value.toList())
       }
-      is LaunchEvent -> {
+      is ProgressEvent -> {
         stream.write(177)
+        writeValue(stream, value.toList())
+      }
+      is RowsEvent -> {
+        stream.write(178)
+        writeValue(stream, value.toList())
+      }
+      is PageEvent -> {
+        stream.write(179)
+        writeValue(stream, value.toList())
+      }
+      is BrowserPromptEvent -> {
+        stream.write(180)
+        writeValue(stream, value.toList())
+      }
+      is GrabEvent -> {
+        stream.write(181)
+        writeValue(stream, value.toList())
+      }
+      is SpeedEvent -> {
+        stream.write(182)
+        writeValue(stream, value.toList())
+      }
+      is SystemEvent -> {
+        stream.write(183)
+        writeValue(stream, value.toList())
+      }
+      is MessageEvent -> {
+        stream.write(184)
+        writeValue(stream, value.toList())
+      }
+      is LaunchEvent -> {
+        stream.write(185)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -4212,6 +4804,320 @@ interface StreamsApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.inspect(urlArg, headersArg, cookiesArg, userAgentArg))
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/**
+ * Pause, start, remove, move and the rest are in [DownloadsApi].
+ *
+ * Generated interface from Pigeon that represents a handler of messages from Flutter.
+ */
+interface TorrentsApi {
+  /**
+   * Reads a magnet link, an info hash, a web link to a torrent file or a content uri.
+   * A magnet link waits up to 2 minutes for its file list. Problems come back in `errorId`.
+   */
+  suspend fun open(source: String): TorrentMeta
+  /** Ends a waiting [open]. It then returns with E-55. */
+  suspend fun cancelOpen(source: String)
+  /** Android's file picker, then [open]. Null when nothing was picked. */
+  suspend fun pickFile(): TorrentMeta?
+  suspend fun add(spec: TorrentSpec): CommandResult
+  /** Null when it is not a torrent. */
+  suspend fun details(id: Long): TorrentDetails?
+  suspend fun setPriority(id: Long, fileIndexes: List<Long>, priority: Long): CommandResult
+  /** Tracker addresses in free text, one per line. */
+  suspend fun addTrackers(id: Long, text: String): CommandResult
+  suspend fun removeTracker(id: Long, url: String): CommandResult
+  suspend fun reannounce(id: Long): CommandResult
+  suspend fun recheck(id: Long): CommandResult
+  suspend fun setSequential(id: Long, sequential: Boolean): CommandResult
+  /** Null goes back to the settings. */
+  suspend fun setLimits(id: Long, limits: SeedLimits?): CommandResult
+  suspend fun stopSharing(id: Long): CommandResult
+  /** Saves the torrent file into the download's folder. */
+  suspend fun saveTorrentFile(id: Long): CommandResult
+
+  companion object {
+    /** The codec used by TorrentsApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      ApiPigeonCodec()
+    }
+    /** Sets up an instance of `TorrentsApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: TorrentsApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.TorrentsApi.open$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val sourceArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.open(sourceArg))
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.TorrentsApi.cancelOpen$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val sourceArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.cancelOpen(sourceArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.TorrentsApi.pickFile$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.pickFile())
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.TorrentsApi.add$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val specArg = args[0] as TorrentSpec
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.add(specArg))
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.TorrentsApi.details$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.details(idArg))
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.TorrentsApi.setPriority$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as Long
+            val fileIndexesArg = args[1] as List<Long>
+            val priorityArg = args[2] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.setPriority(idArg, fileIndexesArg, priorityArg))
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.TorrentsApi.addTrackers$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as Long
+            val textArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.addTrackers(idArg, textArg))
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.TorrentsApi.removeTracker$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as Long
+            val urlArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.removeTracker(idArg, urlArg))
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.TorrentsApi.reannounce$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.reannounce(idArg))
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.TorrentsApi.recheck$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.recheck(idArg))
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.TorrentsApi.setSequential$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as Long
+            val sequentialArg = args[1] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.setSequential(idArg, sequentialArg))
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.TorrentsApi.setLimits$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as Long
+            val limitsArg = args[1] as SeedLimits?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.setLimits(idArg, limitsArg))
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.TorrentsApi.stopSharing$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.stopSharing(idArg))
+              } catch (exception: Throwable) {
+                ApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.TorrentsApi.saveTorrentFile$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.saveTorrentFile(idArg))
               } catch (exception: Throwable) {
                 ApiPigeonUtils.wrapError(exception)
               }

@@ -20,18 +20,20 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 | Settings screens | `ui-more.md` S | Done, reviewed |
 | More, backup, analytics, speed test, about | `ui-more.md` M | Merged |
 | Backup, speed test, widgets | `extras.md` | Waits for engine wiring |
-| Torrent library size and 16 KB test | | Separate throwaway build |
+| Torrent library size and 16 KB test | | Done: arm64 18.6 MB, all libraries aligned to 16 KB |
+| Torrent engine | `torrent-engine.md` | Being built |
+| Torrent screens | `torrent-ui.md` | Being built |
+| Onboarding, device checks | `onboarding.md` | Being built |
 | Whole-app test on a device, sizes | | Last |
 
-Needs the owner: the icon export (D9), and a public GitHub repo before the Play release, for the privacy policy link (D17).
+Needs the owner: the icon export (D9).
 
 ## Left to do
 Everything in the plan for version 1 is built and merged. What is left is testing, and these small gaps:
 - Not seen on a device yet: page sign-in sheet, pull to refresh, long press on an image, always-dark pages, share link, the file types editor, floating window size options, weekly backup, link import, usage access, WorkManager path, `onTimeout`, reboot, storage that refuses `rw`, pause and resume motion of the new bar, Android 10, 12 and 13.
 - A kill just after an HTTP download creates its partial file can leave a stray `.trawlpart`.
 - Move lists no recent folders: the channel has none. Folder picker only.
-- Onboarding says "Files, videos and torrents" while torrents are "Coming soon" (D7).
-- Torrent library: size and 16 KB page test, not started. Release key, Play listing image, public address for the privacy link: need the person.
+- Release key and Play listing image: need the person.
 - Other apps controlling Trawl (`au.intents`, token): version 1.1 in the study, hidden.
 
 Test emulators, all ours: `trawl_a` and `trawl_b` (Android 16), `trawl_c` (Android 11). Android 11, 22 Dec 2026: background download by the service, killed, restarted by itself, resumed from its pieces, hash matched.

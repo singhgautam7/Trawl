@@ -105,6 +105,12 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.3.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("androidx.webkit:webkit:1.18.0")
+    // One native library per ABI. minSdk 28 or newer.
+    val torrent = "2.1.0-39"
+    implementation("org.libtorrent4j:libtorrent4j:$torrent")
+    implementation("org.libtorrent4j:libtorrent4j-android-arm64:$torrent")
+    implementation("org.libtorrent4j:libtorrent4j-android-arm:$torrent")
+    implementation("org.libtorrent4j:libtorrent4j-android-x86_64:$torrent")
     implementation("androidx.documentfile:documentfile:1.1.0")
     implementation("androidx.media3:media3-exoplayer-hls:$media3")
     implementation("androidx.media3:media3-exoplayer-dash:$media3")

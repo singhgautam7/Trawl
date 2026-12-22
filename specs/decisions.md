@@ -12,7 +12,7 @@ Newest first. "User" means decided in chat; "Plan" means a recommendation the us
 | D4 | **Theme changer exactly as in Kuber**: mode, Expressive colours, Pure black, all families, wallpaper card, preview | User | Buoy is added first and is the default. Wallpaper colours are off by default, as in Kuber. No Pro locks |
 | D5 | **Ask for notifications and unrestricted battery**, saying they are used only for downloads | User | First run, turning on the scheduler, and Permissions. Opens Android's battery page. The `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` pop-up stays unused: the kickoff prompt rules it out and Play restricts it |
 | D6 | **Build and test as a whole**, without stopping after each phase | User | Replaces the per-phase stop in the kickoff prompt |
-| D7 | **Torrents are "Coming soon" in the app** | User | The library is still tested for size and 16 KB pages in a separate build. It is not in the release APK, and Trawl doesn't claim magnet or `.torrent` links until torrents ship |
+| D7 | ~~Torrents are "Coming soon" in the app~~ Replaced by D20 | User | The library is still tested for size and 16 KB pages in a separate build. It is not in the release APK, and Trawl doesn't claim magnet or `.torrent` links until torrents ship |
 | D8 | Size is managed later. Code quality and speed come first | User | Sizes are still reported |
 | D9 | Icon B1 with a placeholder until the export arrives | Plan | Blocks release |
 | D10 | Screens without a board are built from existing components | Plan | The hide-element picker and wide-screen layouts wait for drawings |
@@ -24,4 +24,8 @@ Newest first. "User" means decided in chat; "Plan" means a recommendation the us
 | D17 | Contact is singhgautam.dev@gmail.com. No website for now. The privacy policy link is `PRIVACY_POLICY.md` in the GitHub repo | User | 22 Dec 2026. The repo must be public by the time the app is submitted |
 | D18 | **One layout for every download row**: stacked buttons as on R1, title and tile always at the same height, whether or not there is a bar. Rows without a bar show a second line of detail so they don't look empty. State changes are animated | User | 22 Dec 2026. Side-by-side buttons were tried and made most rows taller |
 | D19 | **Splash is native, as in Kuber.** Splash and launcher icon are vectors drawn from boards X7 and B1 | User (splash), Plan (icon) | 22 Dec 2026. Replaces the placeholder of D9 |
+| D20 | **Torrents ship in the first release.** libtorrent4j 2.1.0-39 is in the app, magnet and `.torrent` links are claimed while `tr.enabled` is on, and nothing says "Coming soon" | User | 22 Dec 2026. Replaces D7. Measured: arm64 12.3 to 18.6 MB, every library aligned for 16 KB pages |
+| D21 | **Every torrent row has a "Torrent" pill**, and the Torrents type chip finds them | User | 22 Dec 2026. Kind stays `torrent` and the tile follows board T3 |
+| D22 | **Onboarding has four steps**: all-in-one welcome, setup, permissions with the reason for each, terms with required boxes as in Kuber | User | 22 Dec 2026. No boards for the last two, so they are built from existing components |
+| D23 | Repo is `github.com/singhgautam7/Trawl`, public. Privacy link: `https://github.com/singhgautam7/Trawl/blob/main/PRIVACY_POLICY.md` | User | 22 Dec 2026 |
 | D15 | Study contradictions settled as in `plan.md` §9 | Plan | |

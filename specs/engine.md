@@ -23,4 +23,4 @@ Turning the scheduler on asks for one of the first two and says it is used only 
 `Download/Trawl/<type>/` through MediaStore needs no permission. Unfinished files are MediaStore entries with `IS_PENDING = 1`. Custom folders and SD cards use SAF. Both are written by position through a file descriptor.
 
 ## Torrents
-Not in the app yet (D7). Nothing registers magnet or `.torrent` links.
+libtorrent4j, one session for the app, started with the first torrent and stopped with the last. It plugs in as a `Runner` like streams. Brief: `build/torrent-engine.md`.
