@@ -61,6 +61,50 @@ class BrowserTheme extends ConsumerWidget {
 /// Whether the tab in front is incognito.
 final pageIncognitoProvider = Provider<bool>((ref) => ref.watch(pageStateProvider.select((a) => a.valueOrNull?.incognito ?? false)));
 
+/// The browser pages on screen, in the order they came, each with its incognito colours or null.
+/// The app paints the status bar strip, which is above the navigator, from the last one.
+final statusStripProvider = StateProvider<Map<Object, ColorScheme?>>((ref) => const {});
+
+/// Every browser page wraps itself in this. A page covered by another one has its tickers off and
+/// steps back; a sheet covers nothing, so the strip keeps the page's colours under it.
+class StatusStrip extends ConsumerStatefulWidget {
+  const StatusStrip({super.key, required this.incognito, required this.child});
+  final bool incognito;
+  final Widget child;
+
+  @override
+  ConsumerState<StatusStrip> createState() => _StatusStripState();
+}
+
+class _StatusStripState extends ConsumerState<StatusStrip> {
+  late final _strip = ref.read(statusStripProvider.notifier);
+  var _gone = false;
+
+  /// After the frame: a provider may not change while widgets build or unmount.
+  void _tell(bool there, ColorScheme? scheme) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!_strip.mounted || (there && _gone)) return;
+    final now = _strip.state;
+    if (there ? now.containsKey(this) && now[this] == scheme : !now.containsKey(this)) return;
+    final next = {...now};
+    there ? next[this] = scheme : next.remove(this);
+    _strip.state = next;
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final there = TickerMode.valuesOf(context).enabled && (ModalRoute.of(context)?.isActive ?? true);
+    _tell(there, widget.incognito ? ref.watch(_incognitoThemeProvider).colorScheme : null);
+    return widget.child;
+  }
+
+  @override
+  void dispose() {
+    _gone = true;
+    _tell(false, null);
+    super.dispose();
+  }
+}
+
 /// A sheet opened from the browser, in the browser's colours.
 Future<T?> browserSheet<T>(BuildContext context, bool incognito, WidgetBuilder builder) =>
     showSheet<T>(context, (_) => BrowserTheme(incognito: incognito, child: Builder(builder: builder)));

@@ -191,12 +191,15 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back(ref.read(pageStateProvider).valueOrNull);
       },
-      child: BrowserTheme(
+      child: StatusStrip(
         incognito: incognito,
-        child: Builder(
-          builder: (context) => Scaffold(
-            resizeToAvoidBottomInset: false,
-            body: failed ? _noBrowser() : _body(context, url, errorCode, incognito, ready),
+        child: BrowserTheme(
+          incognito: incognito,
+          child: Builder(
+            builder: (context) => Scaffold(
+              resizeToAvoidBottomInset: false,
+              body: failed ? _noBrowser() : _body(context, url, errorCode, incognito, ready),
+            ),
           ),
         ),
       ),

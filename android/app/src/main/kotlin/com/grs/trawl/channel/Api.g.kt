@@ -2871,7 +2871,7 @@ data class PageEvent (
 }
 
 /**
- * The page asks for something. type: camera, microphone, location, popup, externalApp, download, blockList.
+ * The page asks for something. type: camera, microphone, location, popup, externalApp, download, blockList, signIn, image.
  *
  * Generated class from Pigeon that represents data sent in messages.
  */
@@ -4379,6 +4379,10 @@ interface BrowserApi {
   suspend fun specFor(foundId: String): AddSpec
   /** Answers a BrowserPrompt event. */
   fun answerPrompt(promptId: String, allow: Boolean, remember: Boolean)
+  /** Answers a "signIn" prompt. [save] keeps it for this host. */
+  fun signIn(promptId: String, username: String, password: String, save: Boolean)
+  /** The page's address, in Android's share sheet. */
+  fun shareLink()
   suspend fun bookmarks(folderId: Long?, search: String?): List<Bookmark>
   suspend fun saveBookmark(b: Bookmark): Long
   suspend fun deleteBookmarks(ids: List<Long>)
@@ -4731,6 +4735,43 @@ interface BrowserApi {
             val rememberArg = args[2] as Boolean
             val wrapped: List<Any?> = try {
               api.answerPrompt(promptIdArg, allowArg, rememberArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              ApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.BrowserApi.signIn$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val promptIdArg = args[0] as String
+            val usernameArg = args[1] as String
+            val passwordArg = args[2] as String
+            val saveArg = args[3] as Boolean
+            val wrapped: List<Any?> = try {
+              api.signIn(promptIdArg, usernameArg, passwordArg, saveArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              ApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.trawl.BrowserApi.shareLink$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.shareLink()
               listOf(null)
             } catch (exception: Throwable) {
               ApiPigeonUtils.wrapError(exception)

@@ -39,6 +39,14 @@ class BrowserDataTest {
         assertNull(data.rule("secret.test", incognito = true))
     }
 
+    @Test fun aSignInIsSavedForItsHostButNotFromAPrivateTab() = runBlocking {
+        data.saveSignIn("a.test", "me", byteArrayOf(1), incognito = true)
+        assertEquals(0, db.downloads().hostCredentials().size)
+        data.saveSignIn("a.test", "me", byteArrayOf(1), incognito = false)
+        data.saveSignIn("a.test", "you", byteArrayOf(2), incognito = false)
+        assertEquals("you", db.downloads().hostCredentials().single().username)
+    }
+
     @Test fun historyIsNewestFirstSearchablePagedAndReloadsAreOneVisit() = runBlocking {
         data.visit("https://a.test/", "Apples", false)
         data.visit("https://b.test/100%", "Bananas", false)

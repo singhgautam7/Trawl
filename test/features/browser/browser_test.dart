@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:trawl/features/browser/browser_state.dart';
 import 'package:trawl/core/errors/error_table.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trawl/app/routes.dart';
@@ -187,6 +189,47 @@ void main() {
   }
 
   AddSpec spec() => AddSpec(url: 'https://files.example.org/subs.zip', headers: [], startNow: true, scheduled: false);
+
+  testWidgets('a page sign-in sends what was typed, and closing the sheet cancels', (t) async {
+    final b = await openBrowser(t);
+    await send(t, b, BrowserPromptEvent(promptId: 's1', type: 'signIn', host: 'files.example.org'));
+    expect(find.text('files.example.org asks for a user name and password.'), findsOneWidget);
+    await t.enterText(find.byType(TextField).at(find.byType(TextField).evaluate().length - 2), 'ana');
+    await t.enterText(find.byType(TextField).last, 'secret');
+    await tap(t, 'Save password');
+    await tap(t, find.text('Sign in').last); // the first is the title
+    await send(t, b, BrowserPromptEvent(promptId: 's2', type: 'signIn', host: 'files.example.org'));
+    await tap(t, 'Cancel');
+    expect(b.log, ['signIn:s1:ana:secret:true', 'prompt:s2:false:false']);
+  });
+
+  testWidgets('an incognito sign-in cannot be saved', (t) async {
+    final b = await openBrowser(t, page: pageState(incognito: true));
+    await send(t, b, BrowserPromptEvent(promptId: 's', type: 'signIn', host: 'files.example.org'));
+    expect(find.text('Save password'), findsNothing);
+  });
+
+  testWidgets('a long press on an image opens the editor, or adds when the editor is skipped', (t) async {
+    final b = await openBrowser(t);
+    await send(t, b, BrowserPromptEvent(promptId: 'i1', type: 'image', host: 'img.example.org', spec: spec()));
+    expect(find.byType(EditorSheet), findsOneWidget);
+    expect(b.downloads.added, isEmpty);
+  });
+
+  testWidgets('a long press on an image adds at once when told to', (t) async {
+    final b = await openBrowser(t, engine: {'br.skipEditorFor': ['image']});
+    await send(t, b, BrowserPromptEvent(promptId: 'i2', type: 'image', host: 'img.example.org', spec: spec()));
+    expect(find.byType(EditorSheet), findsNothing);
+    expect(b.downloads.added.single.url, spec().url);
+    await drain(t);
+  });
+
+  testWidgets('Share link opens the share sheet', (t) async {
+    final b = await openBrowser(t);
+    await tap(t, button('Page tools'));
+    await tap(t, 'Share link');
+    expect(b.log, ['shareLink']);
+  });
 
   testWidgets('a download the site starts can be added', (t) async {
     final b = await openBrowser(t);
@@ -419,5 +462,31 @@ void main() {
     await send(t, b, PageEvent(state: pageState(error: 'E-21')));
     await send(t, b, BrowserPromptEvent(promptId: 'p', type: 'popup', host: 'ads.example.org'));
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the status bar strip is dark while an incognito page is in front', (t) async {
+    final b = await openBrowser(t, page: pageState(incognito: true));
+    ColorScheme? strip() {
+      final at = find.byType(StatusStrip, skipOffstage: false).first;
+      final m = ProviderScope.containerOf(t.element(at)).read(statusStripProvider);
+      return m.isEmpty ? null : m.values.last;
+    }
+
+    expect(strip()?.brightness, Brightness.dark);
+    await tap(t, button('Page tools'));
+    expect(strip()?.brightness, Brightness.dark, reason: 'a sheet covers nothing');
+    await tap(t, 'Bookmarks');
+    expect(strip()?.brightness, Brightness.dark);
+    b.router.pop();
+    await t.pumpAndSettle();
+    expect(strip()?.brightness, Brightness.dark);
+    await tap(t, button('3 tabs'));
+    await tap(t, 'Tabs 0');
+    expect(strip(), isNull, reason: 'the list of ordinary tabs is light');
+    b.router.pop();
+    await t.pumpAndSettle();
+    expect(strip()?.brightness, Brightness.dark);
+    await send(t, b, PageEvent(state: pageState()));
+    expect(strip(), isNull);
   });
 }

@@ -1,13 +1,11 @@
 package com.grs.trawl.browser
 
 import android.Manifest
-import android.app.AlertDialog
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Message
-import android.text.InputType
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.GeolocationPermissions
@@ -24,8 +22,6 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.EditText
-import android.widget.LinearLayout
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewCompat
@@ -48,6 +44,7 @@ internal fun Browser.intercept(t: Tab?, request: WebResourceRequest): WebResourc
     val host = uri.host.orEmpty()
     if (request.isForMainFrame) {
         t.pageHost = host // the page's own requests follow, before onPageStarted
+        t.pageSecure = uri.scheme == "https"
         return null
     }
     val accept = request.requestHeaders["Accept"]
@@ -67,6 +64,11 @@ internal fun Browser.connect(web: WebView, t: Tab) {
     web.webViewClient = PageClient(this, t)
     web.webChromeClient = ChromeClient(this, t)
     web.setDownloadListener { url, _, disposition, mime, _ -> download(t, url, disposition, mime) }
+    web.setOnLongClickListener {
+        val hit = web.hitTestResult
+        val picture = hit.type == WebView.HitTestResult.IMAGE_TYPE || hit.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
+        picture && image(t, hit.extra.orEmpty())
+    }
 
     val script = finderScript ?: app.assets.open("finder.js").bufferedReader().use { it.readText() }.also { finderScript = it }
     if (settings.bool("br.media.detect") && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
@@ -100,12 +102,13 @@ private class PageClient(private val browser: Browser, private val tab: Tab) : W
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val scheme = request.url.scheme?.lowercase()
+        if (request.isForMainFrame) tab.pageSecure = scheme == "https" // a redirect is not intercepted again
         if (scheme == "http" || scheme == "https" || scheme == "about") return false
         when (scheme) {
             "file", "content", "javascript", "data", "blob" -> Unit
             "magnet" -> browser.message("E-35", mapOf("scheme" to scheme))
             // A frame may not send the person to another app unless they tapped in it.
-            else -> if (request.isForMainFrame || request.hasGesture()) browser.otherApp(tab, request.url.toString())
+            else -> if (request.isForMainFrame || request.hasGesture()) browser.otherApp(tab, request.url.toString(), request.hasGesture())
         }
         return true
     }
@@ -185,26 +188,8 @@ private class PageClient(private val browser: Browser, private val tab: Tab) : W
     }
 
     override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String?) {
-        val activity = MainActivity.active ?: return handler.cancel()
-        val name = EditText(activity).apply { hint = "User name"; inputType = InputType.TYPE_CLASS_TEXT }
-        val password = EditText(activity).apply {
-            hint = "Password"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-        val fields = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = (resources.displayMetrics.density * 24).toInt()
-            setPadding(pad, 0, pad, 0)
-            addView(name)
-            addView(password)
-        }
-        AlertDialog.Builder(activity)
-            .setTitle("Sign in to $host")
-            .setView(fields)
-            .setPositiveButton("Sign in") { _, _ -> handler.proceed(name.text.toString(), password.text.toString()) }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> handler.cancel() }
-            .setOnCancelListener { handler.cancel() }
-            .show()
+        // Nobody can be asked with no screen. The realm is the page's own words, so it is not shown.
+        if (MainActivity.active == null) handler.cancel() else browser.signIn(tab, host, handler)
     }
 
     /** The page's process died, often for memory. The tab loads again when it is next shown. */
@@ -220,22 +205,28 @@ private class PageClient(private val browser: Browser, private val tab: Tab) : W
     }
 }
 
-/** Another app, only after the person says yes. */
-internal fun Browser.otherApp(t: Tab, url: String) {
+/** "Allow" opens without asking only what a tap asked for, and never a link that picks the exact part of an app. */
+internal fun opensUnasked(setting: String, tapped: Boolean, namesComponent: Boolean) = setting == "allow" && tapped && !namesComponent
+
+/** Another app, after the person says yes unless [opensUnasked]. */
+internal fun Browser.otherApp(t: Tab, url: String, tapped: Boolean) {
     if (settings.string("br.externalApps") == "block") return
     val intent = runCatching {
         if (url.startsWith("intent:")) Intent.parseUri(url, Intent.URI_INTENT_SCHEME) else Intent(Intent.ACTION_VIEW, Uri.parse(url))
     }.getOrNull() ?: return
     val fallback = intent.getStringExtra("browser_fallback_url")?.takeIf { Address.url(it) == it }
+    val named = intent.component != null || intent.selector != null
     // A page may only reach what a link could: browsable activities, chosen by Android, with nothing granted.
     intent.addCategory(Intent.CATEGORY_BROWSABLE)
     intent.component = null
     intent.selector = null
     intent.clipData = null as ClipData?
     intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-    prompt(t, "externalApp", t.pageHost, intent.scheme ?: intent.`package`) { allow, _ ->
-        if (allow && runCatching { app.startActivity(intent) }.isFailure) fallback?.let { if (active === t) load(it) }
+    fun open() {
+        if (runCatching { app.startActivity(intent) }.isFailure) fallback?.let { if (active === t) load(it) }
     }
+    if (opensUnasked(settings.string("br.externalApps"), tapped, named)) return open()
+    prompt(t, "externalApp", t.pageHost, intent.scheme ?: intent.`package`) { allow, _ -> if (allow) open() }
 }
 
 private class ChromeClient(private val browser: Browser, private val tab: Tab) : WebChromeClient() {

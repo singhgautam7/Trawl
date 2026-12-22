@@ -101,4 +101,40 @@ class GrabberTest {
         assertFalse(r.allows("/f.zip"))
         assertTrue(r.allows("/f.zip.txt"))
     }
+
+    @Test fun linksWithoutQuotesAreFound() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when (request.target) {
+                "/" -> page("""<base href=/files/><a href=doc.pdf>d</a> <img src=p1.jpg width=150> <a class=x href=a.zip>z</a>""")
+                else -> MockResponse(code = 404)
+            }
+        }
+        assertEquals(listOf("doc.pdf", "p1.jpg", "a.zip"), names(grab()))
+    }
+
+    private fun problem(url: String = server.url("/").toString()) = runBlocking {
+        Grabber(OkHttpClient(), "Trawl test", paceMs = 0, sleep = {}).run(GrabRequest(listOf(url), emptySet(), 1, true, 10), {}, {})
+    }
+
+    @Test fun aStartPageThatCannotBeReadSaysWhy() {
+        assertEquals(null, problem())
+        assertEquals("E-35", problem("not an address")?.id)
+        assertEquals("E-35", problem("https://www.youtube.com/watch?v=x")?.id)
+        assertEquals("E-21", problem("http://nowhere.invalid/")?.id)
+        fun answers(r: MockResponse) {
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest) = if (request.target == "/robots.txt") robots else r
+            }
+        }
+        answers(MockResponse(code = 404))
+        assertEquals("E-25", problem()?.id)
+        answers(MockResponse(code = 418))
+        assertEquals(ListProblem("E-28", mapOf("code" to "418")), problem())
+        answers(MockResponse(body = "plain words"))
+        assertEquals(ListProblem("E-28", mapOf("code" to "200")), problem())
+        robots = MockResponse(body = "User-agent: *\nDisallow: /")
+        assertEquals("E-05", problem()?.id)
+        robots = MockResponse(code = 503)
+        assertEquals("E-27", problem()?.id)
+    }
 }
