@@ -79,7 +79,7 @@ class DiskFileStore(
         val uri = create(vol, download.folderUri, download)
         return try {
             if (seekable(vol, uri)) return open(vol, uri, download.totalSize)
-            // E-41 (some cloud and USB providers): build the file in private storage, [finish] copies it over in order.
+            // E-41, or no mode "rw" at all (some cloud and USB providers): build the file in private storage, [finish] copies it over in order.
             vol.delete(uri)
             val own = create(local, streamDir(download.id).path, download)
             open(local, own, download.totalSize)
@@ -110,7 +110,13 @@ class DiskFileStore(
     }
 
     // ponytail: only asks for the position. A provider that seeks but refuses positional writes still ends as E-60.
-    private fun seekable(vol: Volume, uri: String): Boolean = guard("E-40") { vol.open(uri) }.use(::seekable)
+    private fun seekable(vol: Volume, uri: String): Boolean = try {
+        vol.open(uri).use(::seekable)
+    } catch (e: SecurityException) {
+        throw mapIo(e)
+    } catch (e: Exception) {
+        false
+    }
 
     private fun seekable(pfd: ParcelFileDescriptor) = runCatching { FileInputStream(pfd.fileDescriptor).channel.position() }.isSuccess
 
@@ -206,8 +212,9 @@ class DiskFileStore(
         val made = try { dst.create(folder, name, mime, true) } catch (e: IOException) { throw TrawlError("E-42", cause = e) }
         try {
             created(made)
-            src.open(uri).use { from ->
-                dst.open(made).use { to ->
+            // One way each: a provider may refuse "rw" and still take a plain write.
+            src.open(uri, "r").use { from ->
+                dst.open(made, "w").use { to ->
                     val input = FileInputStream(from.fileDescriptor).channel
                     val out = FileOutputStream(to.fileDescriptor).channel
                     var pos = 0L

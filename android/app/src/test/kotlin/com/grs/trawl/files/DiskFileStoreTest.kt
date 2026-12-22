@@ -328,6 +328,22 @@ class DiskFileStoreTest {
         assertArrayEquals(bytes(100), File(dir, "movie.mp4").readBytes())
     }
 
+    @Test fun storageThatRefusesReadWriteStillGetsTheRightBytes() {
+        val disk = FileVolume(root)
+        val writeOnly = object : Volume by disk {
+            override fun open(uri: String, mode: String) =
+                if (mode == "rw") throw FileNotFoundException("Unsupported mode") else disk.open(uri, mode)
+        }
+        val s = DiskFileStore(ApplicationProvider.getApplicationContext(), settings, tmp.newFolder("w3"), media = writeOnly, local = disk, mounts = { "" })
+        val w = s.openWork(dl())
+        w.writeAt(10, bytes(10), 10)
+        w.writeAt(0, bytes(10, 3), 10)
+        w.close()
+        val saved = s.finish(dl(uri = w.uri), false)
+        assertArrayEquals(bytes(10, 3) + bytes(10), file(saved.uri).readBytes())
+        assertEquals(listOf("movie.mp4"), file(saved.uri).parentFile!!.list()!!.toList())
+    }
+
     @Test fun hidingAddsNoMedia() {
         settings.map["fs.mediaLibrary"] = "hide"
         val w = store.openWork(dl()).also { it.close() }
