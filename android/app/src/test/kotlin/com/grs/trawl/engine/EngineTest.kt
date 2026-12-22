@@ -345,6 +345,58 @@ class EngineTest {
         assertTrue(srv.requests("/rec.bin").any { it.range?.startsWith("bytes=$persisted-") == true })
     }
 
+    /** Runs a download and kills the process just after the file was put in place; returns the id after a restart. */
+    private fun killAfterFinish(path: String, before: () -> Unit = {}): Long {
+        boot()
+        val d = add(path, edit = { AddRequest(it.url, autoStart = false) })
+        before()
+        files.afterFinish = { store.freeze() }
+        runBlocking { engine.start(d.id) }
+        until("finish") { store.frozen }
+        scope.cancel()
+        files.afterFinish = null
+        store = store.copyForRestart()
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        engine = newEngine()
+        return d.id
+    }
+
+    @Test fun `kill between finish and the row update - restart accepts the finished file`() {
+        val res = srv.add("/k.bin", Res(700_000))
+        val id = killAfterFinish("/k.bin")
+        boot()
+        awaitState(id, State.COMPLETED)
+        assertEquals(res.sha, sha("k.bin"))
+        assertTrue(files.exists(engine.row(id)!!.fileUri!!))
+    }
+
+    @Test fun `kill after finish under a numbered name - that file is taken, not the older one of the same size`() {
+        val res = srv.add("/n.bin", Res(700_000))
+        val old = "mem://done/media:Download/n.bin"
+        val id = killAfterFinish("/n.bin") { files.finished[old] = ByteArray(700_000) }
+        boot()
+        awaitState(id, State.COMPLETED)
+        assertEquals("n (1).bin", engine.row(id)!!.finalName)
+        assertEquals(res.sha, sha("n (1).bin"))
+    }
+
+    @Test fun `kill after finish - a file of the wrong size is never accepted`() {
+        srv.add("/w.bin", Res(700_000))
+        val id = killAfterFinish("/w.bin")
+        files.finished["mem://done/media:Download/w.bin"] = ByteArray(699_999)
+        boot()
+        awaitState(id, State.NEEDS_ACTION)
+        assertEquals("FILE_MISSING", engine.row(id)!!.subState)
+    }
+
+    @Test fun `kill after finish of a server without ranges, restarted offline, still completes`() {
+        srv.add("/nr.bin", Res(2_000_000, ranges = false))
+        val id = killAfterFinish("/nr.bin")
+        cond.value = Conditions(online = false, validated = false)
+        boot()
+        awaitState(id, State.COMPLETED)
+    }
+
     @Test fun `speed limit per download slows the transfer`() {
         srv.add("/lim.bin", Res(600_000))
         boot()

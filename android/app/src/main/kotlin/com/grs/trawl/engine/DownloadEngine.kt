@@ -435,7 +435,7 @@ class DownloadEngine(
         // Running downloads that may not go on.
         for ((id, rj) in jobs) {
             val d = rows[id] ?: continue
-            if (rj.stop != null) continue
+            if (rj.stop != null || d.state == State.VERIFYING || d.state == State.MERGING) continue
             val block = Constraints.check(d, c, settings)
             when {
                 block != null -> stopJob(id, Stop(StopKind.CONSTRAINT, block))
@@ -449,6 +449,11 @@ class DownloadEngine(
             .sortedWith(compareByDescending<Download> { it.priority }.thenBy { it.sortIndex }.thenBy { it.queuedAt }.thenBy { it.id })
         for (d0 in cands) {
             var d = d0
+            // Every byte is here: putting the file in place needs no network and no schedule window.
+            if (d.state == State.VERIFYING || d.state == State.MERGING) {
+                if (free > 0) { free--; launchJob(d) }
+                continue
+            }
             val startAt = d.startAt
             if (startAt != null && startAt > now) {
                 if (d.state != State.SCHEDULED) d = transition(d.id, State.SCHEDULED) ?: continue

@@ -97,13 +97,9 @@ class DiskFileStore(
         val dst = forFolder(download.folderUri)
         if (!guard("E-40") { src.exists(uri) }) throw TrawlError("E-40")
         return guard("E-42") {
-            val kids = dst.children(download.folderUri)
-            var name = download.finalName
-            val clash = kids[name.lowercase()]?.takeIf { it != uri }
-            if (clash != null) {
-                if (replace) dst.delete(clash) else name = Names.freeName(name) { it.lowercase() in kids && kids[it.lowercase()] != uri }
-            }
-            val mime = download.mimeType?.takeIf { it.isNotBlank() } ?: Kinds.mimeForExtension(Names.extension(name))
+            val name = finishName(download, replace)
+            if (replace) dst.children(download.folderUri)[name.lowercase()]?.takeIf { it != uri }?.let(dst::delete)
+            val mime = mimeOf(download, name)
             val saved = if (src === dst) {
                 val current = src.name(uri)
                 val moved = if (current == name) uri else src.rename(uri, name)
@@ -113,6 +109,22 @@ class DiskFileStore(
             SavedFile(saved, dst.name(saved) ?: name)
         }
     }
+
+    override fun finishName(download: Download, replace: Boolean): String = guard("E-42") {
+        val kids = forFolder(download.folderUri).children(download.folderUri)
+        fun taken(n: String) = kids[n.lowercase()].let { it != null && it != download.fileUri }
+        if (replace || !taken(download.finalName)) download.finalName else Names.freeName(download.finalName, ::taken)
+    }
+
+    override fun findFinished(download: Download): SavedFile? = guard("E-14") {
+        val dst = forFolder(download.folderUri)
+        val uri = dst.children(download.folderUri)[download.finalName.lowercase()]
+        if (uri == null || download.totalSize < 0 || dst.size(uri) != download.totalSize) return@guard null
+        dst.publish(uri, mimeOf(download, download.finalName)) // the kill may have come between rename and publish
+        SavedFile(uri, dst.name(uri) ?: download.finalName)
+    }
+
+    private fun mimeOf(d: Download, name: String) = d.mimeType?.takeIf { it.isNotBlank() } ?: Kinds.mimeForExtension(Names.extension(name))
 
     override fun import(source: File, download: Download, replace: Boolean): SavedFile {
         val work = openWork(download.copy(fileUri = null, totalSize = -1))

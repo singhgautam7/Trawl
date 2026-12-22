@@ -77,6 +77,18 @@ class DiskFileStoreTest {
         assertArrayEquals(bytes(10, 3).copyOf(5) + bytes(100).copyOf(3) + bytes(10, 3).copyOfRange(8, 10) + bytes(10), file(w.uri).readBytes())
     }
 
+    @Test fun aFinishedFileIsFoundByItsFinalNameOnlyWithTheExpectedSize() {
+        val w = store.openWork(dl())
+        w.writeAt(0, bytes(100), 100); w.close()
+        assertEquals(null, store.findFinished(dl(size = 100, uri = w.uri))) // only the work file is there
+        val saved = store.finish(dl(uri = w.uri), replace = false)
+        assertEquals(saved, store.findFinished(dl(size = 100, uri = w.uri)))
+        assertEquals(null, store.findFinished(dl(size = 101, uri = w.uri)))
+        assertEquals(null, store.findFinished(dl(size = -1, uri = w.uri)))
+        assertEquals("movie (1).mp4", store.finishName(dl(uri = w.uri), replace = false))
+        assertEquals("movie.mp4", store.finishName(dl(uri = w.uri), replace = true))
+    }
+
     @Test fun finishGivesTheRealName() {
         val w = store.openWork(dl())
         w.writeAt(0, bytes(100), 100); w.close()
