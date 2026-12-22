@@ -53,4 +53,15 @@ void main() {
     c.dispose();
     await tester.pump(const Duration(seconds: 5));
   });
+
+  testWidgets('a widget or shortcut asking to add opens the add menu', (tester) async {
+    final (fake, c) = await start(tester, onboarded: true);
+    fake.emit(LaunchEvent(action: LaunchAction(kind: 'add')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Add download'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+    await tester.pump(const Duration(seconds: 5));
+  });
 }

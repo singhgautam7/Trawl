@@ -63,7 +63,8 @@ final launchHandlerProvider = Provider<void>((ref) {
 Future<void> runLaunchAction(BuildContext context, SystemApi system, LaunchAction a) async {
   switch (a.kind) {
     case 'add':
-      openAdd(context, text: a.text, shared: true);
+      // Without text it is a widget or shortcut asking for the add sheet, not a share.
+      openAdd(context, text: a.text, shared: a.text != null);
     case 'addMany':
       final links = (a.text ?? '').split('\n').where((l) => l.trim().isNotEmpty).toList();
       context.push(Routes.addMany, extra: links);
