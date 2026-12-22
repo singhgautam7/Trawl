@@ -1,5 +1,7 @@
 package com.grs.trawl.streams
 
+import java.io.File
+import com.grs.trawl.engine.Constraints
 import com.grs.trawl.data.State
 import com.grs.trawl.engine.resp
 import java.io.ByteArrayOutputStream
@@ -310,6 +312,18 @@ class StreamRunnerTest : StreamRig() {
             assertEquals(at, 6.0, seconds(result(id)), 0.2)
             assertEquals(at, "file://" + result(id).path, row(id).fileUri)
             assertFalse(at, dir(id).exists())
+        }
+    }
+
+    @Test fun aTakenNameFollowsThePersonsChoice() {
+        serveFixtures("/film/v", "vonly")
+        for ((choice, names) in listOf("replace" to listOf("film.mp4"), "number" to listOf("film (1).mp4", "film.mp4"))) {
+            folder.listFiles()!!.forEach { it.delete() }
+            File(folder, "film.mp4").writeText("old")
+            val id = add("/film/v/index.m3u8", "film.mp4") { it.copy(overrides = "name," + Constraints.DUPLICATE + choice) }
+            done(id)
+            assertEquals(choice, names, saved())
+            assertEquals(choice, 6.0, seconds(result(id)), 0.2)
         }
     }
 

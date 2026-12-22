@@ -130,19 +130,27 @@ class DiskFileStore(
         if (!guard("E-40") { src.exists(uri) }) throw TrawlError("E-40")
         return guard("E-42") {
             val name = finishName(download, replace)
-            if (replace) dst.children(download.folderUri)[name.lowercase()]?.takeIf { it != uri }?.let(dst::delete)
+            val old = if (replace) dst.children(download.folderUri)[name.lowercase()]?.takeIf { it != uri } else null
             val mime = mimeOf(download, name)
             fun copyOver(): String {
                 val note = copyNote(uri).also { copying.mkdirs() }
-                val head = "$uri\n${download.folderUri}\n$name"
+                // The file being replaced goes only when the new one is whole, so that one is written beside it first.
+                val first = if (old == null) name else "$name.trawlpart"
+                val head = "$uri\n${download.folderUri}\n$first"
                 note.writeText(head)
-                val made = copyTo(src, uri, dst, download.folderUri, name, mime) { note.writeText("$head\n$it") }
+                var made = copyTo(src, uri, dst, download.folderUri, first, mime) { note.writeText("$head\n$it") }
+                if (old != null) {
+                    dst.delete(old)
+                    made = dst.rename(made, name) ?: throw TrawlError("E-42")
+                    dst.publish(made, mime)
+                }
                 src.delete(uri)
                 note.delete()
                 return made
             }
             val saved = if (src === dst) {
                 val current = src.name(uri)
+                old?.let(dst::delete) // the new file is whole already
                 val moved = if (current == name) uri else src.rename(uri, name)
                 if (moved != null) { src.publish(moved, mime); moved } else copyOver()
             } else copyOver()

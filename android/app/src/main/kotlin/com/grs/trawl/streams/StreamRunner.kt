@@ -122,7 +122,7 @@ class StreamRunner(
 
     private inner class Run(var d: Download, val host: RunnerHost) {
         val dir = dirOf(d.id)
-        val placing = Placing(files, dir)
+        val placing = Placing(files, dir, Constraints.duplicate(d, settings) == "replace")
         lateinit var ctx: RequestContext
         lateinit var url: HttpUrl
         val rows = ConcurrentHashMap<Long, Segment>()

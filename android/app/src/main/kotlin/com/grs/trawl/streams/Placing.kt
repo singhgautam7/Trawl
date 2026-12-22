@@ -13,7 +13,7 @@ class Placed(val file: SavedFile, val size: Long)
  * Writes finished files to their place so that a kill at any moment leaves neither a second file nor a half one.
  * A small note per output, in the download's private folder, says which file is being written and how far it got.
  */
-internal class Placing(private val files: FileStore, private val dir: File) {
+internal class Placing(private val files: FileStore, private val dir: File, private val replace: Boolean = false) {
     private class Note(val state: String, val uri: String, val name: String, val size: Long)
 
     private fun file(key: String) = File(dir, "$PREFIX$key")
@@ -59,13 +59,13 @@ internal class Placing(private val files: FileStore, private val dir: File) {
             it.length()
         }
         val named = d.copy(fileUri = work.uri)
-        val name = files.finishName(named, false)
+        val name = files.finishName(named, replace)
         write(key, Note(READY, work.uri, name, size))
         return finish(key, named.copy(finalName = name), size)
     }
 
     private fun finish(key: String, d: Download, size: Long): Placed {
-        val saved = files.finish(d, false)
+        val saved = files.finish(d, replace)
         write(key, Note(DONE, saved.uri, saved.name, size))
         return Placed(saved, size)
     }

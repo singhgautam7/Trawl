@@ -309,6 +309,25 @@ class DiskFileStoreTest {
         }
     }
 
+    @Test fun replaceKeepsTheOldFileUntilTheCopyIsWhole() {
+        val disk = FileVolume(root)
+        var fail = true
+        val target = object : Volume by disk {
+            override fun publish(uri: String, mime: String) { if (fail) throw IOException("refused") }
+        }
+        val s = DiskFileStore(ApplicationProvider.getApplicationContext(), settings, tmp.newFolder("w2"), media = target, local = disk, mounts = { "" })
+        val dir = File(root, "Download/Trawl/Videos").apply { mkdirs() }
+        File(dir, "movie.mp4").writeBytes(bytes(7))
+        val own = tmp.newFile("w.trawlpart").apply { writeBytes(bytes(100)) }
+        val d = dl(uri = "file://${own.path}")
+        assertEquals("E-60", code { s.finish(d, true) })
+        assertArrayEquals(bytes(7), File(dir, "movie.mp4").readBytes())
+        fail = false
+        assertEquals("movie.mp4", s.finish(d, true).name)
+        assertEquals(listOf("movie.mp4"), dir.list()!!.toList())
+        assertArrayEquals(bytes(100), File(dir, "movie.mp4").readBytes())
+    }
+
     @Test fun hidingAddsNoMedia() {
         settings.map["fs.mediaLibrary"] = "hide"
         val w = store.openWork(dl()).also { it.close() }
