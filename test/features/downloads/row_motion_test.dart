@@ -150,7 +150,12 @@ void main() {
         await pumpScreen(t, const DownloadsPage(), fake: f, level: level);
         f.update([1, 2], (r) => row(r.id, DlState.completed, completedAt: 1000));
         await run(t, 250);
-        expect(find.byIcon(Icons.check_rounded, skipOffstage: true).evaluate().length >= 2, level != MotionLevel.off);
+        final check = inRow('file-1.mp4', find.byIcon(Icons.check_rounded));
+        expect(check, level == MotionLevel.off ? findsNothing : findsOneWidget);
+        if (level != MotionLevel.off) {
+          final fades = t.widgetList<FadeTransition>(find.ancestor(of: check, matching: find.byType(FadeTransition)));
+          expect(fades.every((f) => f.opacity.value == 1), isTrue, reason: 'the check is solid well before its hold ends');
+        }
         await run(t);
         expect(find.byType(DownloadRow), findsNWidgets(2));
         expect(find.byType(DownloadBar), findsNothing);

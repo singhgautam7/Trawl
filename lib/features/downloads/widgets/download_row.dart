@@ -258,7 +258,7 @@ class _TileState extends State<_Tile> {
         MotionLevel.off => null,
       },
       grow: expressive,
-      child: FileTypeTile(kind: toneKind(widget.row), icon: _check ? Icons.check_rounded : null),
+      child: FileTypeTile(kind: toneKind(widget.row), done: _check),
     );
   }
 }

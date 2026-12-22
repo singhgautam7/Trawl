@@ -63,6 +63,12 @@ class _RowSwapState extends State<RowSwap> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final old = _old;
     final moving = old != null;
+    // The fade is over early, so a spring's long tail never leaves the new child pale.
+    final fade = moving
+        ? _c!.drive(CurveTween(
+            curve: Interval(0, (TrawlMotion.fxFast.inMilliseconds / _c!.duration!.inMilliseconds).clamp(0.0, 1.0)),
+          ))
+        : kAlwaysCompleteAnimation;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -73,13 +79,13 @@ class _RowSwapState extends State<RowSwap> with SingleTickerProviderStateMixin {
             left: 0,
             right: 0,
             child: IgnorePointer(
-              child: ExcludeSemantics(child: FadeTransition(opacity: ReverseAnimation(_c!), child: old)),
+              child: ExcludeSemantics(child: FadeTransition(opacity: ReverseAnimation(fade), child: old)),
             ),
           ),
         KeyedSubtree(
           key: ValueKey(widget.tag),
           child: FadeTransition(
-            opacity: moving ? _c! : kAlwaysCompleteAnimation,
+            opacity: fade,
             child: ScaleTransition(
               scale: moving && widget.grow
                   ? _c!.drive(Tween(begin: 0.6, end: 1.0).chain(CurveTween(curve: TrawlMotion.defaultCurve)))

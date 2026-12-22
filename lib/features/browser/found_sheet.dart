@@ -113,7 +113,13 @@ AddSpec withStream(AddSpec s, StreamChoice choice) => AddSpec(
 
 /// What a row calls the file: its quality, or what kind it is.
 String foundLabel(FoundItem i) =>
-    i.quality ?? (i.hasVideo == false && i.hasAudio == true ? 'Audio only' : kindName(i.kind));
+    i.quality ?? (i.hasVideo == false && i.hasAudio == true ? 'Audio only' : _fileName(i.url) ?? kindName(i.kind));
+
+/// The link's own file name, for a direct file with no quality to show.
+String? _fileName(String url) {
+  final name = Uri.tryParse(url)?.pathSegments.lastOrNull ?? '';
+  return RegExp(r'\.\w{2,5}$').hasMatch(name) && !name.endsWith('.m3u8') && !name.endsWith('.mpd') ? name : null;
+}
 
 String _foundLine(FoundItem i) => [
   if (i.size > 0) formatBytes(i.size),
@@ -345,8 +351,8 @@ class FoundRow extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(item.isProtected ? 'Protected video' : label, style: theme.textTheme.titleMedium),
-                        Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+                        Text(item.isProtected ? 'Protected video' : label, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+                        if (item.title != label) Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
                         if (line.isNotEmpty)
                           Text(line, style: small.copyWith(color: on ? cs.onSecondaryContainer : cs.onSurfaceVariant)),
                       ],

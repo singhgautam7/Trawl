@@ -22,28 +22,29 @@ class FileTypeTile extends StatelessWidget {
   final FileKind kind;
   final double size;
 
-  /// Overrides the kind's glyph (a check on a finished row, for one).
-  final IconData? icon;
+  /// Shows a check in the finished colours instead of the kind.
+  final bool done;
 
   const FileTypeTile({
     super.key,
     required this.kind,
     this.size = 40,
-    this.icon,
+    this.done = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final tone = context.trawl.tone(kind);
+    final t = context.trawl;
+    final tone = t.tone(kind);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: tone.bg,
+        color: done ? t.completedContainer : tone.bg,
         borderRadius: TrawlShape.mediumR,
       ),
       child: ExcludeSemantics(
-        child: Icon(icon ?? fileKindIcon(kind), color: tone.fg, size: size / 2),
+        child: Icon(done ? Icons.check_rounded : fileKindIcon(kind), color: done ? t.completed : tone.fg, size: size / 2),
       ),
     );
   }
