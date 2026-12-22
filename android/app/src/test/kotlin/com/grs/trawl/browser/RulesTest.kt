@@ -3,9 +3,6 @@ package com.grs.trawl.browser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import androidx.test.core.app.ApplicationProvider
-import okhttp3.OkHttp
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -14,9 +11,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class RulesTest {
-    // In the app, androidx.startup does this; the public suffix list is an asset.
-    @Before fun suffixList() = OkHttp.initialize(ApplicationProvider.getApplicationContext())
-
     private fun rules(vararg lines: String) = RuleSet().add(sequenceOf("[Adblock Plus 2.0]", *lines))
 
     private fun RuleSet.blocks(url: String, page: String = "news.example", type: Int = ReqType.SCRIPT) =

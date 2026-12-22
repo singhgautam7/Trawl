@@ -3,6 +3,10 @@ package com.grs.trawl.browser
 import com.grs.trawl.engine.TrawlError
 import com.grs.trawl.files.Kinds
 import com.grs.trawl.streams.refuseProtected
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** One thing found on a page. [stream] is "hls" or "dash". */
@@ -68,6 +72,24 @@ class Finder(private val extraTypes: Set<String> = emptySet()) {
         return item
     }
 
+    /**
+     * A message from the page script: `[{"u": address, "t": video|audio|link}]`, or `{"t": "encrypted"}` when
+     * the player asks for a key. The page can send anything through the same door, so it is read as untrusted.
+     */
+    fun fromScript(message: String): List<Found> {
+        if (message.length > MAX_MESSAGE) return emptyList()
+        val entries = runCatching { Json.parseToJsonElement(message) as? JsonArray }.getOrNull() ?: return emptyList()
+        return entries.take(100).mapNotNull { e ->
+            val o = e as? JsonObject ?: return@mapNotNull null
+            fun text(key: String) = (o[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            when (val tag = text("t")) {
+                "encrypted" -> { protect(); null }
+                "video", "audio", "link" -> text("u")?.let { offer(it, tag) }
+                else -> null
+            }
+        }
+    }
+
     /** The text of a playlist that was found: marks protection and takes its variants out of the list. */
     @Synchronized
     fun playlist(url: String, text: String) {
@@ -127,6 +149,7 @@ class Finder(private val extraTypes: Set<String> = emptySet()) {
 
     companion object {
         private const val MAX_ITEMS = 300
+        private const val MAX_MESSAGE = 64 * 1024
         const val MAX_URL = 4096
         private const val MAX_TITLE = 200
         private val FILES = "zip rar 7z gz tgz xz bz2 iso apk xapk apks exe msi dmg deb pdf epub mobi doc docx xls xlsx ppt pptx torrent srt vtt ass".split(' ').toSet()

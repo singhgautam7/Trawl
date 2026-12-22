@@ -77,6 +77,16 @@ class FinderTest {
         assertEquals(listOf("https://a.test/b.mp4"), f.list(minSize = 102_400).map { it.url })
     }
 
+    @Test fun whatThePageSaysIsNotTrusted() {
+        val f = Finder()
+        for (bad in listOf("", "nonsense", "{}", "[1,null,\"x\"]", """[{"t":"video","u":5}]""", """[{"t":"video","u":"file:///a.mp4"}]""", """[{"t":"boss","u":"https://a.test/a.mp4"}]""", "[" + " ".repeat(70_000) + "]")) {
+            assertTrue(bad.take(40), f.fromScript(bad).isEmpty())
+        }
+        assertEquals(1, f.fromScript("""[{"t":"audio","u":"https://a.test/get?x=1"}]""").size)
+        f.fromScript("""[{"t":"encrypted"}]""")
+        assertTrue(f.list().single().isProtected)
+    }
+
     @Test fun youTubeIsNotSupported() {
         val f = Finder()
         assertNull(f.offer("https://rr1.googlevideo.com/videoplayback.mp4"))

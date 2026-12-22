@@ -63,6 +63,7 @@ class Blocker(
     suspend fun reload() = writing.withLock { read() }
 
     private suspend fun read() = withContext(Dispatchers.IO) {
+        Domains.site("example.com") // loads the suffix list here, not on the first request
         own = RuleSet().add(settings.string("ad.custom").lineSequence())
         val on = db.blockLists().enabled()
         val set = RuleSet()
@@ -168,7 +169,7 @@ class Blocker(
 /** Keeps the lists that are on up to date, on Wi-Fi. */
 class ListUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val blocker = source?.invoke() ?: return Result.retry()
+        val blocker = source?.invoke(applicationContext) ?: return Result.retry()
         return if (blocker.update() == null) Result.success() else Result.retry()
     }
 
@@ -176,7 +177,7 @@ class ListUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWo
         private const val NAME = "blockListUpdate"
 
         /** Set by `installBrowser`, which runs in every process WorkManager can start. */
-        @Volatile var source: (suspend () -> Blocker)? = null
+        @Volatile var source: (suspend (Context) -> Blocker)? = null
 
         fun schedule(context: Context, on: Boolean, days: Long) {
             val work = WorkManager.getInstance(context)

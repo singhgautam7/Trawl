@@ -41,7 +41,12 @@ class Req(url: String, host: String, pageHost: String, val type: Int) {
     val url = url.lowercase()
     val host = host.lowercase()
     val pageHost = pageHost.lowercase()
-    val thirdParty: Boolean by lazy { this.pageHost.isNotEmpty() && Domains.site(this.host) != Domains.site(this.pageHost) }
+    val thirdParty: Boolean by lazy {
+        val page = this.pageHost
+        val own = this.host
+        // A parent or child of the page is its own without asking the suffix list.
+        page.isNotEmpty() && page != own && !page.endsWith(".$own") && !own.endsWith(".$page") && Domains.site(own) != Domains.site(page)
+    }
 }
 
 object Domains {
