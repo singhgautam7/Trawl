@@ -5,6 +5,7 @@ import com.grs.trawl.data.Segment
 import com.grs.trawl.data.State
 import com.grs.trawl.data.StreamPlan
 import com.grs.trawl.engine.Live
+import com.grs.trawl.engine.LiveParts
 import com.grs.trawl.torrent.TorrentStates
 import java.net.URI
 import kotlinx.serialization.json.Json
@@ -72,6 +73,7 @@ object Rows {
             scheduled = d.scheduled, errorId = errorId, errorArgs = (args - "errorId" - "why").ifEmpty { null },
             waitReason = waitReason(d, args["why"]), queuePos = queuePos?.toLong(), retryAt = d.retryAt, startAt = d.startAt,
             completedAt = d.completedAt, mime = d.mimeType, torrent = TorrentStates.of(d),
+            fill = if (d.state == State.DOWNLOADING || d.state == State.PAUSED) LiveParts.fill(d.id) else null,
         )
     }
 

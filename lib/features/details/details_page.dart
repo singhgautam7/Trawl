@@ -456,6 +456,8 @@ class _BodyState extends ConsumerState<_Body> {
     }
     return [
       top,
+      if (view == _View.active && d.parts.length > 1 && ref.watch(settingProvider('ui.showParts')) != false)
+        PartsList(parts: d.parts, running: running),
       if (view == _View.done) ..._doneSections(context, row, t) else ...[
         _section('File', [
           KV('Folder', softPath(d.folderLabel)),

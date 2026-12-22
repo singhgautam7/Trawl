@@ -11,6 +11,8 @@ import com.grs.trawl.data.DownloadType
 import com.grs.trawl.data.State
 import com.grs.trawl.data.StreamPlan
 import com.grs.trawl.data.activeNameKey
+import com.grs.trawl.engine.LiveParts
+import com.grs.trawl.engine.Slice
 import com.grs.trawl.engine.AddRequest
 import com.grs.trawl.engine.Constraints
 import com.grs.trawl.engine.Prober
@@ -125,8 +127,8 @@ class DownloadsChannel(private val context: Context, private val core: suspend (
         val plan = if (d.type == DownloadType.HTTP) null else c.db.segments().plan(id)
         DlDetails(
             row = mapped(c, d), url = d.url, folderLabel = runCatching { c.files.label(d.folderUri) }.getOrDefault(""),
-            parts = c.store.parts(id).map {
-                PartInfo(it.idx.toLong(), it.start, it.end, (it.offset - it.start).coerceAtLeast(0), running && !it.done)
+            parts = (LiveParts.of(id)?.takeIf { running } ?: c.store.parts(id).map { Slice(it.idx, it.start, it.end, it.offset, it.done) }).map {
+                PartInfo(it.idx.toLong(), it.start, it.end, (it.pos - it.start).coerceAtLeast(0), running && !it.done, if (running) it.speed else 0)
             },
             tracks = if (d.type == DownloadType.HTTP) emptyList() else Rows.tracks(c.db.segments().all(id), plan),
             quality = plan?.qualityLabel, // Until the file is there, the name may still be the link's.

@@ -73,6 +73,9 @@ class HttpRunner(
         @Volatile var retries = retries
         @Volatile var badRange = 0
         @Volatile var rejected = 0
+        /** For [Slice.speed]. */
+        var tickPos = pos
+        var speed = 0.0
     }
 
     private class Attempt {
@@ -291,6 +294,7 @@ class HttpRunner(
                 val bytes = total.get()
                 val inst = (bytes - lastBytes) * 1000.0 / (now - lastTick).coerceAtLeast(1)
                 speed = if (speed < 0) inst else speed * 0.7 + inst * 0.3
+                share((now - lastTick).coerceAtLeast(1))
                 lastTick = now; lastBytes = bytes
                 val size = d.totalSize
                 val sp = speed.toLong()
@@ -314,7 +318,21 @@ class HttpRunner(
             } catch (e: IOException) {
                 throw classifyLocal(e)
             }
+            share()
             host.checkpoint(snap, bytes)
+        }
+
+        /** Shows where every part is. After a tick of [ms], with the speed of each. */
+        suspend fun share(ms: Long = 0) = mutex.withLock {
+            LiveParts.put(d.id, d.totalSize, parts.map { p ->
+                val pos = p.pos.get()
+                if (ms > 0) {
+                    val inst = (pos - p.tickPos) * 1000.0 / ms
+                    p.speed = if (p.speed == 0.0) inst else p.speed * 0.7 + inst * 0.3
+                    p.tickPos = pos
+                }
+                Slice(p.idx, p.start, p.end, pos, p.done, if (p.done) 0 else p.speed.toLong())
+            })
         }
 
         suspend fun snapshot(): List<Part> = mutex.withLock {

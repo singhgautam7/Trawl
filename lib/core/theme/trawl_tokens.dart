@@ -43,6 +43,8 @@ class TrawlTokens extends ThemeExtension<TrawlTokens> {
     required this.completed,
     required this.completedContainer,
     required this.onCompletedContainer,
+    required this.parts,
+    required this.partsPaused,
     required this.types,
   });
 
@@ -52,6 +54,10 @@ class TrawlTokens extends ThemeExtension<TrawlTokens> {
   final Color completed;
   final Color completedContainer;
   final Color onCompletedContainer;
+
+  /// The tint behind a row for its finished ranges, while it downloads and while it is paused.
+  final Color parts;
+  final Color partsPaused;
 
   /// Indexed by [FileKind.index].
   final List<FileTone> types;
@@ -65,6 +71,8 @@ class TrawlTokens extends ThemeExtension<TrawlTokens> {
     completed: Color(0xFF446813),
     completedContainer: Color(0xFFDFEEC6),
     onCompletedContainer: Color(0xFF274300),
+    parts: Color.fromRGBO(178, 79, 0, .08),
+    partsPaused: Color.fromRGBO(111, 96, 85, .08),
     types: [
       FileTone(Color(0xFF6D3BD7), Color(0xFFEEE4FF), Color(0xFF8C5DF7)),
       FileTone(Color(0xFFB4136D), Color(0xFFFFE0E9), Color(0xFFDC3A8C)),
@@ -86,6 +94,8 @@ class TrawlTokens extends ThemeExtension<TrawlTokens> {
     completed: Color(0xFFA9D473),
     completedContainer: Color(0xFF3C452F),
     onCompletedContainer: Color(0xFFD9E8C0),
+    parts: Color.fromRGBO(232, 147, 98, .10),
+    partsPaused: Color.fromRGBO(173, 162, 156, .10),
     types: [
       FileTone(Color(0xFFD0BCFF), Color(0xFF453F53), Color(0xFFC6AFFF)),
       FileTone(Color(0xFFFFB0CD), Color(0xFF553B44), Color(0xFFFF9EC4)),
@@ -114,6 +124,8 @@ class TrawlTokens extends ThemeExtension<TrawlTokens> {
       completed: l(completed, other.completed),
       completedContainer: l(completedContainer, other.completedContainer),
       onCompletedContainer: l(onCompletedContainer, other.onCompletedContainer),
+      parts: l(parts, other.parts),
+      partsPaused: l(partsPaused, other.partsPaused),
       types: [
         for (var i = 0; i < types.length; i++)
           FileTone.lerp(types[i], other.types[i], t)

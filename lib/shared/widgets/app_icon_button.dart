@@ -46,6 +46,7 @@ class AppIconButton extends StatelessWidget {
     this.tooltip = true,
     this.iconTurns,
     this.animateColor = false,
+    this.onTint = false,
     super.key,
   });
 
@@ -84,12 +85,15 @@ class AppIconButton extends StatelessWidget {
   /// History's filter to apply tick). Off snaps.
   final bool animateColor;
 
+  /// Sits on a tinted row: the neutral disc is one shade stronger.
+  final bool onTint;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final disabled = onPressed == null;
     final (Color bg, Color fg) = switch (kind) {
-      AppIconButtonKind.standard => (cs.surfaceContainerHigh, cs.onSurface),
+      AppIconButtonKind.standard => (onTint ? cs.surfaceContainerHighest : cs.surfaceContainerHigh, cs.onSurface),
       AppIconButtonKind.tonal => (cs.secondaryContainer, cs.onSecondaryContainer),
       AppIconButtonKind.filled => (cs.primary, cs.onPrimary),
       AppIconButtonKind.plain => (Colors.transparent, cs.onSurfaceVariant),

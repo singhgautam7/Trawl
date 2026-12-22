@@ -39,6 +39,19 @@ String formatPair(int done, int total) {
   return '${_num(d / _pow(u), fine: u >= 3)} of ${_num(total / _pow(u), fine: u >= 3)} ${_units[u]}';
 }
 
+/// Part of a file: "0 to 738 MB", "738 MB to 1.48 GB", "2.21 to 2.95 GB". Gigabytes keep two decimals, as parts are close.
+String formatRange(int from, int to) {
+  (String, String) one(int v) {
+    final u = _unitFor(v.toDouble());
+    final n = v / _pow(u);
+    return (u >= 3 ? n.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '') : _num(n, fine: false), _units[u]);
+  }
+
+  final (a, ua) = one(from);
+  final (b, ub) = one(to);
+  return from == 0 || ua == ub ? '$a to $b $ub' : '$a $ua to $b $ub';
+}
+
 /// "8.4 MB/s", or "67 Mbit/s" when [bits] is on.
 String formatSpeed(int bytesPerSec, {bool bits = false}) {
   final v = bytesPerSec < 0 ? 0 : bytesPerSec;

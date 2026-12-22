@@ -183,6 +183,8 @@ class DownloadEngine(
             rows[d.id] = n
             persist(d.id)
         }
+        // A paused row shows its finished ranges before anything runs.
+        for (d in rows.values) if (d.type == DownloadType.HTTP && d.state == State.PAUSED) LiveParts.putSaved(d.id, d.totalSize, store.parts(d.id))
         publishAll()
         wake.trySend(Unit)
     }
@@ -425,6 +427,7 @@ class DownloadEngine(
             }
         } ?: return
         write { store.checkpoint(n, emptyList()) }
+        LiveParts.forget(id)
         publish(n)
     }
 
@@ -737,6 +740,7 @@ class DownloadEngine(
             log(id, "start") { "${d.type} ${redact(d.url)}" }
             runner.run(d, JobHost(id))
             if (d.type != DownloadType.TORRENT) moveFinished(id) // torrents move themselves
+            LiveParts.forget(id)
             val done = transition(id, State.COMPLETED, force = true) { it.copy(completedAt = clock(), retryCount = 0, recovered = false) }
             stat(id, bytes0, start, done = true, failed = false)
             if (done != null) {
@@ -855,6 +859,7 @@ class DownloadEngine(
         }
         d.fileUri?.let { if (d.completedAt == null || d.removeFile) runCatching { files.delete(it) } }
         before.remove(d.id)
+        LiveParts.forget(d.id)
         write { store.delete(d.id) }
         _removed.tryEmit(d.id)
         _counts.value = computeCounts()

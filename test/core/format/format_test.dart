@@ -74,4 +74,13 @@ void main() {
     expect(countWord(2, 'file'), '2 files');
     expect(countWord(2, 'entry', plural: 'entries'), '2 entries');
   });
+
+  test('a range of a file says its unit once when it can', () {
+    const mb = 1 << 20, gb = 1 << 30;
+    expect(formatRange(0, 738 * mb), '0 to 738 MB');
+    expect(formatRange(738 * mb, (1.48 * gb).round()), '738 MB to 1.48 GB');
+    expect(formatRange((2.21 * gb).round(), (2.95 * gb).round()), '2.21 to 2.95 GB');
+    expect(formatRange((5.16 * gb).round(), (5.9 * gb).round()), '5.16 to 5.9 GB');
+    expect(formatRange(10 * gb, 20 * gb), '10 to 20 GB');
+  });
 }

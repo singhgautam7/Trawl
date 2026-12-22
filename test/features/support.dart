@@ -49,6 +49,7 @@ List<DlRow> boardRows() => [
       startAt: r.startAt,
       completedAt: r.completedAt,
       mime: r.mime,
+      fill: r.fill,
     ),
 ];
 

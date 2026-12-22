@@ -10,10 +10,13 @@ import 'app_icon_button.dart';
 enum StateButtonKind { pause, resume, fix, open, add }
 
 class StateButton extends StatelessWidget {
-  const StateButton({super.key, required this.kind, required this.onPressed});
+  const StateButton({super.key, required this.kind, required this.onPressed, this.onTint = false});
 
   final StateButtonKind kind;
   final VoidCallback? onPressed;
+
+  /// As in [AppIconButton].
+  final bool onTint;
 
   /// Height of the Fix pill.
   static const double fixHeight = 32;
@@ -46,6 +49,7 @@ class StateButton extends StatelessWidget {
             ? AppIconButtonKind.tonal
             : AppIconButtonKind.standard,
         onPressed: onPressed,
+        onTint: onTint,
         animateColor: true,
       );
     }

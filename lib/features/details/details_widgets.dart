@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/channel/api.g.dart';
 import '../../core/data/downloads.dart';
 import '../../core/format/format.dart';
+import '../../core/settings/settings_store.dart';
 import '../../core/theme/app_theme.dart' hide FileKind;
 import '../../core/theme/app_theme.dart' as th show FileKind;
 import '../../core/utils/locale_font.dart';
@@ -14,6 +15,8 @@ import '../../shared/widgets/app_icon_button.dart';
 import '../../shared/widgets/download_bar.dart';
 import '../../shared/widgets/file_type_tile.dart' show fileKindIcon;
 import '../../shared/widgets/part_map.dart';
+import '../../shared/widgets/trawl_list.dart';
+import '../add/kit.dart' show group, sectionHeader;
 
 /// 56 dp tile with the kind's tone, radius 16 (the header of every details page).
 class BigKindTile extends StatelessWidget {
@@ -142,6 +145,80 @@ class PartsBlock extends StatelessWidget {
       children: [
         Semantics(label: partsLine(f), child: ExcludeSemantics(child: PartMap(parts: f))),
         Text(partsLine(f), style: Theme.of(context).textTheme.bodySmall!.copyWith(color: cs.onSurfaceVariant)),
+      ],
+    );
+  }
+}
+
+/// Range, percent and speed of each part (HANDOFF rule 17), in file order.
+class PartsList extends ConsumerStatefulWidget {
+  const PartsList({super.key, required this.parts, required this.running});
+  final List<PartInfo> parts;
+  final bool running;
+
+  static const int few = 8;
+
+  @override
+  ConsumerState<PartsList> createState() => _PartsListState();
+}
+
+class _PartsListState extends ConsumerState<PartsList> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final base = Theme.of(context).textTheme.bodyMedium!.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    final quiet = base.copyWith(color: cs.onSurfaceVariant);
+    final strong = base.copyWith(fontWeight: FontWeight.w600);
+    final bits = ref.watch(settingProvider('ui.speedUnit')) == 'bits';
+    final f = partFractions(widget.parts);
+
+    Widget line(int i) {
+      final p = widget.parts[i];
+      final done = f[i] >= 1;
+      final range = formatRange(p.start, p.end + 1);
+      final percent = '${(f[i] * 100).floor()}%';
+      final right = done ? 'Done' : (!widget.running ? 'Paused' : (p.speed > 0 ? formatSpeed(p.speed, bits: bits) : 'Waiting'));
+      return Semantics(
+        label: 'Part ${i + 1}, $range, $percent, $right',
+        excludeSemantics: true,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.lg, vertical: TrawlSpace.sm),
+            child: Row(
+              spacing: TrawlSpace.md,
+              children: [
+                ConstrainedBox(constraints: BoxConstraints(minWidth: widget.parts.length > 9 ? 20 : 12), child: Text('${i + 1}', style: strong)),
+                Expanded(child: Text(range, style: quiet, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                ConstrainedBox(constraints: const BoxConstraints(minWidth: 40), child: Text(percent, style: quiet, textAlign: TextAlign.end)),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 64),
+                  child: Text(right, style: strong.copyWith(color: p.speed > 0 && !done ? cs.onSurface : cs.onSurfaceVariant), textAlign: TextAlign.end),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final n = widget.parts.length;
+    final shown = _all || n <= PartsList.few ? n : PartsList.few;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        sectionHeader('Parts'),
+        AnimatedSize(
+          duration: TrawlMotion.of(context, TrawlMotion.reflow),
+          curve: TrawlMotion.curveEffects,
+          alignment: Alignment.topCenter,
+          child: group([
+            for (var i = 0; i < shown; i++) line(i),
+            if (shown < n) TrawlListRow(minHeight: 48, title: 'Show all', onTap: () => setState(() => _all = true)),
+          ]),
+        ),
       ],
     );
   }

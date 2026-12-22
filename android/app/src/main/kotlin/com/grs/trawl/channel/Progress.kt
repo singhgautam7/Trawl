@@ -1,6 +1,7 @@
 package com.grs.trawl.channel
 
 import com.grs.trawl.engine.Live
+import com.grs.trawl.engine.LiveParts
 import com.grs.trawl.torrent.TorrentStates
 
 /**
@@ -48,7 +49,7 @@ class ProgressBatcher {
         if (due.isEmpty()) return null
         pending -= due.toSet()
         val items = due.sorted().mapNotNull { latest[it] }
-            .map { DlProgress(it.id, it.doneBytes, it.speed, it.etaSec, it.permille.toLong(), TorrentStates.live[it.id]) }
+            .map { DlProgress(it.id, it.doneBytes, it.speed, it.etaSec, it.permille.toLong(), TorrentStates.live[it.id], LiveParts.fill(it.id)) }
         return ProgressEvent(items, latest.values.sumOf { it.speed })
     }
 

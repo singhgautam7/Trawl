@@ -7,6 +7,7 @@ import 'package:trawl/app/routes.dart';
 import 'package:trawl/core/channel/api.g.dart';
 import 'package:trawl/core/settings/settings_store.dart';
 import 'package:trawl/features/details/details_routes.dart';
+import 'package:trawl/features/details/details_widgets.dart' show PartsList;
 import 'package:trawl/features/details/fix_sheet.dart';
 import 'package:trawl/features/details/refresh_link_sheet.dart';
 import 'package:trawl/features/details/sign_in_sheet.dart';
@@ -46,8 +47,8 @@ DlDetails _details(
   httpCode: http,
 );
 
-List<PartInfo> _parts(List<double> f) => [
-  for (final (i, v) in f.indexed) PartInfo(index: i, start: i * 100, end: (i + 1) * 100, done: (v * 100).round(), active: v < 1),
+List<PartInfo> _parts(List<double> f, {int each = 100}) => [
+  for (final (i, v) in f.indexed) PartInfo(index: i, start: i * each, end: (i + 1) * each - 1, done: (v * each).round(), active: v < 1, speed: v < 1 ? ((1.5 - i / 20) * 1024 * 1024).round() : 0),
 ];
 
 TrackInfo _track(String role, String label, int bytes, int done, int total, [int fill = 100]) => TrackInfo(
@@ -74,7 +75,7 @@ Future<Rig> _page(WidgetTester t, Brightness b, int id, DlDetails Function(DlRow
 void main() {
   goldenScreen('details', (t, b) => _page(t, b, 1, (r) => _details(
     r,
-    parts: _parts([1, .88, .71, .64, .52, .47, .44, .38]),
+    parts: _parts([1, .88, .71, .64, .52, .47, .44, .38], each: 791886234),
     sum: '2561fa5551a8a570d8cc062647fadc0793f9de1ee16603328cbd20f2b7ce1ffa',
   )));
 
@@ -132,4 +133,17 @@ void main() {
   goldenScreen('refresh_link', (t, b) => sheet(t, b, (c) => showRefreshLinkSheet(c, 4)));
   goldenScreen('refresh_link_done', (t, b) => sheet(t, b, (c) => showRefreshLinkSheet(c, 6)));
   goldenScreen('sign_in', (t, b) => sheet(t, b, (c) => showSignInSheet(c, 9)));
+
+  testWidgets('the parts list shows 8 parts, then all of them; one part has no list', (t) async {
+    await _page(t, Brightness.light, 1, (r) => _details(r, parts: _parts(List.filled(11, .5), each: 1 << 20)), size: const Size(360, 1600));
+    expect(find.text('7 to 8 MB'), findsOneWidget);
+    expect(find.text('10 to 11 MB'), findsNothing);
+    await t.tap(find.text('Show all'));
+    await settle(t, 600);
+    expect(find.text('10 to 11 MB'), findsOneWidget);
+    expect(find.text('Show all'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await _page(t, Brightness.light, 1, (r) => _details(r, parts: _parts([.5])));
+    expect(find.byType(PartsList), findsNothing);
+  });
 }

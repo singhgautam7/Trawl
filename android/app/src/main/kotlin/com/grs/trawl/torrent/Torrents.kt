@@ -8,6 +8,7 @@ import com.grs.trawl.data.Download
 import com.grs.trawl.data.DownloadType
 import com.grs.trawl.data.State
 import com.grs.trawl.data.Torrent
+import com.grs.trawl.engine.LiveParts
 import com.grs.trawl.engine.Constraints
 import com.grs.trawl.engine.Live
 import com.grs.trawl.engine.RunnerHost
@@ -265,7 +266,11 @@ internal class Torrents(private val context: Context, val core: Core) {
                 if (checking) host.setState(State.VERIFYING) else if (settled) host.setState(State.DOWNLOADING)
                 if (settled) settledDone = done
                 val speed = status.downloadPayloadRate().toLong()
-                if (done != seen || checking) { seen = done; movedAt = now() }
+                if (done != seen || checking) {
+                    seen = done
+                    movedAt = now()
+                    cellsOf(handle, handle.status(TorrentHandle.QUERY_PIECES))?.let { LiveParts.putCells(id, it) }
+                }
                 val quiet = status.numPeers() == 0 && now() - movedAt >= times.quietMs
                 TorrentStates.live[id] = live(status, t, total, gettingInfo = false, quiet = quiet)
                 if (row.totalSize != total) host.update { it.copy(totalSize = total) }
@@ -305,6 +310,12 @@ internal class Torrents(private val context: Context, val core: Core) {
         )
     }
 
+    private fun cellsOf(handle: TorrentHandle, status: TorrentStatus): ByteArray? {
+        if (!status.hasMetadata()) return null
+        val pieces = status.pieces()
+        return cells(handle.torrentFile().numPieces()) { it < pieces.size() && pieces.getBit(it) }
+    }
+
     /** Writes resume data and what a paused row still shows. */
     suspend fun save(id: Long, handle: TorrentHandle) {
         val hash = dao.get(id)?.infoHash ?: return
@@ -312,11 +323,7 @@ internal class Torrents(private val context: Context, val core: Core) {
         if (!handle.isValid) return
         val status = handle.status(TorrentHandle.QUERY_PIECES)
         val done = if (status.hasMetadata()) handle.fileProgress(TorrentHandle.PIECE_GRANULARITY).joinToString(",") else ""
-        val cells = if (status.hasMetadata()) {
-            val pieces = status.pieces()
-            val n = handle.torrentFile().numPieces()
-            cells(n) { it < pieces.size() && pieces.getBit(it) }
-        } else null
+        val cells = cellsOf(handle, status)
         edit(id) {
             it.copy(
                 resume = data ?: it.resume, uploaded = maxOf(it.uploaded, status.allTimeUpload()),
@@ -603,6 +610,7 @@ internal class Torrents(private val context: Context, val core: Core) {
             if (d.state.holdsSlot) continue
             val l = TorrentStates.idle(ratio = ratio(t.uploaded, d.totalSize), seedRatio = if (limits(t).enabled) limits(t).ratio else 0.0)
             TorrentStates.live.putIfAbsent(d.id, l.copy(sharing = t.sharing))
+            t.cells?.takeIf { LiveParts.fill(d.id) == null }?.let { LiveParts.putCells(d.id, it) }
             if (t.sharing) TorrentStates.sharing[d.id] = limits(t).wifiOnly
             Graph.events.touch(d.id)
         }

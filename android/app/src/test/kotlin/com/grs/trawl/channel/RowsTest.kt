@@ -3,6 +3,8 @@ package com.grs.trawl.channel
 import com.grs.trawl.data.Download
 import com.grs.trawl.data.State
 import com.grs.trawl.engine.Live
+import com.grs.trawl.engine.LiveParts
+import com.grs.trawl.engine.Slice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -22,6 +24,16 @@ class RowsTest {
         assertEquals(FileKind.COMPRESSED, running.kind)
         val paused = Rows.row(d(1, State.PAUSED), live, null)
         assertEquals(listOf(250L, 0L, 250L, -1L), listOf(paused.doneBytes, paused.speed, paused.percent, paused.etaSec))
+    }
+
+    @Test fun onlyARunningOrPausedRowShowsItsFinishedRanges() {
+        LiveParts.put(1, 1000, listOf(Slice(0, 0, 499, 500, true), Slice(1, 500, 999, 600, false)))
+        for (s in State.entries.filter { it != State.REMOVED }) {
+            val fill = Rows.row(d(1, s), null, null).fill?.toList()
+            assertEquals(s.name, if (s == State.DOWNLOADING || s == State.PAUSED) listOf(0, 6000) else null, fill)
+        }
+        LiveParts.forget(1)
+        assertNull(Rows.row(d(1, State.PAUSED), null, null).fill)
     }
 
     @Test fun errorsAndWaitReasons() {

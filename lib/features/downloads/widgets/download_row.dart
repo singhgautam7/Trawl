@@ -23,6 +23,7 @@ import '../../torrent/torrent_pill.dart';
 import '../downloads_commands.dart';
 import '../downloads_state.dart';
 import 'item_sheet.dart';
+import 'parts_tint.dart';
 import 'row_motion.dart';
 import 'row_text.dart';
 
@@ -157,7 +158,7 @@ class _RowBody extends StatelessWidget {
   Widget _build(BuildContext context, bool check, bool closing) {
     final mode = closing ? DownloadBarMode.done : barMode(row);
     final top = compact ? TrawlSpace.sm : DownloadRow.top;
-    return ConstrainedBox(
+    final body = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: DownloadRow.minHeight),
       child: Padding(
         padding: const EdgeInsets.only(left: TrawlSpace.lg, right: TrawlSpace.xs),
@@ -195,11 +196,15 @@ class _RowBody extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    AppIconButton(
-                      icon: Icons.more_vert_rounded,
-                      semanticLabel: 'More actions',
-                      size: 36,
-                      onPressed: () => showItemSheet(context, row.id),
+                    Consumer(
+                      builder: (context, ref, _) => AppIconButton(
+                        icon: Icons.more_vert_rounded,
+                        semanticLabel: 'More actions',
+                        size: 36,
+                        onTint: ref.watch(tintedProvider(row.id)),
+                        animateColor: true,
+                        onPressed: () => showItemSheet(context, row.id),
+                      ),
                     ),
                     _StateAction(row: row),
                   ],
@@ -210,6 +215,7 @@ class _RowBody extends StatelessWidget {
         ),
       ),
     );
+    return Stack(children: [Positioned.fill(child: PartsTint(row: row)), body]);
   }
 }
 
@@ -411,7 +417,7 @@ class _RowWordsState extends ConsumerState<_RowWords> {
   @override
   Widget build(BuildContext context) {
     final r = widget.row;
-    final p = ref.watch(progressProvider(r.id)) ?? DlProgress(id: r.id, doneBytes: r.doneBytes, speed: r.speed, etaSec: r.etaSec, percent: r.percent);
+    final p = ref.watch(progressProvider(r.id)) ?? DlProgress(id: r.id, doneBytes: r.doneBytes, speed: r.speed, etaSec: r.etaSec, percent: r.percent, fill: r.fill);
     final bits = ref.watch(settingProvider('ui.speedUnit')) == 'bits';
     final progress = (ref.watch(settingProvider('ui.progressText')) as String?) ?? 'both';
     final t = rowText(r, p, bits: bits, progress: progress);
@@ -440,7 +446,11 @@ class _RowWordsState extends ConsumerState<_RowWords> {
             AnimatedValueText(
               value: p.speed.toDouble(),
               text: t.speed!,
-              style: style.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600),
+              style: style.copyWith(
+                // The tint takes contrast from the primary.
+                color: isTinted(r, p.fill) ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
         ],
       ),
@@ -491,7 +501,13 @@ class _StateActionState extends State<_StateAction> {
         semanticLabel: 'Cancel',
         onPressed: () => cmd.removeWithUndo([id], deleteFile: false),
       ),
-      RowButton.pause => StateButton(kind: StateButtonKind.pause, onPressed: () => cmd.pause([id])),
+      RowButton.pause => Consumer(
+        builder: (context, ref, _) => StateButton(
+          kind: StateButtonKind.pause,
+          onTint: ref.watch(tintedProvider(id)),
+          onPressed: () => cmd.pause([id]),
+        ),
+      ),
       RowButton.resume => StateButton(kind: StateButtonKind.resume, onPressed: () => cmd.start([id])),
       RowButton.open => StateButton(kind: StateButtonKind.open, onPressed: () => cmd.open(id)),
       RowButton.stopSharing => tonal(Icons.stop_rounded, 'Stop sharing', () => cmd.stopSharing(id)),

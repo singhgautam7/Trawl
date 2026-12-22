@@ -101,4 +101,14 @@ void main() {
       expect(bad, isEmpty, reason: bad.join('\n'));
     });
   }
+
+  test('the parts tints equal the board', () {
+    final css = File('specs/design/Trawl-project/trawl-tokens.css').readAsStringSync();
+    for (final (mode, tok) in [('light', TrawlTokens.light), ('dark', TrawlTokens.dark)]) {
+      final block = RegExp('\\[data-mode="$mode"\\]\\{(.*?)\\n\\}', dotAll: true).firstMatch(css)!.group(1)!;
+      String of(Color c) => 'rgba(${(c.r * 255).round()},${(c.g * 255).round()},${(c.b * 255).round()},${c.a.toStringAsFixed(2).substring(1)})';
+      expect(block, contains('--t-parts:${of(tok.parts)};'));
+      expect(block, contains('--t-parts-paused:${of(tok.partsPaused)};'));
+    }
+  });
 }

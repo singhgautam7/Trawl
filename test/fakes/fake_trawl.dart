@@ -32,6 +32,7 @@ DlRow _row(
   int? completedAt,
   bool wifiOnly = false,
   bool canResume = true,
+  List<int>? fill,
 }) => DlRow(
   id: id,
   type: type,
@@ -52,6 +53,7 @@ DlRow _row(
   waitReason: waitReason,
   queuePos: queuePos,
   completedAt: completedAt,
+  fill: fill == null ? null : Int32List.fromList(fill),
 );
 
 int _today(int h, int m) {
@@ -70,6 +72,8 @@ List<DlRow> sampleRows() => [
     speed: (8.4 * _mb).round(),
     eta: 240,
     percent: 627,
+    // The parts of board I1. The first gap is too small to see.
+    fill: const [0, 2350, 2500, 3388, 3750, 4550, 5000, 5650, 6250, 6838, 7500, 8050, 8750, 9225],
     host: 'releases.ubuntu.com',
   ),
   _row(
@@ -114,6 +118,7 @@ List<DlRow> sampleRows() => [
     total: (2.3 * _gb).round(),
     done: 640 * _mb,
     percent: 271,
+    fill: const [0, 1100, 2500, 3250, 5000, 5550, 7500, 7800],
     host: 'data.example.net',
   ),
   _row(

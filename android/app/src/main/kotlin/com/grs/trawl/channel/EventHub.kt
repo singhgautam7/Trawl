@@ -116,7 +116,7 @@ class EventHub(private val scope: CoroutineScope) {
             val row = Rows.row(d, progress.live(id), positions[id])
             // While it runs, a checkpoint changes only the numbers: that is progress, not a changed row.
             val shape = if (!d.state.holdsSlot) row else row.copy(
-                doneBytes = 0, speed = 0, etaSec = 0, percent = 0, torrent = row.torrent?.copy(peers = 0, seeds = 0, upSpeed = 0, ratio = 0.0),
+                doneBytes = 0, speed = 0, etaSec = 0, percent = 0, fill = null, torrent = row.torrent?.copy(peers = 0, seeds = 0, upSpeed = 0, ratio = 0.0),
             )
             if (sent.put(id, shape) != shape) changed += row
         }

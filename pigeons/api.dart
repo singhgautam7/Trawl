@@ -63,7 +63,7 @@ class DlRow {
     required this.totalBytes, required this.doneBytes, required this.speed, required this.etaSec,
     required this.percent, required this.addedAt, required this.host, required this.canResume,
     required this.wifiOnly, required this.scheduled, this.errorId, this.errorArgs, this.waitReason,
-    this.queuePos, this.retryAt, this.startAt, this.completedAt, this.mime, this.torrent,
+    this.queuePos, this.retryAt, this.startAt, this.completedAt, this.mime, this.torrent, this.fill,
   });
   final int id;
   final DlType type;
@@ -101,17 +101,25 @@ class DlRow {
   final int? completedAt;
   final String? mime;
   final TorrentLive? torrent;
+
+  /// What is finished, for the tint behind the row while it downloads or is paused. A web download has
+  /// from, to, from, to in 1/10000 of the file; a torrent has up to 48 cells of 0 to 100. Null when there is
+  /// nothing to show: a single part, an unknown size, no bytes yet.
+  final Int32List? fill;
 }
 
 /// Only what changes while bytes move.
 class DlProgress {
-  DlProgress({required this.id, required this.doneBytes, required this.speed, required this.etaSec, required this.percent, this.torrent});
+  DlProgress({required this.id, required this.doneBytes, required this.speed, required this.etaSec, required this.percent, this.torrent, this.fill});
   final int id;
   final int doneBytes;
   final int speed;
   final int etaSec;
   final int percent;
   final TorrentLive? torrent;
+
+  /// As in [DlRow].
+  final Int32List? fill;
 }
 
 class DlCounts {
@@ -209,12 +217,15 @@ class CommandResult {
 }
 
 class PartInfo {
-  PartInfo({required this.index, required this.start, required this.end, required this.done, required this.active});
+  PartInfo({required this.index, required this.start, required this.end, required this.done, required this.active, required this.speed});
   final int index;
   final int start;
   final int end;
   final int done;
   final bool active;
+
+  /// Bytes per second, 0 while it waits for a connection.
+  final int speed;
 }
 
 /// Pieces of a stream, squeezed into at most 48 cells of 0 to 100.

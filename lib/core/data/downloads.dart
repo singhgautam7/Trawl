@@ -114,7 +114,7 @@ final progressProvider = Provider.family<DlProgress?, int>((ref, id) {
   final r = ref.watch(rowProvider(id));
   return r == null
       ? null
-      : DlProgress(id: id, doneBytes: r.doneBytes, speed: r.speed, etaSec: r.etaSec, percent: r.percent, torrent: r.torrent);
+      : DlProgress(id: id, doneBytes: r.doneBytes, speed: r.speed, etaSec: r.etaSec, percent: r.percent, torrent: r.torrent, fill: r.fill);
 });
 
 class CountsNotifier extends Notifier<DlCounts> {

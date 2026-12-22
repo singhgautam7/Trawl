@@ -491,6 +491,7 @@ class DlRow {
     this.completedAt,
     this.mime,
     this.torrent,
+    this.fill,
   });
 
   int id;
@@ -547,6 +548,11 @@ class DlRow {
 
   TorrentLive? torrent;
 
+  /// What is finished, for the tint behind the row while it downloads or is paused. A web download has
+  /// from, to, from, to in 1/10000 of the file; a torrent has up to 48 cells of 0 to 100. Null when there is
+  /// nothing to show: a single part, an unknown size, no bytes yet.
+  Int32List? fill;
+
   List<Object?> _toList() {
     return <Object?>[
       id,
@@ -573,6 +579,7 @@ class DlRow {
       completedAt,
       mime,
       torrent,
+      fill,
     ];
   }
 
@@ -606,6 +613,7 @@ class DlRow {
       completedAt: result[21] as int?,
       mime: result[22] as String?,
       torrent: result[23] as TorrentLive?,
+      fill: result[24] as Int32List?,
     );
   }
 
@@ -618,7 +626,7 @@ class DlRow {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) && _deepEquals(type, other.type) && _deepEquals(state, other.state) && _deepEquals(kind, other.kind) && _deepEquals(name, other.name) && _deepEquals(totalBytes, other.totalBytes) && _deepEquals(doneBytes, other.doneBytes) && _deepEquals(speed, other.speed) && _deepEquals(etaSec, other.etaSec) && _deepEquals(percent, other.percent) && _deepEquals(addedAt, other.addedAt) && _deepEquals(host, other.host) && _deepEquals(canResume, other.canResume) && _deepEquals(wifiOnly, other.wifiOnly) && _deepEquals(scheduled, other.scheduled) && _deepEquals(errorId, other.errorId) && _deepEquals(errorArgs, other.errorArgs) && _deepEquals(waitReason, other.waitReason) && _deepEquals(queuePos, other.queuePos) && _deepEquals(retryAt, other.retryAt) && _deepEquals(startAt, other.startAt) && _deepEquals(completedAt, other.completedAt) && _deepEquals(mime, other.mime) && _deepEquals(torrent, other.torrent);
+    return _deepEquals(id, other.id) && _deepEquals(type, other.type) && _deepEquals(state, other.state) && _deepEquals(kind, other.kind) && _deepEquals(name, other.name) && _deepEquals(totalBytes, other.totalBytes) && _deepEquals(doneBytes, other.doneBytes) && _deepEquals(speed, other.speed) && _deepEquals(etaSec, other.etaSec) && _deepEquals(percent, other.percent) && _deepEquals(addedAt, other.addedAt) && _deepEquals(host, other.host) && _deepEquals(canResume, other.canResume) && _deepEquals(wifiOnly, other.wifiOnly) && _deepEquals(scheduled, other.scheduled) && _deepEquals(errorId, other.errorId) && _deepEquals(errorArgs, other.errorArgs) && _deepEquals(waitReason, other.waitReason) && _deepEquals(queuePos, other.queuePos) && _deepEquals(retryAt, other.retryAt) && _deepEquals(startAt, other.startAt) && _deepEquals(completedAt, other.completedAt) && _deepEquals(mime, other.mime) && _deepEquals(torrent, other.torrent) && _deepEquals(fill, other.fill);
   }
 
   @override
@@ -627,7 +635,7 @@ class DlRow {
 
   @override
   String toString() {
-    return 'DlRow(id: $id, type: $type, state: $state, kind: $kind, name: $name, totalBytes: $totalBytes, doneBytes: $doneBytes, speed: $speed, etaSec: $etaSec, percent: $percent, addedAt: $addedAt, host: $host, canResume: $canResume, wifiOnly: $wifiOnly, scheduled: $scheduled, errorId: $errorId, errorArgs: $errorArgs, waitReason: $waitReason, queuePos: $queuePos, retryAt: $retryAt, startAt: $startAt, completedAt: $completedAt, mime: $mime, torrent: $torrent)';
+    return 'DlRow(id: $id, type: $type, state: $state, kind: $kind, name: $name, totalBytes: $totalBytes, doneBytes: $doneBytes, speed: $speed, etaSec: $etaSec, percent: $percent, addedAt: $addedAt, host: $host, canResume: $canResume, wifiOnly: $wifiOnly, scheduled: $scheduled, errorId: $errorId, errorArgs: $errorArgs, waitReason: $waitReason, queuePos: $queuePos, retryAt: $retryAt, startAt: $startAt, completedAt: $completedAt, mime: $mime, torrent: $torrent, fill: $fill)';
   }
 }
 
@@ -640,6 +648,7 @@ class DlProgress {
     required this.etaSec,
     required this.percent,
     this.torrent,
+    this.fill,
   });
 
   int id;
@@ -654,6 +663,9 @@ class DlProgress {
 
   TorrentLive? torrent;
 
+  /// As in [DlRow].
+  Int32List? fill;
+
   List<Object?> _toList() {
     return <Object?>[
       id,
@@ -662,6 +674,7 @@ class DlProgress {
       etaSec,
       percent,
       torrent,
+      fill,
     ];
   }
 
@@ -677,6 +690,7 @@ class DlProgress {
       etaSec: result[3]! as int,
       percent: result[4]! as int,
       torrent: result[5] as TorrentLive?,
+      fill: result[6] as Int32List?,
     );
   }
 
@@ -689,7 +703,7 @@ class DlProgress {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) && _deepEquals(doneBytes, other.doneBytes) && _deepEquals(speed, other.speed) && _deepEquals(etaSec, other.etaSec) && _deepEquals(percent, other.percent) && _deepEquals(torrent, other.torrent);
+    return _deepEquals(id, other.id) && _deepEquals(doneBytes, other.doneBytes) && _deepEquals(speed, other.speed) && _deepEquals(etaSec, other.etaSec) && _deepEquals(percent, other.percent) && _deepEquals(torrent, other.torrent) && _deepEquals(fill, other.fill);
   }
 
   @override
@@ -698,7 +712,7 @@ class DlProgress {
 
   @override
   String toString() {
-    return 'DlProgress(id: $id, doneBytes: $doneBytes, speed: $speed, etaSec: $etaSec, percent: $percent, torrent: $torrent)';
+    return 'DlProgress(id: $id, doneBytes: $doneBytes, speed: $speed, etaSec: $etaSec, percent: $percent, torrent: $torrent, fill: $fill)';
   }
 }
 
@@ -1210,6 +1224,7 @@ class PartInfo {
     required this.end,
     required this.done,
     required this.active,
+    required this.speed,
   });
 
   int index;
@@ -1222,6 +1237,9 @@ class PartInfo {
 
   bool active;
 
+  /// Bytes per second, 0 while it waits for a connection.
+  int speed;
+
   List<Object?> _toList() {
     return <Object?>[
       index,
@@ -1229,6 +1247,7 @@ class PartInfo {
       end,
       done,
       active,
+      speed,
     ];
   }
 
@@ -1243,6 +1262,7 @@ class PartInfo {
       end: result[2]! as int,
       done: result[3]! as int,
       active: result[4]! as bool,
+      speed: result[5]! as int,
     );
   }
 
@@ -1255,7 +1275,7 @@ class PartInfo {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(index, other.index) && _deepEquals(start, other.start) && _deepEquals(end, other.end) && _deepEquals(done, other.done) && _deepEquals(active, other.active);
+    return _deepEquals(index, other.index) && _deepEquals(start, other.start) && _deepEquals(end, other.end) && _deepEquals(done, other.done) && _deepEquals(active, other.active) && _deepEquals(speed, other.speed);
   }
 
   @override
@@ -1264,7 +1284,7 @@ class PartInfo {
 
   @override
   String toString() {
-    return 'PartInfo(index: $index, start: $start, end: $end, done: $done, active: $active)';
+    return 'PartInfo(index: $index, start: $start, end: $end, done: $done, active: $active, speed: $speed)';
   }
 }
 

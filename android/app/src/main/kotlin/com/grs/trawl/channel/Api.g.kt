@@ -638,7 +638,13 @@ data class DlRow (
   val startAt: Long? = null,
   val completedAt: Long? = null,
   val mime: String? = null,
-  val torrent: TorrentLive? = null
+  val torrent: TorrentLive? = null,
+  /**
+   * What is finished, for the tint behind the row while it downloads or is paused. A web download has
+   * from, to, from, to in 1/10000 of the file; a torrent has up to 48 cells of 0 to 100. Null when there is
+   * nothing to show: a single part, an unknown size, no bytes yet.
+   */
+  val fill: IntArray? = null
 )
  {
   companion object {
@@ -667,7 +673,8 @@ data class DlRow (
       val completedAt = pigeonVar_list[21] as Long?
       val mime = pigeonVar_list[22] as String?
       val torrent = pigeonVar_list[23] as TorrentLive?
-      return DlRow(id, type, state, kind, name, totalBytes, doneBytes, speed, etaSec, percent, addedAt, host, canResume, wifiOnly, scheduled, errorId, errorArgs, waitReason, queuePos, retryAt, startAt, completedAt, mime, torrent)
+      val fill = pigeonVar_list[24] as IntArray?
+      return DlRow(id, type, state, kind, name, totalBytes, doneBytes, speed, etaSec, percent, addedAt, host, canResume, wifiOnly, scheduled, errorId, errorArgs, waitReason, queuePos, retryAt, startAt, completedAt, mime, torrent, fill)
     }
   }
   fun toList(): List<Any?> {
@@ -696,6 +703,7 @@ data class DlRow (
       completedAt,
       mime,
       torrent,
+      fill,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -706,7 +714,7 @@ data class DlRow (
       return true
     }
     val other = other as DlRow
-    return ApiPigeonUtils.deepEquals(this.id, other.id) && ApiPigeonUtils.deepEquals(this.type, other.type) && ApiPigeonUtils.deepEquals(this.state, other.state) && ApiPigeonUtils.deepEquals(this.kind, other.kind) && ApiPigeonUtils.deepEquals(this.name, other.name) && ApiPigeonUtils.deepEquals(this.totalBytes, other.totalBytes) && ApiPigeonUtils.deepEquals(this.doneBytes, other.doneBytes) && ApiPigeonUtils.deepEquals(this.speed, other.speed) && ApiPigeonUtils.deepEquals(this.etaSec, other.etaSec) && ApiPigeonUtils.deepEquals(this.percent, other.percent) && ApiPigeonUtils.deepEquals(this.addedAt, other.addedAt) && ApiPigeonUtils.deepEquals(this.host, other.host) && ApiPigeonUtils.deepEquals(this.canResume, other.canResume) && ApiPigeonUtils.deepEquals(this.wifiOnly, other.wifiOnly) && ApiPigeonUtils.deepEquals(this.scheduled, other.scheduled) && ApiPigeonUtils.deepEquals(this.errorId, other.errorId) && ApiPigeonUtils.deepEquals(this.errorArgs, other.errorArgs) && ApiPigeonUtils.deepEquals(this.waitReason, other.waitReason) && ApiPigeonUtils.deepEquals(this.queuePos, other.queuePos) && ApiPigeonUtils.deepEquals(this.retryAt, other.retryAt) && ApiPigeonUtils.deepEquals(this.startAt, other.startAt) && ApiPigeonUtils.deepEquals(this.completedAt, other.completedAt) && ApiPigeonUtils.deepEquals(this.mime, other.mime) && ApiPigeonUtils.deepEquals(this.torrent, other.torrent)
+    return ApiPigeonUtils.deepEquals(this.id, other.id) && ApiPigeonUtils.deepEquals(this.type, other.type) && ApiPigeonUtils.deepEquals(this.state, other.state) && ApiPigeonUtils.deepEquals(this.kind, other.kind) && ApiPigeonUtils.deepEquals(this.name, other.name) && ApiPigeonUtils.deepEquals(this.totalBytes, other.totalBytes) && ApiPigeonUtils.deepEquals(this.doneBytes, other.doneBytes) && ApiPigeonUtils.deepEquals(this.speed, other.speed) && ApiPigeonUtils.deepEquals(this.etaSec, other.etaSec) && ApiPigeonUtils.deepEquals(this.percent, other.percent) && ApiPigeonUtils.deepEquals(this.addedAt, other.addedAt) && ApiPigeonUtils.deepEquals(this.host, other.host) && ApiPigeonUtils.deepEquals(this.canResume, other.canResume) && ApiPigeonUtils.deepEquals(this.wifiOnly, other.wifiOnly) && ApiPigeonUtils.deepEquals(this.scheduled, other.scheduled) && ApiPigeonUtils.deepEquals(this.errorId, other.errorId) && ApiPigeonUtils.deepEquals(this.errorArgs, other.errorArgs) && ApiPigeonUtils.deepEquals(this.waitReason, other.waitReason) && ApiPigeonUtils.deepEquals(this.queuePos, other.queuePos) && ApiPigeonUtils.deepEquals(this.retryAt, other.retryAt) && ApiPigeonUtils.deepEquals(this.startAt, other.startAt) && ApiPigeonUtils.deepEquals(this.completedAt, other.completedAt) && ApiPigeonUtils.deepEquals(this.mime, other.mime) && ApiPigeonUtils.deepEquals(this.torrent, other.torrent) && ApiPigeonUtils.deepEquals(this.fill, other.fill)
   }
 
   override fun hashCode(): Int {
@@ -735,10 +743,11 @@ data class DlRow (
     result = 31 * result + ApiPigeonUtils.deepHash(this.completedAt)
     result = 31 * result + ApiPigeonUtils.deepHash(this.mime)
     result = 31 * result + ApiPigeonUtils.deepHash(this.torrent)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.fill)
     return result
   }
   override fun toString(): String {
-    return "DlRow(id=$id, type=$type, state=$state, kind=$kind, name=$name, totalBytes=$totalBytes, doneBytes=$doneBytes, speed=$speed, etaSec=$etaSec, percent=$percent, addedAt=$addedAt, host=$host, canResume=$canResume, wifiOnly=$wifiOnly, scheduled=$scheduled, errorId=$errorId, errorArgs=$errorArgs, waitReason=$waitReason, queuePos=$queuePos, retryAt=$retryAt, startAt=$startAt, completedAt=$completedAt, mime=$mime, torrent=$torrent)"
+    return "DlRow(id=$id, type=$type, state=$state, kind=$kind, name=$name, totalBytes=$totalBytes, doneBytes=$doneBytes, speed=$speed, etaSec=$etaSec, percent=$percent, addedAt=$addedAt, host=$host, canResume=$canResume, wifiOnly=$wifiOnly, scheduled=$scheduled, errorId=$errorId, errorArgs=$errorArgs, waitReason=$waitReason, queuePos=$queuePos, retryAt=$retryAt, startAt=$startAt, completedAt=$completedAt, mime=$mime, torrent=$torrent, fill=${fill?.contentToString()})"
   }
 }
 
@@ -753,7 +762,9 @@ data class DlProgress (
   val speed: Long,
   val etaSec: Long,
   val percent: Long,
-  val torrent: TorrentLive? = null
+  val torrent: TorrentLive? = null,
+  /** As in [DlRow]. */
+  val fill: IntArray? = null
 )
  {
   companion object {
@@ -764,7 +775,8 @@ data class DlProgress (
       val etaSec = pigeonVar_list[3] as Long
       val percent = pigeonVar_list[4] as Long
       val torrent = pigeonVar_list[5] as TorrentLive?
-      return DlProgress(id, doneBytes, speed, etaSec, percent, torrent)
+      val fill = pigeonVar_list[6] as IntArray?
+      return DlProgress(id, doneBytes, speed, etaSec, percent, torrent, fill)
     }
   }
   fun toList(): List<Any?> {
@@ -775,6 +787,7 @@ data class DlProgress (
       etaSec,
       percent,
       torrent,
+      fill,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -785,7 +798,7 @@ data class DlProgress (
       return true
     }
     val other = other as DlProgress
-    return ApiPigeonUtils.deepEquals(this.id, other.id) && ApiPigeonUtils.deepEquals(this.doneBytes, other.doneBytes) && ApiPigeonUtils.deepEquals(this.speed, other.speed) && ApiPigeonUtils.deepEquals(this.etaSec, other.etaSec) && ApiPigeonUtils.deepEquals(this.percent, other.percent) && ApiPigeonUtils.deepEquals(this.torrent, other.torrent)
+    return ApiPigeonUtils.deepEquals(this.id, other.id) && ApiPigeonUtils.deepEquals(this.doneBytes, other.doneBytes) && ApiPigeonUtils.deepEquals(this.speed, other.speed) && ApiPigeonUtils.deepEquals(this.etaSec, other.etaSec) && ApiPigeonUtils.deepEquals(this.percent, other.percent) && ApiPigeonUtils.deepEquals(this.torrent, other.torrent) && ApiPigeonUtils.deepEquals(this.fill, other.fill)
   }
 
   override fun hashCode(): Int {
@@ -796,10 +809,11 @@ data class DlProgress (
     result = 31 * result + ApiPigeonUtils.deepHash(this.etaSec)
     result = 31 * result + ApiPigeonUtils.deepHash(this.percent)
     result = 31 * result + ApiPigeonUtils.deepHash(this.torrent)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.fill)
     return result
   }
   override fun toString(): String {
-    return "DlProgress(id=$id, doneBytes=$doneBytes, speed=$speed, etaSec=$etaSec, percent=$percent, torrent=$torrent)"
+    return "DlProgress(id=$id, doneBytes=$doneBytes, speed=$speed, etaSec=$etaSec, percent=$percent, torrent=$torrent, fill=${fill?.contentToString()})"
   }
 }
 
@@ -1223,7 +1237,9 @@ data class PartInfo (
   val start: Long,
   val end: Long,
   val done: Long,
-  val active: Boolean
+  val active: Boolean,
+  /** Bytes per second, 0 while it waits for a connection. */
+  val speed: Long
 )
  {
   companion object {
@@ -1233,7 +1249,8 @@ data class PartInfo (
       val end = pigeonVar_list[2] as Long
       val done = pigeonVar_list[3] as Long
       val active = pigeonVar_list[4] as Boolean
-      return PartInfo(index, start, end, done, active)
+      val speed = pigeonVar_list[5] as Long
+      return PartInfo(index, start, end, done, active, speed)
     }
   }
   fun toList(): List<Any?> {
@@ -1243,6 +1260,7 @@ data class PartInfo (
       end,
       done,
       active,
+      speed,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -1253,7 +1271,7 @@ data class PartInfo (
       return true
     }
     val other = other as PartInfo
-    return ApiPigeonUtils.deepEquals(this.index, other.index) && ApiPigeonUtils.deepEquals(this.start, other.start) && ApiPigeonUtils.deepEquals(this.end, other.end) && ApiPigeonUtils.deepEquals(this.done, other.done) && ApiPigeonUtils.deepEquals(this.active, other.active)
+    return ApiPigeonUtils.deepEquals(this.index, other.index) && ApiPigeonUtils.deepEquals(this.start, other.start) && ApiPigeonUtils.deepEquals(this.end, other.end) && ApiPigeonUtils.deepEquals(this.done, other.done) && ApiPigeonUtils.deepEquals(this.active, other.active) && ApiPigeonUtils.deepEquals(this.speed, other.speed)
   }
 
   override fun hashCode(): Int {
@@ -1263,10 +1281,11 @@ data class PartInfo (
     result = 31 * result + ApiPigeonUtils.deepHash(this.end)
     result = 31 * result + ApiPigeonUtils.deepHash(this.done)
     result = 31 * result + ApiPigeonUtils.deepHash(this.active)
+    result = 31 * result + ApiPigeonUtils.deepHash(this.speed)
     return result
   }
   override fun toString(): String {
-    return "PartInfo(index=$index, start=$start, end=$end, done=$done, active=$active)"
+    return "PartInfo(index=$index, start=$start, end=$end, done=$done, active=$active, speed=$speed)"
   }
 }
 
