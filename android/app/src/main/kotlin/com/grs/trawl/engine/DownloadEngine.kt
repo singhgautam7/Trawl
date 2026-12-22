@@ -69,6 +69,8 @@ class AddRequest(
     val allowBadCert: Boolean = false,
     val batchId: Long? = null,
     val mimeType: String? = null,
+    /** The person's choice for this file when the name is taken: replace, number or skip. Null follows `fs.duplicate`. */
+    val duplicate: String? = null,
 )
 
 const val PRIORITY_HIGH = 1
@@ -142,7 +144,7 @@ class DownloadEngine(
         @Volatile var stop: Stop? = null
     }
 
-    private enum class StopKind { PAUSE, CONSTRAINT, BUMP, SCHEDULE, NETWORK, REMOVE }
+    private enum class StopKind { PAUSE, CONSTRAINT, BUMP, SCHEDULE, NETWORK, REMOVE, HOLD }
     private class Stop(val kind: StopKind, val block: Block? = null)
 
     // ── start and recovery ───────────────────────────────────────────────────
@@ -240,7 +242,7 @@ class DownloadEngine(
         val now = clock()
         val raw = r.name?.takeIf { it.isNotBlank() } ?: namePicker(NameInput(emptyList(), r.url, r.url, r.mimeType, null))
         val folder = r.folderUri ?: files.folderFor(r.kind)
-        val dup = settings.string("fs.duplicate")
+        val dup = r.duplicate ?: settings.string("fs.duplicate")
         val auto = r.autoStart ?: settings.bool("dl.autoStart")
         val top = settings.string("q.addPosition") == "top"
         val order = rows.values.map { it.sortIndex }.let { if (top) (it.minOrNull() ?: 0) - 1 else (it.maxOrNull() ?: 0) + 1 }
@@ -259,7 +261,7 @@ class DownloadEngine(
                     activeName = key(folder, name), mimeType = r.mimeType, kind = r.kind, expectedHashType = r.expectedHashType, expectedHash = r.expectedHash,
                     priority = r.priority, sortIndex = order, queuedAt = now, addedAt = now, lastProgressAt = now, userAgent = r.userAgent,
                     maxParts = r.maxParts, speedLimit = r.speedLimit, wifiOnly = r.wifiOnly, scheduled = r.scheduled, startAt = r.startAt,
-                    allowHtml = r.allowHtml, allowBadCert = r.allowBadCert, batchId = r.batchId, overrides = listOfNotNull("name".takeIf { r.name != null }, "hash".takeIf { r.expectedHash != null }).joinToString(",").ifEmpty { null },
+                    allowHtml = r.allowHtml, allowBadCert = r.allowBadCert, batchId = r.batchId, overrides = listOfNotNull("name".takeIf { r.name != null }, "hash".takeIf { r.expectedHash != null }, r.duplicate?.let { Constraints.DUPLICATE + it }).joinToString(",").ifEmpty { null },
                 )
             }
         }
@@ -287,7 +289,7 @@ class DownloadEngine(
     suspend fun pause(id: Long) {
         val d = rows[id] ?: return
         if (jobs[id] != null) stopJob(id, Stop(StopKind.PAUSE))
-        else if (d.state in setOf(State.QUEUED, State.SCHEDULED, State.WAITING_NETWORK, State.WAITING_SLOT, State.RETRYING)) transition(id, State.PAUSED, null, null)
+        else if (d.state in setOf(State.QUEUED, State.SCHEDULED, State.WAITING_NETWORK, State.WAITING_SLOT, State.RETRYING, State.VERIFYING, State.MERGING)) transition(id, State.PAUSED, null, null)
     }
 
     suspend fun pauseAll() = rows.values.filter { it.state.isActive && it.state != State.PAUSED && it.state != State.NEEDS_ACTION }.forEach { pause(it.id) }
@@ -399,6 +401,24 @@ class DownloadEngine(
         runCatching { files.finish(d.copy(finalName = files.freeName(d.folderUri, old, emptySet())), false) }
     }
 
+    @Volatile private var held = false
+    val isHeld get() = held
+
+    /**
+     * Android will not keep the process working (refused foreground start, `onTimeout`, a start in the background):
+     * running downloads go back to waiting with their progress, and nothing starts until [release].
+     */
+    fun hold() {
+        held = true
+        for (id in jobs.keys.toList()) stopJob(id, Stop(StopKind.HOLD))
+    }
+
+    /** The app is on screen, a job or service is up, or the person tapped Continue. */
+    fun release() {
+        held = false
+        wake.trySend(Unit)
+    }
+
     // ── dispatcher ───────────────────────────────────────────────────────────
 
     private suspend fun loop() {
@@ -437,7 +457,7 @@ class DownloadEngine(
         // Running downloads that may not go on.
         for ((id, rj) in jobs) {
             val d = rows[id] ?: continue
-            if (rj.stop != null || d.state == State.VERIFYING || d.state == State.MERGING) continue
+            if (rj.stop != null) continue
             val block = Constraints.check(d, c, settings)
             when {
                 block != null -> stopJob(id, Stop(StopKind.CONSTRAINT, block))
@@ -451,6 +471,7 @@ class DownloadEngine(
             .sortedWith(compareByDescending<Download> { it.priority }.thenBy { it.sortIndex }.thenBy { it.queuedAt }.thenBy { it.id })
         for (d0 in cands) {
             var d = d0
+            if (held) continue
             // Every byte is here: putting the file in place needs no network and no schedule window.
             if (d.state == State.VERIFYING || d.state == State.MERGING) {
                 if (free > 0) { free--; launchJob(d) }
@@ -486,6 +507,8 @@ class DownloadEngine(
     private fun stopJob(id: Long, s: Stop) {
         val rj = jobs[id] ?: return
         if (rj.stop != null) return
+        // Checking and joining need no network, slot or window: only the person or the system stops them.
+        if (rows[id]?.state.isLastPhase && s.kind !in setOf(StopKind.PAUSE, StopKind.REMOVE, StopKind.HOLD)) return
         rj.stop = s
         rj.job.cancel()
     }
@@ -531,7 +554,8 @@ class DownloadEngine(
                 // The name was found out by the probe: reserve it again (R-NAME-3).
                 val r = write {
                     store.rename(id) { taken, _ ->
-                        val name = files.freeName(n.folderUri, n.finalName, taken)
+                        val replace = Constraints.duplicate(n, settings) == "replace" && key(n.folderUri, n.finalName) !in taken
+                        val name = if (replace) n.finalName else files.freeName(n.folderUri, n.finalName, taken)
                         rows.getValue(id).copy(finalName = name, tempName = tempName(name), activeName = key(n.folderUri, name))
                     }
                 }
@@ -606,6 +630,10 @@ class DownloadEngine(
             StopKind.NETWORK -> transition(id, State.WAITING_NETWORK, "SWITCH")
             StopKind.BUMP -> transition(id, State.WAITING_SLOT)
             StopKind.SCHEDULE -> transition(id, State.SCHEDULED)
+            // The last two phases keep their state: recovery and the dispatcher run them again.
+            StopKind.HOLD -> rows[id]?.takeIf { !it.state.isLastPhase }?.let {
+                transition(id, if (it.scheduled && settings.bool("q.schedule.enabled")) State.SCHEDULED else State.QUEUED)
+            }
             StopKind.REMOVE -> {}
         }
     }
@@ -683,6 +711,8 @@ class DownloadEngine(
 
     private fun json(m: Map<String, String>) = m.entries.joinToString(",", "{", "}") { (k, v) -> "\"${esc(k)}\":\"${esc(v)}\"" }
     private fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ")
+
+    private val State?.isLastPhase get() = this == State.VERIFYING || this == State.MERGING
 
     private companion object {
         val WAITING = setOf(State.QUEUED, State.SCHEDULED, State.WAITING_NETWORK, State.WAITING_SLOT, State.RETRYING)

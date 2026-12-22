@@ -26,7 +26,9 @@ class EngineTest {
     var store = MemStore()
     var files = MemFiles()
     val cond = MutableStateFlow(Conditions())
-    var scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** An exception that escapes a job would crash the app. */
+    val uncaught = java.util.concurrent.CopyOnWriteArrayList<Throwable>()
+    var scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + kotlinx.coroutines.CoroutineExceptionHandler { _, e -> uncaught += e })
     val tuning = RunnerTuning(minRetryMs = 1, splitMinBytes = 1L shl 20, checkpointMs = 30, progressMs = 20)
     var engine = newEngine()
     val keep = Keep()
@@ -39,7 +41,7 @@ class EngineTest {
     )
 
     fun boot() { engine.start(); runBlocking { engine.awaitReady() } }
-    @After fun stop() { scope.cancel(); srv.stop() }
+    @After fun stop() { scope.cancel(); srv.stop(); assertEquals(emptyList<Throwable>(), uncaught.toList()) }
 
     fun add(path: String, name: String? = null, edit: (AddRequest) -> AddRequest = { it }) = runBlocking { engine.add(edit(AddRequest(srv.url(path), name = name)))!! }
     fun until(what: String, ms: Long = 20_000, ok: () -> Boolean) = runBlocking {
@@ -65,6 +67,61 @@ class EngineTest {
         assertEquals(1_200_000L, store.stats.values.sumOf { it[0] })
         assertNull(engine.row(d.id)!!.activeName)
         j.cancel()
+    }
+
+    private fun pauseDuring(phase: State, hook: (() -> Unit) -> Unit) {
+        val res = srv.add("/v.bin", Res(1_200_000))
+        boot()
+        var slow = true
+        hook { if (slow) Thread.sleep(150) }
+        val d = add("/v.bin") { AddRequest(it.url, expectedHashType = "sha256", expectedHash = res.sha) }
+        awaitState(d.id, phase)
+        runBlocking { engine.pause(d.id) }
+        awaitState(d.id, State.PAUSED)
+        slow = false
+        runBlocking { engine.start(d.id) }
+        awaitState(d.id, State.COMPLETED)
+        assertEquals(res.sha, sha("v.bin"))
+    }
+
+    @Test fun `pause while verifying keeps the file and resume finishes it`() = pauseDuring(State.VERIFYING) { files.onRead = it }
+
+    @Test fun `pause while merging keeps the file and resume finishes it`() = pauseDuring(State.MERGING) { files.onFinishName = it }
+
+    @Test fun `a network switch leaves a verifying download alone`() {
+        val res = srv.add("/v.bin", Res(1_200_000))
+        boot()
+        files.onRead = { Thread.sleep(100) }
+        val d = add("/v.bin") { AddRequest(it.url, expectedHashType = "sha256", expectedHash = res.sha) }
+        awaitState(d.id, State.VERIFYING)
+        cond.value = Conditions(networkId = 7)
+        awaitState(d.id, State.COMPLETED)
+    }
+
+    @Test fun `hold stops launches and keeps waiting states, release carries on`() {
+        val res = srv.add("/h.bin", Res(2_000_000)).also { it.onBody = { _, _ -> Thread.sleep(2) } }
+        boot()
+        val d = add("/h.bin")
+        awaitState(d.id, State.DOWNLOADING)
+        engine.hold()
+        awaitState(d.id, State.QUEUED)
+        runBlocking { delay(100) }
+        assertEquals(State.QUEUED, state(d.id))
+        engine.release()
+        awaitState(d.id, State.COMPLETED)
+        assertEquals(res.sha, sha("h.bin"))
+    }
+
+    @Test fun `replace chosen for one download wins over the setting, also for a name found by the probe`() {
+        srv.add("/r.bin", Res(100_000))
+        boot()
+        val a = add("/r.bin")
+        awaitState(a.id, State.COMPLETED)
+        val res = srv.add("/r.bin", Res(120_000))
+        val b = add("/r.bin") { AddRequest(it.url, duplicate = "replace") }
+        awaitState(b.id, State.COMPLETED)
+        assertEquals("r.bin", engine.row(b.id)!!.finalName)
+        assertEquals(res.sha, sha("r.bin"))
     }
 
     @Test fun `names are reserved - the same name twice becomes name (1)`() {

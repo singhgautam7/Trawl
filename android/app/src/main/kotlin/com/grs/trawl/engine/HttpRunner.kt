@@ -584,7 +584,7 @@ class HttpRunner(
         /** Saves the intent (state and final name, on disk before anything moves), then puts the file in place. */
         suspend fun place() {
             host.setState(State.MERGING)
-            val replace = settings.string("fs.duplicate") == "replace"
+            val replace = Constraints.duplicate(d, settings) == "replace"
             val name = files.finishName(d, replace)
             d = host.update { it.copy(finalName = name) }
             host.checkpoint(snapshot(), d.downloadedBytes)

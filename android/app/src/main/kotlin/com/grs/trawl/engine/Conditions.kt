@@ -21,6 +21,12 @@ data class Conditions(
 data class Block(val reason: String, val why: String? = null)
 
 object Constraints {
+    const val DUPLICATE = "dup="
+
+    /** `fs.duplicate`, or what the person chose for this download. */
+    fun duplicate(d: Download, s: Settings): String =
+        overrides(d).firstOrNull { it.startsWith(DUPLICATE) }?.removePrefix(DUPLICATE) ?: s.string("fs.duplicate")
+
     fun overrides(d: Download): Set<String> = d.overrides?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
 
     /** R-Q-2, before a slot is taken. [windowOpen] is false while a schedule keeps this download waiting. */

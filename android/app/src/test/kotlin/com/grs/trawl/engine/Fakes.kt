@@ -128,6 +128,8 @@ class MemFiles : FileStore {
     fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     fun result(name: String) = finished.entries.firstOrNull { it.key.endsWith("/$name") }?.value
 
+    @Volatile var onRead: (() -> Unit)? = null
+    @Volatile var onFinishName: (() -> Unit)? = null
     override fun openWork(download: Download): WorkFile {
         val uri = download.fileUri ?: "mem://work/${download.folderUri}/${download.tempName}"
         if (download.fileUri != null && (vanish || !works.containsKey(uri))) throw TrawlError("E-40")
@@ -152,6 +154,7 @@ class MemFiles : FileStore {
                 w.len = bytes
             }
             override fun readAt(position: Long, buffer: ByteArray): Int = synchronized(w) {
+                onRead?.invoke()
                 if (position >= w.len) return -1
                 val n = minOf(buffer.size.toLong(), w.len - position).toInt()
                 System.arraycopy(w.data, position.toInt(), buffer, 0, n)
@@ -168,8 +171,10 @@ class MemFiles : FileStore {
         afterFinish?.invoke()
         return SavedFile("mem://done/${download.folderUri}/$name", name)
     }
-    override fun finishName(download: Download, replace: Boolean) =
-        if (replace) download.finalName else freeName(download.folderUri, download.finalName, emptySet())
+    override fun finishName(download: Download, replace: Boolean): String {
+        onFinishName?.invoke()
+        return if (replace) download.finalName else freeName(download.folderUri, download.finalName, emptySet())
+    }
     override fun findFinished(download: Download): SavedFile? {
         val uri = "mem://done/${download.folderUri}/${download.finalName}"
         return if (finished[uri]?.size?.toLong() == download.totalSize) SavedFile(uri, download.finalName) else null

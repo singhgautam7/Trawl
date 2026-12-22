@@ -49,7 +49,8 @@ object StateMachine {
         t(Event.DiskFull, setOf(DOWNLOADING), NEEDS_ACTION),
         t(Event.FolderLost, setOf(DOWNLOADING), NEEDS_ACTION),
         t(Event.WriteError, setOf(DOWNLOADING), PAUSED),
-        t(Event.UserPause, setOf(DOWNLOADING, PROBING, RETRYING, WAITING_SLOT, WAITING_NETWORK, QUEUED, SCHEDULED), PAUSED),
+        // Also from the two last phases (not in the study): they can take minutes, and resume runs them again.
+        t(Event.UserPause, setOf(DOWNLOADING, PROBING, RETRYING, WAITING_SLOT, WAITING_NETWORK, QUEUED, SCHEDULED, VERIFYING, MERGING), PAUSED),
         t(Event.UserStart, setOf(PAUSED, FAILED, NEEDS_ACTION), QUEUED),
         t(Event.DoneNoChecksum, setOf(DOWNLOADING), MERGING),
         t(Event.DoneChecksum, setOf(DOWNLOADING), VERIFYING),
