@@ -22,16 +22,19 @@ import '../add/kit.dart';
 import '../add/quality_sheet.dart';
 import 'browser_state.dart';
 
+/// What was picked, and by which tap: `br.skipEditorFor` is 'button' or 'item'.
+typedef _Picked = (List<FoundItem>, String);
+
 /// Shows the list, then adds what the person picked.
 Future<void> showFoundSheet(BuildContext context, bool incognito) async {
-  final picked = await browserSheet<List<FoundItem>>(context, incognito, (_) => const FoundSheet());
-  if (picked == null || picked.isEmpty || !context.mounted) return;
-  await addFound(context, incognito, picked);
+  final picked = await browserSheet<_Picked>(context, incognito, (_) => const FoundSheet());
+  if (picked == null || picked.$1.isEmpty || !context.mounted) return;
+  await addFound(context, incognito, picked.$1, tap: picked.$2);
 }
 
 /// One file goes to the quality sheet (streams) or the editor; several are added as they are.
 /// Protected items are never added.
-Future<void> addFound(BuildContext context, bool incognito, List<FoundItem> items) async {
+Future<void> addFound(BuildContext context, bool incognito, List<FoundItem> items, {String tap = 'button'}) async {
   final refs = ProviderScope.containerOf(context);
   final browser = refs.read(browserApiProvider);
   final downloads = refs.read(downloadsApiProvider);
@@ -41,7 +44,15 @@ Future<void> addFound(BuildContext context, bool incognito, List<FoundItem> item
   if (wanted.isEmpty) return;
 
   if (wanted.length > 1) {
-    final results = await guard(context, () async => downloads.addMany([for (final i in wanted) await browser.specFor(i.id)]));
+    // One that has gone from the page does not stop the others.
+    final specs = <AddSpec>[];
+    for (final i in wanted) {
+      if (!context.mounted) return;
+      final s = await guard(context, () => browser.specFor(i.id));
+      if (s != null) specs.add(s);
+    }
+    if (specs.isEmpty || !context.mounted) return;
+    final results = await guard(context, () => downloads.addMany(specs));
     if (results == null) return;
     final ids = [for (final r in results) if (r.ok && r.id != null) r.id!];
     showAddedSnack(root, downloads, ids, message: 'Added ${countWord(ids.length, 'file')}');
@@ -62,7 +73,7 @@ Future<void> addFound(BuildContext context, bool incognito, List<FoundItem> item
     );
     if (choice == null || !context.mounted) return;
     ready = withStream(spec, choice);
-  } else if (!(skip is List && skip.contains('button'))) {
+  } else if (!(skip is List && skip.contains(tap))) {
     await browserSheet<void>(context, incognito, (_) => EditorSheet(base: spec));
     return;
   }
@@ -216,7 +227,7 @@ class _FoundSheetState extends ConsumerState<FoundSheet> {
               label: 'Download ${countWord(chosen.length, 'file')}',
               type: AppButtonType.primary,
               fullWidth: true,
-              onPressed: chosen.isEmpty ? null : () => Navigator.of(context).pop(chosen),
+              onPressed: chosen.isEmpty ? null : () => Navigator.of(context).pop((chosen, 'button')),
             ),
       child: _failed
           ? ErrorBanner(message: internalError.message, actions: [ErrorBannerAction(FixButton.tryAgain.label, _load)])
@@ -246,9 +257,17 @@ class _FoundSheetState extends ConsumerState<FoundSheet> {
                           ? null
                           : picked != null
                           ? () => _toggle(i)
-                          : () => setState(() => _open = _open == i.id ? null : i.id),
+                          : () {
+                              // Adding by tap instead of showing details is the person's choice.
+                              final skip = ref.read(settingProvider('br.skipEditorFor'));
+                              if (skip is List && skip.contains('item')) {
+                                Navigator.of(context).pop(([i], 'item'));
+                              } else {
+                                setState(() => _open = _open == i.id ? null : i.id);
+                              }
+                            },
                       onLongPress: i.isProtected ? null : () => _toggle(i),
-                      onAdd: () => Navigator.of(context).pop([i]),
+                      onAdd: () => Navigator.of(context).pop(([i], 'button')),
                     ),
                 ]),
                 if (picked == null)

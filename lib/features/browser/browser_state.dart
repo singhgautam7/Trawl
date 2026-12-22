@@ -19,7 +19,7 @@ import '../add/kit.dart';
 /// The page itself. Tests swap it for a coloured box.
 final pageViewProvider = Provider<WidgetBuilder>((ref) => (_) => const _WebPage());
 
-/// Android's WebView as the platform view `trawl/browser`, on a surface.
+/// Android's WebView as the platform view `trawl/browser`, with hybrid composition.
 class _WebPage extends StatelessWidget {
   const _WebPage();
 
@@ -31,7 +31,7 @@ class _WebPage extends StatelessWidget {
       gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new)},
       hitTestBehavior: PlatformViewHitTestBehavior.opaque,
     ),
-    onCreatePlatformView: (p) => PlatformViewsService.initSurfaceAndroidView(
+    onCreatePlatformView: (p) => PlatformViewsService.initExpensiveAndroidView(
       id: p.id,
       viewType: 'trawl/browser',
       layoutDirection: TextDirection.ltr,
@@ -69,8 +69,10 @@ Future<T?> browserSheet<T>(BuildContext context, bool incognito, WidgetBuilder b
 Future<T?> guard<T>(BuildContext context, Future<T> Function() call) async {
   try {
     return await call();
-  } catch (_) {
-    if (context.mounted) showTrawlSnackBar(context, internalError.message, isError: true);
+  } catch (e) {
+    // Kotlin refuses with a table id in the code or the message; anything else is our fault.
+    final id = e is PlatformException ? RegExp(r'E-\d\d').firstMatch('${e.code} ${e.message}')?.group(0) : null;
+    if (context.mounted) showTrawlSnackBar(context, errorFor(id).message, isError: true);
     return null;
   }
 }

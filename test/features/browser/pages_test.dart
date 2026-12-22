@@ -140,6 +140,15 @@ void main() {
     expect(b.log, ['saveRule:movies.example.org:true:false:null:null', 'deleteRule:movies.example.org']);
   });
 
+  testWidgets('site permissions are read and written as kind=answer pairs', (t) async {
+    final b = await openBrowser(t, path: Routes.siteRules, data: (w) => w.rules = [SiteRule(host: 'a.org', permissions: 'camera=allow,microphone=block')]);
+    expect(find.text('Camera: allowed \u00b7 Microphone: blocked'), findsOneWidget);
+    await tap(t, 'a.org');
+    await tap(t, 'Block');
+    await tap(t, find.text('Allow').last);
+    expect(b.log, ['saveRule:a.org:null:null:null:camera=allow,microphone=allow']);
+  });
+
   testWidgets('lists that cannot be read show Try again', (t) async {
     final b = await openBrowser(t);
     b.web.broken = true;

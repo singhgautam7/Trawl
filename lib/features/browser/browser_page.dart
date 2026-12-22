@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,6 +17,7 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/trawl_list.dart';
 import '../more/page_kit.dart' show ProblemView;
 import 'bars.dart';
+import '../../shared/widgets/timed_snackbar.dart';
 import 'browser_state.dart';
 import 'found_sheet.dart';
 import 'prompts.dart';
@@ -68,6 +70,7 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
 
   @override
   void dispose() {
+    if (_barsHidden) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _address.dispose();
     _typed.dispose();
     super.dispose();
@@ -79,7 +82,13 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
 
   void _showBars() {
     _down = _up = 0;
-    if (_barsHidden) setState(() => _barsHidden = false);
+    if (_barsHidden) _setHidden(false);
+  }
+
+  /// The status bar goes and comes with the bars.
+  void _setHidden(bool hidden) {
+    SystemChrome.setEnabledSystemUIMode(hidden ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
+    setState(() => _barsHidden = hidden);
   }
 
   /// The page is a platform view, so its scrolling is read from the finger.
@@ -88,7 +97,9 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
     if (dy < 0) {
       _up = 0;
       _down -= dy;
-      if (!_barsHidden && !_finding && _down > TrawlSpace.xl && !_address.hasFocus) setState(() => _barsHidden = true);
+      if (!_barsHidden && !_finding && _down > TrawlSpace.xl && !_address.hasFocus && ref.read(settingProvider('br.fullscreen')) == true) {
+        _setHidden(true);
+      }
     } else if (dy > 0) {
       _down = 0;
       _up += dy;
@@ -152,6 +163,14 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(messageProvider, (_, e) {
+      final v = e.valueOrNull;
+      if (v == null) return;
+      final def = errorFor(v.id);
+      final args = v.args.cast<String, String>();
+      final line = args.containsKey('scheme') ? def.variants['scheme'] ?? def.message : def.message;
+      showTrawlSnackBar(context, fillMessage(line, args), isError: true);
+    });
     ref.listen(browserPromptProvider, (_, e) {
       final v = e.valueOrNull;
       if (v != null) _onPrompt(v);

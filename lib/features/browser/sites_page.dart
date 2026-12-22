@@ -12,12 +12,20 @@ import '../../shared/widgets/trawl_list.dart';
 import 'browser_state.dart';
 import 'list_page.dart';
 
+const _kinds = {'camera': 'Camera', 'microphone': 'Microphone', 'location': 'Location'};
+
+/// Stored as `camera=allow,microphone=block`.
+Map<String, String> _permissions(String? saved) => {
+  for (final part in (saved ?? '').split(','))
+    if (part.split('=') case [final kind, final value]) kind: value,
+};
+
 String _summary(SiteRule r) {
   final set = [
     if (r.desktop != null) r.desktop! ? 'Desktop site' : 'Mobile site',
     if (r.blocking != null) r.blocking! ? 'Ads blocked' : 'Ads allowed',
     if (r.popups != null) 'Pop-ups: ${r.popups}',
-    if (r.permissions != null) 'Permissions: ${r.permissions}',
+    for (final e in _permissions(r.permissions).entries) '${_kinds[e.key] ?? e.key}: ${e.value == 'allow' ? 'allowed' : 'blocked'}',
   ];
   return set.isEmpty ? 'Uses your settings' : set.join(' \u00b7 ');
 }
@@ -127,6 +135,12 @@ class _SitePageState extends ConsumerState<SitePage> {
     if (ok != true && mounted) setState(() => _rule = old);
   }
 
+  Future<void> _setPermission(String kind, String value) {
+    final all = _permissions(_rule.permissions)..remove(kind);
+    if (value.isNotEmpty) all[kind] = value;
+    return _save(permissions: [for (final e in all.entries) '${e.key}=${e.value}'].join(','));
+  }
+
   Future<void> _reset() async {
     final ok = await browse(context, ref, (api) async {
       await api.deleteSiteRule(_rule.host);
@@ -159,13 +173,10 @@ class _SitePageState extends ConsumerState<SitePage> {
             _choice('Block ads', flag(_rule.blocking), onOff, (v) => _save(blocking: v)),
             const SizedBox(height: TrawlSpace.lg),
             _choice('Pop-ups', _rule.popups ?? '', const {'block': 'Block', 'ask': 'Ask', 'allow': 'Allow'}, (v) => _save(popups: v)),
-            const SizedBox(height: TrawlSpace.lg),
-            _choice(
-              'Camera, microphone and location',
-              _rule.permissions ?? '',
-              const {'ask': 'Ask', 'block': 'Block', 'allow': 'Allow'},
-              (v) => _save(permissions: v),
-            ),
+            for (final k in _kinds.entries) ...[
+              const SizedBox(height: TrawlSpace.lg),
+              _choice(k.value, _permissions(_rule.permissions)[k.key] ?? '', const {'allow': 'Allow', 'block': 'Block'}, (v) => _setPermission(k.key, v)),
+            ],
             const SizedBox(height: TrawlSpace.xl),
             AppButton(label: 'Reset this site', type: AppButtonType.outline, fullWidth: true, onPressed: _reset),
           ],

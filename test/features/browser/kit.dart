@@ -1,5 +1,6 @@
 // The browser screens on a router with a fake host and a plain box for the web page.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:trawl/app/routes.dart';
@@ -95,6 +96,7 @@ class Web extends FakeBrowser {
   var rules = <SiteRule>[];
   var words = <String>[];
 
+  PlatformException? specError;
   /// Every call throws while true.
   var broken = false;
 
@@ -149,8 +151,9 @@ class Web extends FakeBrowser {
   @override
   Future<List<FoundItem>> found() async => broken ? throw Exception('broken') : [...foundList];
   @override
-  Future<AddSpec> specFor(String foundId) =>
-      _do('specFor:$foundId', AddSpec(url: 'https://media.example.org/$foundId', headers: [], startNow: true, scheduled: false));
+  Future<AddSpec> specFor(String foundId) async => specError != null
+      ? throw specError!
+      : await _do('specFor:$foundId', AddSpec(url: 'https://media.example.org/$foundId', headers: [], startNow: true, scheduled: false));
   @override
   Future<void> answerPrompt(String promptId, bool allow, bool remember) => _do('prompt:$promptId:$allow:$remember', null);
   @override

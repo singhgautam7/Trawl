@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:trawl/core/errors/error_table.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trawl/app/routes.dart';
 import 'package:trawl/features/add/editor_sheet.dart';
@@ -77,7 +79,7 @@ void main() {
   });
 
   testWidgets('bars hide on scroll down and come back at once on scroll up', (t) async {
-    final b = await openBrowser(t);
+    final b = await openBrowser(t, engine: {'br.fullscreen': true});
     final shown = t.getRect(find.byKey(pageKey));
     await t.drag(find.byKey(pageKey), const Offset(0, -200));
     await t.pumpAndSettle();
@@ -90,6 +92,37 @@ void main() {
     await g.up();
     expect(t.getRect(find.byKey(pageKey)), shown);
     expect(b.builds, 1);
+  });
+
+  testWidgets('bars stay while scrolling unless br.fullscreen is on', (t) async {
+    await openBrowser(t);
+    final shown = t.getRect(find.byKey(pageKey));
+    await t.drag(find.byKey(pageKey), const Offset(0, -200));
+    await t.pumpAndSettle();
+    expect(t.getRect(find.byKey(pageKey)), shown);
+  });
+
+  testWidgets('a YouTube page says it is not supported', (t) async {
+    final b = await openBrowser(t);
+    b.fake.emit(MessageEvent(id: 'E-35', args: {'scheme': 'YouTube'}));
+    await t.pump();
+    await t.pump();
+    expect(find.text(errorFor('E-35').variants['scheme']!.replaceFirst('{scheme}', 'YouTube')), findsOneWidget);
+    await drain(t);
+  });
+
+  testWidgets('a found file the page no longer has says so in table words', (t) async {
+    await openBrowser(t, page: pageState(found: 1), data: (w) {
+      w.foundList = [foundItem('a', quality: '720p')];
+      w.specError = PlatformException(code: 'E-25');
+    });
+    await tap(t, button('Found files, 1'));
+    await t.tap(find.byIcon(Icons.download_rounded).last);
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text(errorFor('E-25').message), findsOneWidget);
+    await drain(t);
   });
 
   testWidgets('Back goes back in the page, then closes the tab, then leaves', (t) async {

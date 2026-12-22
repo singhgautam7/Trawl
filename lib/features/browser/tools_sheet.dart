@@ -125,8 +125,8 @@ class PageToolsSheet extends ConsumerWidget {
                 Icons.shield_outlined,
                 'Block ads on this site',
                 () => go(_Tool.adBlock),
-                subtitle: 'Blocked: ${page!.blockedCount}',
-                trailing: toggle(page.blocking, (v) => browse(context, ref, (a) => a.setBlocking(v))),
+                subtitle: ref.watch(settingProvider('ad.showCount')) == true ? 'Blocked: ${page!.blockedCount}' : null,
+                trailing: toggle(page!.blocking, (v) => browse(context, ref, (a) => a.setBlocking(v))),
               ),
             if (onPage)
               iconRow(
