@@ -25,28 +25,21 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 
 Needs the owner: the icon export (D9), and a public GitHub repo before the Play release, for the privacy policy link (D17).
 
-## Polish list (one motion and polish pass after the screens are in)
-- A row's sentence ends with a full stop before the dot: "Waiting for Wi-Fi. · 158 of 880 MB".
-- H2 (Home scrolled) has no real golden.
+## Left to do
+- File types editor (`fs.typeMap`, hidden until built).
+- Engine: a kill in the middle of a copy can leave a partial or second file; stream `import` has no kill recovery; storage that refuses `rw` fails; streams ignore the Replace choice (`Placing.finish`); the disk filling up during a merge has no test (ST-16).
+- Error table has no words for a robots.txt refusal or a page that isn't a web page (grabber uses E-05 and E-28).
 - Move lists no recent folders: the channel has none. Folder picker only.
-- An `.iso` shows one icon in the list and another on its details page. Use one.
-- A page subtitle sits under the back button ("Theme, Appearance"). The boards put it under the title. Fix in the shared app bar.
-- Nothing opens `showSeedLimitsSheet` yet. File types, access token and "reset tips" have no channel call and say "Not available yet".
-- Check the tile and shortcut names in `setting_actions.dart` against Kotlin when `extras.md` is built.
-- Speed test, running: the Ping tick is larger than the other dots, so the names don't line up. The board shows ping in ms and seconds left; `SpeedEvent` has neither. Add both with `extras.md`.
-- "Storage used" refreshes only after a restart of the app.
-- Engine leftovers: a kill in the middle of a copy can leave a partial or second file; stream `import` has no kill recovery; storage that refuses `rw` fails.
-- Streams: the disk filling up during a merge has no test (ST-16); "Stop" on a missing piece still asks; the E-10 comment for protected media in `pigeons/api.dart` is stale (it is E-11, live is E-52).
-- Browser, to finish: a page sign-in uses a plain Android dialog; `br.stripHeaders`, `ad.lists` and `br.pullRefresh` do nothing yet; `darkMode=on` follows the theme; `externalApps=allow` still asks.
-- Browser screens: incognito colours don't reach the status bar strip painted in `lib/app/app.dart`; no share-link call in the contract, so "Share link" is missing; `br.skipEditorFor` for images does nothing.
-- Download rows (D18) are merged. Left: the wave should flatten on pause and the bar should morph into the check (both need `DownloadBar` in shared widgets), sort moves don't animate, Home rows have no transitions, `finishHold` belongs in `TrawlMotion`.
+- Other apps controlling Trawl (`au.intents`, token): version 1.1 in the study, hidden.
+- The block list page should call `loadEngine` after `setBlockList`.
+- Not seen on a device yet: pull to refresh, sign-in sheet, image long press, floating window options, weekly backup, usage access, WorkManager path, reboot, Android 10 to 13.
 
 ## Where the merged work is
 Finished pieces are collected on branch `worktree-agent-aca971a4fa8af9b29` first, then `main` is fast-forwarded to it.
 
 Seen on `trawl_a` with the release build (arm64, 12.1 MB) on 22 Dec 2026: splash in light and dark, launcher icon, Home, Downloads row changes, Details, More, a shared link, an HLS video with quality choice (720p H.264 and AAC, decodes). Not seen yet: grabber, tabs, bookmarks, incognito, DASH, themed icon, Android 10 to 13.
 
-Next: `extras.md`, fast-forward `main` when the person says so, then the polish list.
+Backup with a password, restore, speed test, widgets, tiles, incognito, tabs, bookmarks, history, grabber and DASH were seen on 22 Dec 2026.
 
 ## What the screens expect from Kotlin
 - `pickFolder` returns a pick with an empty uri when Android refuses the folder, null when cancelled.

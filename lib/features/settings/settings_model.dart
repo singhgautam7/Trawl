@@ -87,7 +87,7 @@ abstract final class SpecialPages {
 
 /// In the catalogue but with nothing behind them in Trawl yet, so not shown: there is no
 /// editor for the type map, no intent checks a token, and there are no tips to bring back.
-const notShown = {'fs.typeMap', 'au.intentToken', 'pv.resetTips'};
+const notShown = {'fs.typeMap', 'au.intents', 'au.intentToken', 'pv.resetTips'};
 
 /// Where the boards order rows differently from the catalogue (HANDOFF section 7).
 const _order = [

@@ -23,7 +23,7 @@ object Format {
 
     fun timeLeft(sec: Long): String {
         if (sec < 0) return ""
-        if (sec < 60) return "$sec s left"
+        if (sec < 60) return "${sec.coerceAtLeast(1)} s left"
         val m = Math.round(sec / 60.0)
         fun two(a: Long, au: String, b: Long, bu: String) = if (b == 0L) "$a $au" else "$a $au $b $bu"
         return when {
