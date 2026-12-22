@@ -1,0 +1,124 @@
+// Pieces every browser screen shares: the page view, incognito colours, safe channel calls.
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/channel/api.g.dart';
+import '../../core/data/apis.dart';
+import '../../core/data/events.dart';
+import '../../core/errors/error_table.dart';
+import '../../core/theme/app_theme.dart' hide FileKind;
+import '../../core/theme/theme_settings.dart';
+import '../../shared/widgets/timed_snackbar.dart';
+import '../../shared/widgets/trawl_list.dart';
+import '../add/kit.dart';
+
+/// The page itself. Tests swap it for a coloured box.
+final pageViewProvider = Provider<WidgetBuilder>((ref) => (_) => const _WebPage());
+
+/// Android's WebView as the platform view `trawl/browser`, on a surface.
+class _WebPage extends StatelessWidget {
+  const _WebPage();
+
+  @override
+  Widget build(BuildContext context) => PlatformViewLink(
+    viewType: 'trawl/browser',
+    surfaceFactory: (context, controller) => AndroidViewSurface(
+      controller: controller as AndroidViewController,
+      gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new)},
+      hitTestBehavior: PlatformViewHitTestBehavior.opaque,
+    ),
+    onCreatePlatformView: (p) => PlatformViewsService.initSurfaceAndroidView(
+      id: p.id,
+      viewType: 'trawl/browser',
+      layoutDirection: TextDirection.ltr,
+      onFocus: () => p.onFocusChanged(true),
+    )
+      ..addOnPlatformViewCreatedListener(p.onPlatformViewCreated)
+      ..create(),
+  );
+}
+
+final _incognitoThemeProvider = Provider<ThemeData>(
+  (ref) => AppTheme.incognito(ref.watch(themeSettingsProvider.select((s) => s.variant))),
+);
+
+/// The incognito colours when [incognito]. The Theme widget is always there, so switching
+/// tabs never rebuilds the tree below from scratch.
+class BrowserTheme extends ConsumerWidget {
+  const BrowserTheme({super.key, required this.incognito, required this.child});
+  final bool incognito;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      Theme(data: incognito ? ref.watch(_incognitoThemeProvider) : Theme.of(context), child: child);
+}
+
+/// Whether the tab in front is incognito.
+final pageIncognitoProvider = Provider<bool>((ref) => ref.watch(pageStateProvider.select((a) => a.valueOrNull?.incognito ?? false)));
+
+/// A sheet opened from the browser, in the browser's colours.
+Future<T?> browserSheet<T>(BuildContext context, bool incognito, WidgetBuilder builder) =>
+    showSheet<T>(context, (_) => BrowserTheme(incognito: incognito, child: Builder(builder: builder)));
+
+/// Runs a channel call. A throw becomes a snack bar and null, never a crash.
+Future<T?> guard<T>(BuildContext context, Future<T> Function() call) async {
+  try {
+    return await call();
+  } catch (_) {
+    if (context.mounted) showTrawlSnackBar(context, internalError.message, isError: true);
+    return null;
+  }
+}
+
+/// A [guard] on the browser API.
+Future<T?> browse<T>(BuildContext context, WidgetRef ref, Future<T> Function(BrowserApi api) call) =>
+    guard(context, () => call(ref.read(browserApiProvider)));
+
+/// A snack bar for a command that answered "not ok".
+void showResult(BuildContext context, CommandResult? r, {String? done}) {
+  if (r == null) return;
+  if (r.ok) {
+    if (done != null) showTrawlSnackBar(context, done);
+    return;
+  }
+  showTrawlSnackBar(context, fillMessage(errorFor(r.errorId).message, r.errorArgs?.cast<String, String>()), isError: true);
+}
+
+/// One row of a grouped card that is built lazily: only the first and last round off.
+class CardSlice extends StatelessWidget {
+  const CardSlice({super.key, required this.first, required this.last, required this.child});
+  final bool first;
+  final bool last;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    const r = Radius.circular(TrawlShape.largeIncreased);
+    return Material(
+      color: cs.surfaceContainer,
+      borderRadius: BorderRadius.vertical(top: first ? r : Radius.zero, bottom: last ? r : Radius.zero),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [if (!first) Divider(height: 1, thickness: 1, color: cs.outlineVariant), child],
+      ),
+    );
+  }
+}
+
+/// A sheet row with an icon at the start, as the page tools draw them.
+TrawlListRow iconRow(BuildContext context, IconData icon, String title, VoidCallback? onTap, {Widget? trailing, String? subtitle}) =>
+    TrawlListRow(
+      leading: Icon(icon, size: TrawlSpace.xl, color: Theme.of(context).colorScheme.onSurfaceVariant),
+      title: title,
+      subtitle: subtitle,
+      trailing: trailing,
+      onTap: onTap,
+      titleLines: 2,
+    );
