@@ -17,8 +17,8 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 | Home and Downloads list | `ui-downloads.md` A | Merged, see polish list |
 | Add, details, fixes, queue, first run | `ui-downloads.md` B | Merged and wired (`lib/app/launch.dart`) |
 | Browser screens | `ui-browser.md` | Waits for UI kit |
-| Settings screens | `ui-more.md` S | Started 22 Dec |
-| More, backup, analytics, speed test, about | `ui-more.md` M | After S |
+| Settings screens | `ui-more.md` S | Done, reviewed |
+| More, backup, analytics, speed test, about | `ui-more.md` M | Started 22 Dec |
 | Backup, speed test, widgets | `extras.md` | Waits for engine wiring |
 | Torrent library size and 16 KB test | | Separate throwaway build |
 | Whole-app test on a device, sizes | | Last |
@@ -31,6 +31,12 @@ Needs the owner: the icon export (D9), and a public GitHub repo before the Play 
 - H2 (Home scrolled) has no real golden.
 - Move lists no recent folders: the channel has none. Folder picker only.
 - An `.iso` shows one icon in the list and another on its details page. Use one.
+- A page subtitle sits under the back button ("Theme, Appearance"). The boards put it under the title. Fix in the shared app bar.
+- Nothing opens `showSeedLimitsSheet` yet. File types, access token and "reset tips" have no channel call and say "Not available yet".
+- Check the tile and shortcut names in `setting_actions.dart` against Kotlin when `extras.md` is built.
+
+## Where the merged work is
+Finished pieces are collected on branch `worktree-agent-a7571da8de08a6be0` first, then `main` is fast-forwarded to it.
 
 ## What the screens expect from Kotlin
 - `pickFolder` returns a pick with an empty uri when Android refuses the folder, null when cancelled.

@@ -27,6 +27,10 @@ interface FileStore {
     fun openWork(download: Download): WorkFile
     /** Gives the finished file its real name and makes it visible. Never overwrites unless [replace]. */
     fun finish(download: Download, replace: Boolean): SavedFile
+    /** The name [finish] is going to use. The engine saves it first, so that [findFinished] can look for it. */
+    fun finishName(download: Download, replace: Boolean): String = download.finalName
+    /** The file a [finish] left behind before the row could say so: the final name with exactly the expected size, else null. */
+    fun findFinished(download: Download): SavedFile? = null
     /** Copies a file from the app's private folder to its place, for merged streams. */
     fun import(source: java.io.File, download: Download, replace: Boolean): SavedFile
     fun delete(uri: String): Boolean

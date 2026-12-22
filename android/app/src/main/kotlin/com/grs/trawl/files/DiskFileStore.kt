@@ -76,11 +76,24 @@ class DiskFileStore(
             return open(vol, known, download.totalSize)
         }
         val vol = forFolder(download.folderUri)
-        val uri = guard("E-14") {
-            try { vol.create(download.folderUri, workName(download), OCTET, true) } catch (e: IOException) { throw TrawlError("E-42", cause = e) }
-        }
-        return try { open(vol, uri, download.totalSize) } catch (e: Throwable) { runCatching { vol.delete(uri) }; throw e }
+        val uri = create(vol, download.folderUri, download)
+        return try {
+            if (seekable(vol, uri)) return open(vol, uri, download.totalSize)
+            // E-41 (some cloud and USB providers): build the file in private storage, [finish] copies it over in order.
+            vol.delete(uri)
+            val own = create(local, streamDir(download.id).path, download)
+            open(local, own, download.totalSize)
+        } catch (e: Throwable) { runCatching { vol.delete(uri) }; throw e }
     }
+
+    private fun create(vol: Volume, folder: String, d: Download): String = guard("E-14") {
+        try { vol.create(folder, workName(d), OCTET, true) } catch (e: IOException) { throw TrawlError("E-42", cause = e) }
+    }
+
+    // ponytail: only asks for the position. A provider that seeks but refuses positional writes still ends as E-60.
+    private fun seekable(vol: Volume, uri: String): Boolean = guard("E-40") { vol.open(uri) }.use(::seekable)
+
+    private fun seekable(pfd: ParcelFileDescriptor) = runCatching { FileInputStream(pfd.fileDescriptor).channel.position() }.isSuccess
 
     private fun open(vol: Volume, uri: String, size: Long): WorkFile {
         val pfd = guard("E-40") { vol.open(uri) }
@@ -97,13 +110,9 @@ class DiskFileStore(
         val dst = forFolder(download.folderUri)
         if (!guard("E-40") { src.exists(uri) }) throw TrawlError("E-40")
         return guard("E-42") {
-            val kids = dst.children(download.folderUri)
-            var name = download.finalName
-            val clash = kids[name.lowercase()]?.takeIf { it != uri }
-            if (clash != null) {
-                if (replace) dst.delete(clash) else name = Names.freeName(name) { it.lowercase() in kids && kids[it.lowercase()] != uri }
-            }
-            val mime = download.mimeType?.takeIf { it.isNotBlank() } ?: Kinds.mimeForExtension(Names.extension(name))
+            val name = finishName(download, replace)
+            if (replace) dst.children(download.folderUri)[name.lowercase()]?.takeIf { it != uri }?.let(dst::delete)
+            val mime = mimeOf(download, name)
             val saved = if (src === dst) {
                 val current = src.name(uri)
                 val moved = if (current == name) uri else src.rename(uri, name)
@@ -113,6 +122,22 @@ class DiskFileStore(
             SavedFile(saved, dst.name(saved) ?: name)
         }
     }
+
+    override fun finishName(download: Download, replace: Boolean): String = guard("E-42") {
+        val kids = forFolder(download.folderUri).children(download.folderUri)
+        fun taken(n: String) = kids[n.lowercase()].let { it != null && it != download.fileUri }
+        if (replace || !taken(download.finalName)) download.finalName else Names.freeName(download.finalName, ::taken)
+    }
+
+    override fun findFinished(download: Download): SavedFile? = guard("E-14") {
+        val dst = forFolder(download.folderUri)
+        val uri = dst.children(download.folderUri)[download.finalName.lowercase()]
+        if (uri == null || download.totalSize < 0 || dst.size(uri) != download.totalSize) return@guard null
+        dst.publish(uri, mimeOf(download, download.finalName)) // the kill may have come between rename and publish
+        SavedFile(uri, dst.name(uri) ?: download.finalName)
+    }
+
+    private fun mimeOf(d: Download, name: String) = d.mimeType?.takeIf { it.isNotBlank() } ?: Kinds.mimeForExtension(Names.extension(name))
 
     override fun import(source: File, download: Download, replace: Boolean): SavedFile {
         val work = openWork(download.copy(fileUri = null, totalSize = -1))
@@ -172,7 +197,7 @@ class DiskFileStore(
                     var pos = 0L
                     val size = input.size()
                     while (pos < size) pos += input.transferTo(pos, size - pos, out)
-                    out.force(false)
+                    try { out.force(false) } catch (e: IOException) { if (seekable(to)) throw e } // a pipe can't sync
                 }
             }
             if (dst.size(made) != src.size(uri)) throw IOException("Copy is short")

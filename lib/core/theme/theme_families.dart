@@ -228,7 +228,7 @@ class TrawlFamily {
   final Color? darkInversePrimary;
 
   static const buoy = TrawlFamily(id: 'buoy', name: 'Buoy', blurb: 'net float', neutralHue: 55, neutralChroma: 1.3, primaryHue: 50, primaryLightness: 0.56, primaryChroma: 0.15, primaryContainerChroma: 0.05, darkInversePrimary: Color(0xFFAD4A00));
-  static const mull = TrawlFamily(id: 'mull', name: 'Mull', blurb: 'default', neutralHue: 215, neutralChroma: 1, primaryHue: 215, primaryLightness: 0.52, primaryChroma: 0.11, primaryContainerChroma: 0.04);
+  static const mull = TrawlFamily(id: 'mull', name: 'Mull', blurb: 'sea blue', neutralHue: 215, neutralChroma: 1, primaryHue: 215, primaryLightness: 0.52, primaryChroma: 0.11, primaryContainerChroma: 0.04);
   static const vellum = TrawlFamily(id: 'vellum', name: 'Vellum', blurb: 'warm', neutralHue: 80, neutralChroma: 1.3, primaryHue: 70, primaryLightness: 0.58, primaryChroma: 0.10, primaryContainerChroma: 0.04);
   static const foxglove = TrawlFamily(id: 'foxglove', name: 'Foxglove', blurb: 'soft', neutralHue: 330, neutralChroma: 1.05, primaryHue: 325, primaryLightness: 0.55, primaryChroma: 0.12, primaryContainerChroma: 0.04);
   static const slate = TrawlFamily(id: 'slate', name: 'Slate', blurb: 'mono', neutralHue: 215, neutralChroma: 0.4, primaryHue: 215, primaryLightness: 0.42, primaryChroma: 0.012, primaryContainerChroma: 0.006);

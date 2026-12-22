@@ -80,6 +80,10 @@ class Prober(private val namePicker: NamePicker, private val clock: () -> Long) 
             }
             val name = nameOf(f, d, sniff)
             val ext = name.substringAfterLast('.', "").lowercase()
+            // What the links themselves asked for; the chosen name may carry an ".html" the picker added.
+            fun linkExt(u: HttpUrl) = u.pathSegments.last().substringAfterLast('.', "").lowercase()
+            val asked = linkExt(start)
+            val pageLink = linkExt(f.url) in HTML_EXT && (asked.isEmpty() || asked in HTML_EXT)
             val mime = mimeOf(r)
 
             // R-PROBE-8: identity was asked for. A compression that is still there is undone unless the file is itself an archive.
@@ -90,7 +94,7 @@ class Prober(private val namePicker: NamePicker, private val clock: () -> Long) 
             // R-PROBE-5.1: a web page where a file was expected.
             val htmlType = mime == "text/html" || mime == "application/xhtml+xml" || Sniff.isHtml(sniff)
             val attachment = r.header("Content-Disposition")?.trimStart()?.startsWith("attachment", true) == true
-            if (htmlType && !attachment && ext !in HTML_EXT && !d.allowHtml) throw TrawlError("E-09", mapOf("url" to f.url.toString()))
+            if (htmlType && !attachment && !pageLink && !d.allowHtml) throw TrawlError("E-09", mapOf("url" to f.url.toString()))
 
             if (r.code == 200 && total == 0L) {
                 val res = result(f, d, 0, resumable = false, decode = false, zero = true, sniff = sniff)
