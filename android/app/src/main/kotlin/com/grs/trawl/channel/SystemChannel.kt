@@ -11,6 +11,7 @@ import com.grs.trawl.Core
 import com.grs.trawl.Graph
 import com.grs.trawl.MainActivity
 import com.grs.trawl.data.State
+import com.grs.trawl.system.tile.Pins
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -123,9 +124,8 @@ class SystemChannel(private val context: Context, private val core: suspend () -
         start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }
 
-    // Tiles and shortcuts do not exist yet (extras brief).
-    override fun addTile(tile: String) = Unit
-    override fun pinShortcut(shortcut: String) = Unit
+    override fun addTile(tile: String) = Pins.addTile(context, tile)
+    override fun pinShortcut(shortcut: String) = Pins.pinShortcut(context, shortcut)
 
     override suspend fun takeLaunchAction(): LaunchAction? = Graph.takeLaunchAction()
 

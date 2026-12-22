@@ -1,0 +1,15 @@
+<!-- No updatePeriodMillis: the running engine redraws it (system/widget/Surfaces). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="250dp"
+    android:minResizeHeight="110dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/widget_idle"
+    android:previewLayout="@layout/widget_medium"
+    android:previewImage="@drawable/widget_preview_medium"
+    android:description="@string/widget_medium_about"
+    android:widgetCategory="home_screen" />

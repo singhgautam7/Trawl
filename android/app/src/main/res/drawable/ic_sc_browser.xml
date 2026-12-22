@@ -1,0 +1,6 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/w_secondary_container" />
+    <foreground>
+        <inset android:drawable="@drawable/ic_sc_browser_glyph" android:inset="33%" />
+    </foreground>
+</adaptive-icon>

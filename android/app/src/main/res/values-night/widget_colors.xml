@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Buoy roles the boards use, for widgets, the floating window and shortcut icons. -->
+<resources>
+    <color name="w_surface">#1D1510</color>
+    <color name="w_on_surface">#F5F1EE</color>
+    <color name="w_on_surface_variant">#ADA29C</color>
+    <color name="w_primary">#E89362</color>
+    <color name="w_on_primary">#0D0805</color>
+    <color name="w_secondary_container">#3E200D</color>
+    <color name="w_on_secondary_container">#FED4BE</color>
+    <color name="w_surface_container">#2A211B</color>
+    <color name="w_outline_variant">#463A33</color>
+</resources>

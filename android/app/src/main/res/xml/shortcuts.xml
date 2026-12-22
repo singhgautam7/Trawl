@@ -1,0 +1,35 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="newDownload"
+        android:icon="@drawable/ic_sc_add"
+        android:shortcutShortLabel="@string/shortcut_new">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.grs.trawl.MainActivity"
+            android:targetPackage="com.grs.trawl">
+            <extra android:name="trawl.kind" android:value="add" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="browser"
+        android:icon="@drawable/ic_sc_browser"
+        android:shortcutShortLabel="@string/shortcut_browser">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.grs.trawl.MainActivity"
+            android:targetPackage="com.grs.trawl">
+            <extra android:name="trawl.kind" android:value="browser" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="privateTab"
+        android:icon="@drawable/ic_sc_private"
+        android:shortcutShortLabel="@string/shortcut_private">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.grs.trawl.MainActivity"
+            android:targetPackage="com.grs.trawl">
+            <extra android:name="trawl.kind" android:value="incognito" />
+        </intent>
+    </shortcut>
+</shortcuts>
