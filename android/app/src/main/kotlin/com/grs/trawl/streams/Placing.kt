@@ -49,7 +49,14 @@ internal class Placing(private val files: FileStore, private val dir: File, priv
                 return Placed(it, note.size)
             }
         }
-        val reuse = (note?.uri ?: known)?.takeIf { files.exists(it) }
+        val reuse = (note?.uri?.ifEmpty { null } ?: known)?.takeIf { files.exists(it) }
+        if (reuse == null) {
+            // A kill between creating the file and noting it leaves it empty, under this download's partial name.
+            if (note?.state == OPEN && d.tempName != d.finalName) {
+                files.findFinished(d.copy(fileUri = null, finalName = d.tempName, totalSize = 0))?.let { files.delete(it.uri) }
+            }
+            write(key, Note(OPEN, "", d.finalName, -1))
+        }
         val work = files.openWork(d.copy(fileUri = reuse, totalSize = -1))
         val size = work.use {
             // The note first: from then on this file is found again, or removed with the download.
@@ -87,6 +94,7 @@ internal class Placing(private val files: FileStore, private val dir: File, priv
 
     private companion object {
         const val PREFIX = "place-"
+        const val OPEN = "open"
         const val WORK = "work"
         const val READY = "ready"
         const val DONE = "done"

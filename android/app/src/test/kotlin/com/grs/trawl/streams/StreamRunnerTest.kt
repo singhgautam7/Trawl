@@ -1,5 +1,9 @@
 package com.grs.trawl.streams
 
+import org.junit.Assert.fail
+import com.grs.trawl.engine.WorkFile
+import com.grs.trawl.engine.FileStore
+import com.grs.trawl.data.Download
 import java.io.File
 import com.grs.trawl.engine.Constraints
 import com.grs.trawl.data.State
@@ -313,6 +317,16 @@ class StreamRunnerTest : StreamRig() {
             assertEquals(at, "file://" + result(id).path, row(id).fileUri)
             assertFalse(at, dir(id).exists())
         }
+    }
+
+    @Test fun aKillBetweenCreatingTheOutputAndNotingItLeavesOneFile() = runBlocking {
+        val row = Download(url = "https://h/a", folderUri = folder.path, finalName = "a.mp4", tempName = "a.mp4.trawlpart", queuedAt = 1, addedAt = 1)
+        val dies = object : FileStore by files {
+            override fun openWork(download: Download): WorkFile { files.openWork(download).close(); throw Kill() }
+        }
+        try { Placing(dies, dir(1).apply { mkdirs() }).place("main", row) {}; fail() } catch (e: Kill) { /* gone */ }
+        Placing(files, dir(1)).place("main", row) { it.writeAt(0, byteArrayOf(1), 1) }
+        assertEquals(listOf("a.mp4"), saved())
     }
 
     @Test fun aTakenNameFollowsThePersonsChoice() {
