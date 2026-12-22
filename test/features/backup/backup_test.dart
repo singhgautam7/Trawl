@@ -38,13 +38,10 @@ class Backups extends BackupApi {
   Future<BackupResult> export(List<String> sections, String? password, Map<String, Object?> uiSettings) =>
       _say('export:${sections.join(',')}:$password', _done());
   @override
-  Future<BackupResult> pickAndPreview(String? password) => _say(
-    'preview:$password',
-    encrypted && password == null ? BackupResult(ok: false, errorId: 'E-61', info: info) : _done(info),
-  );
+  Future<BackupResult> pickAndPreview(String? password) => _say('preview:$password', _done(info));
   @override
   Future<BackupResult> restore(List<String> sections, bool replace, String? password) =>
-      _say('restore:${sections.join(',')}:$replace:$password', _done());
+      _say('restore:${sections.join(',')}:$replace:$password', encrypted && password != 'secret' ? BackupResult(ok: false, errorId: 'E-63') : _done());
   @override
   Future<BackupInfo?> lastBackup() => _say('last', info);
   @override
@@ -103,14 +100,19 @@ void main() {
     await drainSnack(t);
   });
 
-  testWidgets('an encrypted file asks for its password first', (t) async {
+  testWidgets('an encrypted file asks for its password, and again after a wrong one', (t) async {
     final api = await open(t, api: Backups(encrypted: true));
     await openRestore(t);
-    await t.enterText(find.byType(TextField), 'secret');
+    await tap(t, find.text('Restore').last);
+    await t.enterText(find.byType(TextField), 'wrong');
     await settle(t);
     await tap(t, find.text('Continue'));
-    await tap(t, find.text('Restore').last);
-    expect(api.log, contains('preview:secret'));
+    expect(find.text(errorFor('E-63').message), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'secret');
+    await settle(t);
+    expect(find.text(errorFor('E-63').message), findsNothing);
+    await tap(t, find.text('Continue'));
+    expect(api.log.where((c) => c.startsWith('preview')), hasLength(1));
     expect(api.log, contains('restore:settings,downloads,bookmarks,schedule:false:secret'));
     await drainSnack(t);
   });

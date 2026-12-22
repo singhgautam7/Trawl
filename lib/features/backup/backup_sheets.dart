@@ -42,8 +42,11 @@ class CheckRow extends StatelessWidget {
 
 /// Pops with the password. [confirm] asks twice, for a new backup.
 class PasswordSheet extends StatefulWidget {
-  const PasswordSheet({super.key, this.confirm = false});
+  const PasswordSheet({super.key, this.confirm = false, this.error});
   final bool confirm;
+
+  /// Why the last password didn't work. Gone once the person types.
+  final String? error;
 
   @override
   State<PasswordSheet> createState() => _PasswordSheetState();
@@ -52,6 +55,7 @@ class PasswordSheet extends StatefulWidget {
 class _PasswordSheetState extends State<PasswordSheet> {
   final _first = TextEditingController();
   final _again = TextEditingController();
+  late var _error = widget.error;
 
   @override
   void dispose() {
@@ -82,7 +86,8 @@ class _PasswordSheetState extends State<PasswordSheet> {
             controller: _first,
             obscure: true,
             autofocus: true,
-            onChanged: (_) => setState(() {}),
+            errorText: _error,
+            onChanged: (_) => setState(() => _error = null),
           ),
           if (widget.confirm)
             KitField(

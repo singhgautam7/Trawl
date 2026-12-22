@@ -71,27 +71,26 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     showTrawlSnackBar(context, 'Backup saved');
   });
 
-  Future<String?> _askPassword() => showSheet<String>(context, (_) => const PasswordSheet());
-
   Future<void> _restore() => _run(() async {
-    String? password;
-    var preview = await guard(context, () => _api.pickAndPreview(null));
-    if (preview != null && !preview.ok && preview.info?.encrypted == true && mounted) {
-      password = await _askPassword();
-      if (password == null || !mounted) return;
-      preview = await guard(context, () => _api.pickAndPreview(password));
-    }
+    final preview = await guard(context, () => _api.pickAndPreview(null));
     if (!_ok(preview)) return;
     final info = preview!.info;
     if (info == null || !mounted) return;
     final choice = await showSheet<(List<String>, bool)>(context, (_) => RestoreSheet(info));
     if (choice == null || !mounted) return;
-    if (info.encrypted && password == null) {
-      password = await _askPassword();
-      if (password == null || !mounted) return;
-    }
     final (sections, replace) = choice;
-    final r = await guard(context, () => _api.restore(sections, replace, password));
+    String? password;
+    BackupResult? r;
+    do {
+      if (info.encrypted) {
+        // Asked again after a wrong one: the picked file is still there.
+        final error = r == null ? null : errorFor(r.errorId).message;
+        password = await showSheet<String>(context, (_) => PasswordSheet(error: error));
+        if (password == null || !mounted) return;
+      }
+      r = await guard(context, () => _api.restore(sections, replace, password));
+      if (!mounted) return;
+    } while (r?.errorId == 'E-63');
     if (!_ok(r) || !mounted) return;
     final settings = ref.read(settingsProvider.notifier);
     for (final e in (r!.uiSettings ?? const <String, Object?>{}).entries) {
@@ -223,7 +222,7 @@ class _LastBackupCard extends ConsumerWidget {
       error: (_, _) => (Icons.error_outline_rounded, 'Couldn\u2019t read the last backup', errorFor(null).message, false),
       data: (b) => b == null
           ? (Icons.cloud_off_rounded, 'No backup yet', 'Back up to keep your setup safe.', false)
-          : (Icons.check_circle_rounded, 'Backed up ${dateTimeLine(b.createdAt, now: now)}', '${b.fileName}, ${formatBytes(b.bytes)}', true),
+          : (Icons.check_circle_rounded, 'Backed up ${dateTimeLine(b.createdAt, now: now).replaceFirst('Today', 'today').replaceFirst('Yesterday', 'yesterday')}', '${b.fileName}, ${formatBytes(b.bytes)}', true),
     );
     final fg = done ? t.onCompletedContainer : cs.onSurface;
     final tt = Theme.of(context).textTheme;
