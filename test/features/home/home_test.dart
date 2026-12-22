@@ -90,10 +90,10 @@ void main() {
   testWidgets('the torrent shortcut picks a torrent file and shows what it holds', (t) async {
     final f = _fake(system: _sys());
     await pumpScreen(t, const HomePage(), fake: f, overrides: homeOverrides(f));
-    await t.tap(find.text('Torrent'));
+    await t.tap(find.text('Torrent').first); // the shortcut; rows have a pill with the same word
     await t.pumpAndSettle();
     expect(f.log, contains('pickFile'));
-    expect(find.text('debian-13-netinst.iso'), findsOneWidget);
+    expect(find.text('SHA256SUMS'), findsOneWidget);
   });
 
   testWidgets('pause on the speed card pauses that download', (t) async {

@@ -539,6 +539,7 @@ class _CompactRow extends StatelessWidget {
                           },
                         ),
                       ),
+                      if (isTorrent(r)) const Padding(padding: EdgeInsets.only(top: TrawlSpace.xs), child: TorrentPill()),
                     ],
                   ),
                 ),

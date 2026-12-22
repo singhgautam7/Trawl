@@ -59,6 +59,8 @@ class SettingRow extends ConsumerWidget {
           return value is List && value.isNotEmpty ? '${value.length} on' : 'None';
         case 'fs.typeMap':
           return def.sub ?? '';
+        case 'tr.port' when value == 0:
+          return 'Random';
         case 'ad.custom':
           final n = value is String ? value.split('\n').where((l) => l.trim().isNotEmpty).length : 0;
           return n == 0 ? 'None' : '$n ${n == 1 ? 'rule' : 'rules'}';
