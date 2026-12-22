@@ -267,7 +267,9 @@ class StreamRunnerTest : StreamRig() {
         val id = add("/show/index.m3u8")
         runBlocking {
             val job = launch(Dispatchers.IO) { runSuspending(id) }
-            while ((dir(id).listFiles()?.firstOrNull { it.name.endsWith(".part") }?.length() ?: 0) < 16384) delay(5)
+            // The third piece's own file: the first two have part files too, for a moment.
+            fun third() = segments(id).getOrNull(2)?.let { java.io.File(dir(id), "${it.id}.part").length() } ?: 0
+            while (requested("/show/s2.ts") == 0 || third() < 16384) delay(5)
             job.cancelAndJoin()
         }
         assertEquals(listOf("DONE", "DONE", "PENDING"), segments(id).map { it.status })
