@@ -26,13 +26,15 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 Needs the owner: the icon export (D9), and a public GitHub repo before the Play release, for the privacy policy link (D17).
 
 ## Left to do
-- File types editor (`fs.typeMap`, hidden until built).
-- Engine: a kill in the middle of a copy can leave a partial or second file; stream `import` has no kill recovery; storage that refuses `rw` fails; streams ignore the Replace choice (`Placing.finish`); the disk filling up during a merge has no test (ST-16).
-- Error table has no words for a robots.txt refusal or a page that isn't a web page (grabber uses E-05 and E-28).
+Everything in the plan for version 1 is built and merged. What is left is testing, and these small gaps:
+- Not seen on a device yet: page sign-in sheet, pull to refresh, long press on an image, always-dark pages, share link, the file types editor, floating window size options, weekly backup, link import, usage access, WorkManager path, `onTimeout`, reboot, storage that refuses `rw`, pause and resume motion of the new bar, Android 10, 12 and 13.
+- A kill just after an HTTP download creates its partial file can leave a stray `.trawlpart`.
 - Move lists no recent folders: the channel has none. Folder picker only.
+- Onboarding says "Files, videos and torrents" while torrents are "Coming soon" (D7).
+- Torrent library: size and 16 KB page test, not started. Release key, Play listing image, public address for the privacy link: need the person.
 - Other apps controlling Trawl (`au.intents`, token): version 1.1 in the study, hidden.
-- The block list page should call `loadEngine` after `setBlockList`.
-- Not seen on a device yet: pull to refresh, sign-in sheet, image long press, floating window options, weekly backup, usage access, WorkManager path, reboot, Android 10 to 13.
+
+Test emulators, all ours: `trawl_a` and `trawl_b` (Android 16), `trawl_c` (Android 11). Android 11, 22 Dec 2026: background download by the service, killed, restarted by itself, resumed from its pieces, hash matched.
 
 ## Where the merged work is
 Finished pieces are collected on branch `worktree-agent-aca971a4fa8af9b29` first, then `main` is fast-forwarded to it.
