@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Process
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.grs.trawl.engine.LiveParts
 import com.grs.trawl.Core
 import com.grs.trawl.Graph
 import com.grs.trawl.MainActivity
@@ -26,6 +27,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -218,6 +220,8 @@ class SwarmTest {
         assertTrue("paused at $kept, showed $shown", kept >= shown)
         assertTrue(kept in 500_000 until 4_000_000)
         assertTrue(torrents(app).core.db.torrents().get(id)!!.resume != null)
+        val tint = LiveParts.fill(id)!!
+        assertTrue(tint.toList().toString(), tint.size == 48 && tint.any { it == 100 } && tint.any { it == 0 })
 
         val states = Collections.synchronizedList(ArrayList<State>())
         val watch = launch(start = CoroutineStart.UNDISPATCHED) { core.engine.rowsChanged.collect { if (it.id == id) states += it.state } }
@@ -229,6 +233,7 @@ class SwarmTest {
         live.cancel()
         assertFalse(states.toString(), State.VERIFYING in states)
         assertTrue("$lowest < $kept", lowest >= kept - 64 * 1024)
+        assertNull(LiveParts.fill(id))
         assertArrayEquals(made.data.getValue("big.bin"), read(row(id).fileUri!!))
     }
 

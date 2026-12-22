@@ -32,10 +32,12 @@ Needs the owner: the icon export (D9).
 ## Left to do
 What is left is testing, and these small gaps:
 - Torrents and web downloads each get the whole global speed limit. Tracker rows can't say when the next announce is.
-- Seen on a real phone (Android 17, OnePlus) on 22 Dec 2026: first run, share, 7 links at once, scrolling with 3 running (no slow frame), pause and resume motion, page sign-in, long press on an image, dark page, file types editor, crash in the middle of a background download (came back by itself, hash matched). Torrents: Debian's image from 54 peers with a pause, a crash and an app update on the way, hash matched; a web seed; all four tabs.
+- Seen on a real phone (Android 17, OnePlus) on 22 Dec 2026: first run, share, 7 links at once, scrolling with 3 running (no slow frame), pause and resume motion, page sign-in, long press on an image, dark page, file types editor, crash in the middle of a background download (came back by itself, hash matched). The parts tint and the Parts list with 8 parts, a paused row's tint after a restart (90 frames a second, none dropped). A page sign-in's download, hash matched. Torrents: Debian's image from 54 peers with a pause, a crash and an app update on the way, hash matched; a web seed; all four tabs.
 - Seen on `trawl_a` on 22 Dec 2026: the four onboarding steps, a magnet link from another app ("Open with"), its file list from the DHT.
 - A magnet whose trackers are down relies on the DHT alone. A first try on a cold DHT can pass the 2 minutes (seen on the phone and the emulator when Debian's tracker was down); the next try took 8 seconds.
 - Not seen on a device yet: sharing (seeding) with real peers, weekly backup, link import, usage access, floating window sizes, WorkManager path, `onTimeout`, reboot, storage that refuses `rw`, 32-bit, Android 10, 12 and 13. From the settings work: daily clean-up, the notification of an auto-removed download, close when done, keep screen on, log sharing.
+- OnePlus and Oppo phones swap in their own keyboard for passwords, and it missed the request to close, which left a black screen after a page sign-in. `PasswordFocus` asks once more; put it around any new password field.
+- The parts tint on a torrent row is tested in `SwarmTest` but not yet seen on the phone. Whether the 8% tint is strong enough in light mode needs the person's eyes.
 - A kill just after an HTTP download creates its partial file can leave a stray `.trawlpart`.
 - Move lists no recent folders: the channel has none. Folder picker only.
 - Release key and Play listing image: need the person.
