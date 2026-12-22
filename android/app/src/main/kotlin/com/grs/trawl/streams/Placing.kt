@@ -52,8 +52,9 @@ internal class Placing(private val files: FileStore, private val dir: File) {
         val reuse = (note?.uri ?: known)?.takeIf { files.exists(it) }
         val work = files.openWork(d.copy(fileUri = reuse, totalSize = -1))
         val size = work.use {
-            opened(it.uri)
+            // The note first: from then on this file is found again, or removed with the download.
             write(key, Note(WORK, it.uri, d.finalName, -1))
+            opened(it.uri)
             fill(it)
             it.length()
         }

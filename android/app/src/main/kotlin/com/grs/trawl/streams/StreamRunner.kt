@@ -130,6 +130,7 @@ class StreamRunner(
         val keys = ConcurrentHashMap<String, ByteArray>()
         val successes = AtomicInteger()
         val refreshLock = Mutex()
+        val keyLock = Mutex()
         var refreshedAt = -1
         val overrides get() = Constraints.overrides(d)
         val policy get() = settings.string("st.missingSegment")
@@ -379,7 +380,9 @@ class StreamRunner(
 
         fun host(s: Segment) = s.url.toHttpUrlOrNull()?.host ?: url.host
 
-        suspend fun key(uri: String): ByteArray {
+        suspend fun key(uri: String): ByteArray = keyLock.withLock { loadKey(uri) }
+
+        private suspend fun loadKey(uri: String): ByteArray {
             keys[uri]?.let { return it }
             val saved = segments.keys(d.id).firstOrNull { it.uri == uri }?.bytes
             val value = saved ?: try {
@@ -539,10 +542,9 @@ class StreamRunner(
             }
         }
 
-        fun warn(token: String) {
-            val now = d.warnings?.split(',').orEmpty()
-            if (token !in now) d = d.copy(warnings = (now + token).joinToString(","))
-        }
+        /** Saved with the finished row. */
+        val marks = LinkedHashSet<String>()
+        fun warn(token: String) { marks += token }
 
         suspend fun merge() {
             if (d.state != State.MERGING) state(State.MERGING)
@@ -562,7 +564,7 @@ class StreamRunner(
             val tracks = listOfNotNull("video", "audio".takeIf { a -> rows.values.any { it.trackId == a } })
             val sources = tracks.map(::source)
             if (sources.first().first() == null) throw TrawlError("E-12", mapOf("n" to "1"))
-            val warnings = d.warnings
+            marks.clear()
             if (missing().isNotEmpty() || rows.values.any { it.status != DONE && !it.trackId.startsWith("sub:") }) warn("gaps")
             val total = sources.sumOf { s -> s.groups.values.sumOf { g -> g.files.sumOf { it.length() } } }
             if (d.fileUri?.let(files::exists) != true) room(total, 0)
@@ -624,9 +626,8 @@ class StreamRunner(
             subtitles(base)
             step("before row")
             val size = placed.size
-            val marks = d.warnings.takeIf { it != warnings }
             update {
-                it.copy(fileUri = saved.uri, finalName = saved.name, totalSize = size, etag = PLACED, warnings = marks ?: it.warnings)
+                it.copy(fileUri = saved.uri, finalName = saved.name, totalSize = size, etag = PLACED, warnings = (it.warnings?.split(',').orEmpty() + marks).distinct().joinToString(",").ifEmpty { null })
             }
             host.checkpoint(emptyList(), size.coerceAtLeast(0))
             step("row saved")
