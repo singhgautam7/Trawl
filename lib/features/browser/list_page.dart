@@ -20,18 +20,21 @@ class BrowserListPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final incognito = ref.watch(pageIncognitoProvider);
-    return BrowserTheme(
+    return StatusStrip(
       incognito: incognito,
-      child: Scaffold(
-        body: TrawlHeaderPage(
-          header: TrawlAppBar(title: title, showBack: true, showBrand: false, actions: actions, search: search),
-          body: CustomScrollView(
-            slivers: [
-              TrawlHeaderPage.sliverGap(),
-              for (final s in slivers)
-                SliverPadding(padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.screenMargin), sliver: s),
-              SliverToBoxAdapter(child: SizedBox(height: systemNavBarInset(context) + TrawlSpace.xxl)),
-            ],
+      child: BrowserTheme(
+        incognito: incognito,
+        child: Scaffold(
+          body: TrawlHeaderPage(
+            header: TrawlAppBar(title: title, showBack: true, showBrand: false, actions: actions, search: search),
+            body: CustomScrollView(
+              slivers: [
+                TrawlHeaderPage.sliverGap(),
+                for (final s in slivers)
+                  SliverPadding(padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.screenMargin), sliver: s),
+                SliverToBoxAdapter(child: SizedBox(height: systemNavBarInset(context) + TrawlSpace.xxl)),
+              ],
+            ),
           ),
         ),
       ),

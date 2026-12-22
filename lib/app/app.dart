@@ -8,6 +8,7 @@ import '../core/data/visibility.dart';
 import '../core/motion/motion.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/theme_settings.dart';
+import '../features/browser/browser_state.dart' show statusStripProvider;
 import '../shared/widgets/trawl_app_bar.dart';
 import 'launch.dart';
 import 'router.dart';
@@ -92,7 +93,6 @@ class _TrawlAppState extends ConsumerState<TrawlApp> with WidgetsBindingObserver
       themeAnimationDuration: Duration.zero,
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) {
-        final dark = Theme.of(context).brightness == Brightness.dark;
         final systemOff = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
         final level = ref.watch(motionLevelProvider);
         return MotionScope(
@@ -106,25 +106,7 @@ class _TrawlAppState extends ConsumerState<TrawlApp> with WidgetsBindingObserver
                 onNotification: _trackScrollForHaptics,
                 // Edge-to-edge: only the icon brightness is set; the bars are
                 // transparent in edge-to-edge mode.
-                child: AnnotatedRegion<SystemUiOverlayStyle>(
-                  value: SystemUiOverlayStyle(
-                    statusBarIconBrightness:
-                        dark ? Brightness.light : Brightness.dark,
-                    statusBarBrightness:
-                        dark ? Brightness.dark : Brightness.light,
-                    systemNavigationBarIconBrightness:
-                        dark ? Brightness.light : Brightness.dark,
-                  ),
-                  child: ColoredBox(
-                    color: Theme.of(context).colorScheme.surface,
-                    child: SafeArea(
-                      bottom: false,
-                      left: false,
-                      right: false,
-                      child: child!,
-                    ),
-                  ),
-                ),
+                child: _SystemBars(child: child!),
               ),
             ),
           ),
@@ -140,5 +122,30 @@ class _TrawlAppState extends ConsumerState<TrawlApp> with WidgetsBindingObserver
       TrawlHaptics.scrolling = false;
     }
     return false;
+  }
+}
+
+/// Edge-to-edge: only the icon brightness is set; the bars are transparent. The strip behind the
+/// status bar takes the theme's surface, or an incognito page's own.
+class _SystemBars extends ConsumerWidget {
+  const _SystemBars({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final incognito = ref.watch(statusStripProvider.select((m) => m.isEmpty ? null : m.values.last));
+    final scheme = incognito ?? Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+        systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+      ),
+      child: ColoredBox(
+        color: scheme.surface,
+        child: SafeArea(bottom: false, left: false, right: false, child: child),
+      ),
+    );
   }
 }

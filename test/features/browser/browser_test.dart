@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:trawl/features/browser/browser_state.dart';
 import 'package:trawl/core/errors/error_table.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trawl/app/routes.dart';
@@ -419,5 +421,31 @@ void main() {
     await send(t, b, PageEvent(state: pageState(error: 'E-21')));
     await send(t, b, BrowserPromptEvent(promptId: 'p', type: 'popup', host: 'ads.example.org'));
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the status bar strip is dark while an incognito page is in front', (t) async {
+    final b = await openBrowser(t, page: pageState(incognito: true));
+    ColorScheme? strip() {
+      final at = find.byType(StatusStrip, skipOffstage: false).first;
+      final m = ProviderScope.containerOf(t.element(at)).read(statusStripProvider);
+      return m.isEmpty ? null : m.values.last;
+    }
+
+    expect(strip()?.brightness, Brightness.dark);
+    await tap(t, button('Page tools'));
+    expect(strip()?.brightness, Brightness.dark, reason: 'a sheet covers nothing');
+    await tap(t, 'Bookmarks');
+    expect(strip()?.brightness, Brightness.dark);
+    b.router.pop();
+    await t.pumpAndSettle();
+    expect(strip()?.brightness, Brightness.dark);
+    await tap(t, button('3 tabs'));
+    await tap(t, 'Tabs 0');
+    expect(strip(), isNull, reason: 'the list of ordinary tabs is light');
+    b.router.pop();
+    await t.pumpAndSettle();
+    expect(strip()?.brightness, Brightness.dark);
+    await send(t, b, PageEvent(state: pageState()));
+    expect(strip(), isNull);
   });
 }

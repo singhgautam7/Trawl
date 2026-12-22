@@ -72,109 +72,112 @@ class _TabsPageState extends ConsumerState<TabsPage> {
     final all = _tabs ?? const <BrowserTab>[];
     final shown = [for (final t in all) if (t.incognito == _incognito) t];
     final privateCount = all.where((t) => t.incognito).length;
-    return BrowserTheme(
+    return StatusStrip(
       incognito: _incognito,
-      child: Builder(
-        builder: (context) {
-          final cs = Theme.of(context).colorScheme;
-          return Scaffold(
-            body: TrawlHeaderPage(
-              header: TrawlAppBar(
-                title: 'Tabs',
-                showBack: true,
-                showBrand: false,
-                actions: [
-                  AppIconButton(
-                    icon: Icons.add_rounded,
-                    semanticLabel: 'New tab',
-                    onPressed: () => _leave((api) => api.openTab(null, _incognito, false)),
-                  ),
-                  Builder(
-                    builder: (c) => AppIconButton(
-                      icon: Icons.more_vert_rounded,
-                      semanticLabel: 'Tab options',
-                      onPressed: () async {
-                        final v = await showTrawlMenu<bool>(
-                          context: c,
-                          entries: [
-                            TrawlMenuEntry(
-                              value: true,
-                              label: _incognito ? 'Close all incognito tabs' : 'Close all tabs',
-                              icon: Icons.close_rounded,
-                              destructive: true,
-                            ),
-                          ],
-                        );
-                        if (v == true && mounted) await _change((api) => api.closeAllTabs(_incognito));
-                      },
+      child: BrowserTheme(
+        incognito: _incognito,
+        child: Builder(
+          builder: (context) {
+            final cs = Theme.of(context).colorScheme;
+            return Scaffold(
+              body: TrawlHeaderPage(
+                header: TrawlAppBar(
+                  title: 'Tabs',
+                  showBack: true,
+                  showBrand: false,
+                  actions: [
+                    AppIconButton(
+                      icon: Icons.add_rounded,
+                      semanticLabel: 'New tab',
+                      onPressed: () => _leave((api) => api.openTab(null, _incognito, false)),
                     ),
-                  ),
-                ],
-              ),
-              body: CustomScrollView(
-                slivers: [
-                  TrawlHeaderPage.sliverGap(),
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(
-                      TrawlSpace.screenMargin, 0, TrawlSpace.screenMargin, TrawlSpace.lg),
-                    sliver: SliverList.list(
-                      children: [
-                        TrawlSegmentedControl<bool>(
-                          values: const [false, true],
-                          labels: ['Tabs ${all.length - privateCount}', 'Incognito $privateCount'],
-                          selected: _incognito,
-                          showCheck: false,
-                          height: 40,
-                          onSelected: (v) => setState(() => _incognito = v),
-                        ),
-                        if (_incognito)
-                          Padding(
-                            padding: const EdgeInsets.only(top: TrawlSpace.lg),
-                            child: Text(
-                              'Incognito tabs keep no history or cookies once closed.',
-                              style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: cs.onSurfaceVariant),
-                            ),
-                          ),
-                      ],
+                    Builder(
+                      builder: (c) => AppIconButton(
+                        icon: Icons.more_vert_rounded,
+                        semanticLabel: 'Tab options',
+                        onPressed: () async {
+                          final v = await showTrawlMenu<bool>(
+                            context: c,
+                            entries: [
+                              TrawlMenuEntry(
+                                value: true,
+                                label: _incognito ? 'Close all incognito tabs' : 'Close all tabs',
+                                icon: Icons.close_rounded,
+                                destructive: true,
+                              ),
+                            ],
+                          );
+                          if (v == true && mounted) await _change((api) => api.closeAllTabs(_incognito));
+                        },
+                      ),
                     ),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.screenMargin),
-                    sliver: _failed || shown.isEmpty
-                        ? stateSliver(
-                            loading: _tabs == null,
-                            failed: _failed,
-                            retry: _load,
-                            empty: Padding(
-                              padding: const EdgeInsets.all(TrawlSpace.xxl),
-                              child: Text(_incognito ? 'No incognito tabs' : 'No tabs open', textAlign: TextAlign.center),
-                            ),
-                          )
-                        : SliverGrid.builder(
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              crossAxisSpacing: TrawlSpace.md,
-                              mainAxisSpacing: TrawlSpace.md,
-                              mainAxisExtent: _cardHead + _cardPicture,
-                            ),
-                            itemCount: shown.length,
-                            itemBuilder: (context, i) {
-                              final t = shown[i];
-                              return _TabCard(
-                                key: ValueKey(t.id),
-                                tab: t,
-                                onTap: () => _leave((api) => api.selectTab(t.id)),
-                                onClose: () => _change((api) => api.closeTab(t.id)),
-                              );
-                            },
+                  ],
+                ),
+                body: CustomScrollView(
+                  slivers: [
+                    TrawlHeaderPage.sliverGap(),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        TrawlSpace.screenMargin, 0, TrawlSpace.screenMargin, TrawlSpace.lg),
+                      sliver: SliverList.list(
+                        children: [
+                          TrawlSegmentedControl<bool>(
+                            values: const [false, true],
+                            labels: ['Tabs ${all.length - privateCount}', 'Incognito $privateCount'],
+                            selected: _incognito,
+                            showCheck: false,
+                            height: 40,
+                            onSelected: (v) => setState(() => _incognito = v),
                           ),
-                  ),
-                  SliverToBoxAdapter(child: SizedBox(height: systemNavBarInset(context) + TrawlSpace.xxl)),
-                ],
+                          if (_incognito)
+                            Padding(
+                              padding: const EdgeInsets.only(top: TrawlSpace.lg),
+                              child: Text(
+                                'Incognito tabs keep no history or cookies once closed.',
+                                style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: cs.onSurfaceVariant),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.screenMargin),
+                      sliver: _failed || shown.isEmpty
+                          ? stateSliver(
+                              loading: _tabs == null,
+                              failed: _failed,
+                              retry: _load,
+                              empty: Padding(
+                                padding: const EdgeInsets.all(TrawlSpace.xxl),
+                                child: Text(_incognito ? 'No incognito tabs' : 'No tabs open', textAlign: TextAlign.center),
+                              ),
+                            )
+                          : SliverGrid.builder(
+                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                crossAxisSpacing: TrawlSpace.md,
+                                mainAxisSpacing: TrawlSpace.md,
+                                mainAxisExtent: _cardHead + _cardPicture,
+                              ),
+                              itemCount: shown.length,
+                              itemBuilder: (context, i) {
+                                final t = shown[i];
+                                return _TabCard(
+                                  key: ValueKey(t.id),
+                                  tab: t,
+                                  onTap: () => _leave((api) => api.selectTab(t.id)),
+                                  onClose: () => _change((api) => api.closeTab(t.id)),
+                                );
+                              },
+                            ),
+                    ),
+                    SliverToBoxAdapter(child: SizedBox(height: systemNavBarInset(context) + TrawlSpace.xxl)),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
