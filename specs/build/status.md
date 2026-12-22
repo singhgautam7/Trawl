@@ -9,13 +9,16 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 | Storage | | Merged |
 | HTTP engine | | Merged, gaps go to `system.md` step 0 |
 | Store documents | | Done |
-| Engine wiring, channel, keep-alive | `system.md` | **Next to start** |
+| Engine gaps | `system.md` A | Started 22 Dec |
+| Store, `Graph`, channel | `system.md` B | Started 22 Dec |
+| Keep-alive, schedule, notifications, intents | `system.md` C | After B |
 | Streams | `streams.md` | Waits for engine |
 | Browser | `browser.md` | Waits for engine and storage |
 | Home and Downloads list | `ui-downloads.md` A | Merged, see polish list |
 | Add, details, fixes, queue, first run | `ui-downloads.md` B | Merged and wired (`lib/app/launch.dart`) |
 | Browser screens | `ui-browser.md` | Waits for UI kit |
-| More and settings screens | `ui-more.md` | Waits for UI kit |
+| Settings screens | `ui-more.md` S | Started 22 Dec |
+| More, backup, analytics, speed test, about | `ui-more.md` M | After S |
 | Backup, speed test, widgets | `extras.md` | Waits for engine wiring |
 | Torrent library size and 16 KB test | | Separate throwaway build |
 | Whole-app test on a device, sizes | | Last |

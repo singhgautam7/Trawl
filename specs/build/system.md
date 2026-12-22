@@ -3,6 +3,8 @@
 Owns: `system`, `channel` (not `Api.g.kt`), `TrawlApp.kt`, `MainActivity.kt`, `engine/RoomEngineStore.kt`, `AndroidManifest.xml`, `res/` except `mipmap*`, their tests.
 Read: `specs/engine.md`, `specs/channel-api.md`, `pigeons/api.dart`, study `04` sections 9, 11 and 15, study `03` section 4, study `06` sections E and G, HANDOFF section 10.
 
+Three agents share this brief. **A** does step 0. **B** does steps 1 to 3 and the `DownloadsApi`, `QueueApi` and `SettingsApi` part of step 8. **C** does steps 4 to 7 after B is merged.
+
 0. Engine gaps to close first, each with a test that fails without it:
    - A kill between `FileStore.finish` and the row update shows E-40 on restart although the file is complete. Save the intent before finishing, and on recovery accept the finished file (MediaStore keeps its uri, SAF may not).
    - Run the Python server suite (`tool/test-server`) against the engine for the cases its README marks automatable. It was never run.
