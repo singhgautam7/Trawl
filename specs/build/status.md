@@ -9,16 +9,16 @@ Read this first when picking the work up again. Briefs are in this folder; `comm
 | Storage | | Merged |
 | HTTP engine | | Merged, gaps go to `system.md` step 0 |
 | Store documents | | Done |
-| Engine gaps | `system.md` A | Started 22 Dec |
-| Store, `Graph`, channel | `system.md` B | Started 22 Dec |
-| Keep-alive, schedule, notifications, intents | `system.md` C | After B |
-| Streams | `streams.md` | Waits for engine |
+| Engine gaps | `system.md` A | Merged |
+| Store, `Graph`, channel | `system.md` B | Merged, a real download worked on the emulator |
+| Keep-alive, schedule, notifications, intents | `system.md` C | Started 22 Dec |
+| Streams | `streams.md` | Started 22 Dec |
 | Browser | `browser.md` | Waits for engine and storage |
 | Home and Downloads list | `ui-downloads.md` A | Merged, see polish list |
 | Add, details, fixes, queue, first run | `ui-downloads.md` B | Merged and wired (`lib/app/launch.dart`) |
 | Browser screens | `ui-browser.md` | Waits for UI kit |
 | Settings screens | `ui-more.md` S | Done, reviewed |
-| More, backup, analytics, speed test, about | `ui-more.md` M | Started 22 Dec |
+| More, backup, analytics, speed test, about | `ui-more.md` M | Merged |
 | Backup, speed test, widgets | `extras.md` | Waits for engine wiring |
 | Torrent library size and 16 KB test | | Separate throwaway build |
 | Whole-app test on a device, sizes | | Last |
@@ -34,9 +34,13 @@ Needs the owner: the icon export (D9), and a public GitHub repo before the Play 
 - A page subtitle sits under the back button ("Theme, Appearance"). The boards put it under the title. Fix in the shared app bar.
 - Nothing opens `showSeedLimitsSheet` yet. File types, access token and "reset tips" have no channel call and say "Not available yet".
 - Check the tile and shortcut names in `setting_actions.dart` against Kotlin when `extras.md` is built.
+- Speed test, running: the Ping tick is larger than the other dots, so the names don't line up. The board shows ping in ms and seconds left; `SpeedEvent` has neither. Add both with `extras.md`.
+- "Storage used" refreshes only after a restart of the app.
+- Engine leftovers: a kill in the middle of a copy can leave a partial or second file; stream `import` has no kill recovery; storage that refuses `rw` fails.
+- Download row: owner likes compact rows (Open, then menu, side by side) only where there is no bar, stacked buttons where there is one, and an animated height on a state change. Waiting for their go-ahead. An uncommitted trial for all rows sits in the `agent-a7571da8de08a6be0` worktree; don't merge it.
 
 ## Where the merged work is
-Finished pieces are collected on branch `worktree-agent-a7571da8de08a6be0` first, then `main` is fast-forwarded to it.
+Finished pieces are collected on branch `worktree-agent-aca971a4fa8af9b29` first, then `main` is fast-forwarded to it.
 
 ## What the screens expect from Kotlin
 - `pickFolder` returns a pick with an empty uri when Android refuses the folder, null when cancelled.

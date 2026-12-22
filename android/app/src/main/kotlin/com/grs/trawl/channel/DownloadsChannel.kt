@@ -175,6 +175,9 @@ class DownloadsChannel(private val context: Context, private val core: suspend (
         return CommandResult(ok = true, id = row?.id)
     }
 
+    /** Marks the checksum as the person's own, so starting over keeps it. */
+    private fun ownHash(d: Download) = (Constraints.overrides(d) + "hash").joinToString(",")
+
     // ── commands ─────────────────────────────────────────────────────────────
 
     override suspend fun start(ids: List<Long>): CommandResult = command { c ->
@@ -294,6 +297,7 @@ class DownloadsChannel(private val context: Context, private val core: suspend (
                 wifiOnly = spec.wifiOnly ?: it.wifiOnly, maxAttempts = spec.maxAttempts?.toInt() ?: it.maxAttempts,
                 expectedHashType = spec.checksumType ?: it.expectedHashType, expectedHash = spec.checksum ?: it.expectedHash,
                 allowBadCert = spec.allowBadCert ?: it.allowBadCert, allowHtml = spec.allowWebPage ?: it.allowHtml,
+                overrides = if (spec.checksum != null) ownHash(it) else it.overrides,
             )
         }
         if (spec.startNow) c.engine.start(id)
@@ -317,7 +321,8 @@ class DownloadsChannel(private val context: Context, private val core: suspend (
         val algorithm = mapOf("md5" to "MD5", "sha1" to "SHA-1", "sha256" to "SHA-256")[hashType.lowercase().replace("-", "")]
             ?: return@on failed(null)
         c.engine.edit(id) {
-            it.copy(expectedHashType = hashType, expectedHash = expected?.trim()?.lowercase() ?: it.expectedHash, actualHash = null)
+            it.copy(expectedHashType = hashType, expectedHash = expected?.trim()?.lowercase() ?: it.expectedHash, actualHash = null,
+                overrides = if (expected != null) ownHash(it) else it.overrides)
         }
         // Reading a big file takes a while; the row changes when it is done.
         Graph.scope.launch(Dispatchers.IO) {
