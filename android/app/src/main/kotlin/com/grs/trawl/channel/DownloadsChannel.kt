@@ -9,6 +9,7 @@ import com.grs.trawl.Graph
 import com.grs.trawl.data.Download
 import com.grs.trawl.data.DownloadType
 import com.grs.trawl.data.State
+import com.grs.trawl.data.StreamPlan
 import com.grs.trawl.data.activeNameKey
 import com.grs.trawl.engine.AddRequest
 import com.grs.trawl.engine.Constraints
@@ -118,12 +119,14 @@ class DownloadsChannel(private val context: Context, private val core: suspend (
     override suspend fun details(id: Long): DlDetails? = io { c ->
         val d = c.engine.row(id)?.takeIf { it.state != State.REMOVED } ?: return@io null
         val running = d.state.holdsSlot
+        val plan = if (d.type == DownloadType.HTTP) null else c.db.segments().plan(id)
         DlDetails(
             row = mapped(c, d), url = d.url, folderLabel = runCatching { c.files.label(d.folderUri) }.getOrDefault(""),
             parts = c.store.parts(id).map {
                 PartInfo(it.idx.toLong(), it.start, it.end, (it.offset - it.start).coerceAtLeast(0), running && !it.done)
             },
-            tracks = emptyList(),
+            tracks = if (d.type == DownloadType.HTTP) emptyList() else Rows.tracks(c.db.segments().all(id), plan),
+            quality = plan?.qualityLabel, container = plan?.let { Names.extension(d.finalName).ifEmpty { it.container } },
             headers = c.store.headers(id).map { HeaderPair(it.first, it.second) },
             avgSpeed = if (d.activeMs > 0) d.downloadedBytes * 1000 / d.activeMs else 0,
             activeMs = d.activeMs, retries = d.retryCount.toLong(),
@@ -153,7 +156,12 @@ class DownloadsChannel(private val context: Context, private val core: suspend (
         val url = spec.url.trim()
         val host = url.toHttpUrlOrNull()?.host ?: return failed("E-35")
         val name = spec.name?.takeIf { it.isNotBlank() }?.let { Names.sanitise(it, c.settings.bool("fs.keepEmoji")) }
-        val kind = spec.kind?.name?.lowercase() ?: Kinds.of(name ?: Names.resolve(null, url, url).value)
+        val stream = spec.stream
+        val kind = spec.kind?.name?.lowercase() ?: when {
+            stream == null -> Kinds.of(name ?: Names.resolve(null, url, url).value)
+            stream.videoId == null && stream.audioId != null -> "music"
+            else -> "video" // the link ends in .m3u8 or .mpd; what gets saved is the video
+        }
         if (spec.onDuplicateFile == "skip" && name != null) {
             val folder = spec.folderUri?.takeIf { it.isNotEmpty() } ?: c.files.folderFor(kind)
             if (c.files.freeName(folder, name, emptySet()) != name) return OK
@@ -168,10 +176,17 @@ class DownloadsChannel(private val context: Context, private val core: suspend (
                 speedLimit = spec.speedLimit, wifiOnly = spec.wifiOnly, scheduled = spec.scheduled,
                 expectedHashType = spec.checksumType, expectedHash = spec.checksum,
                 // A scheduled download waits for its window, not paused.
-                autoStart = spec.startNow || spec.scheduled,
+                // A stream is started below, once its choice is saved.
+                autoStart = (spec.startNow || spec.scheduled) && stream == null,
                 allowHtml = spec.allowWebPage == true, allowBadCert = spec.allowBadCert == true,
             ),
         )
+        if (stream != null && row != null) {
+            c.db.segments().putPlan(
+                StreamPlan(row.id, stream.videoId, stream.audioId, stream.subtitleIds.joinToString(","), null, null, null, "mp4", 0),
+            )
+            if (spec.startNow || spec.scheduled) c.engine.start(row.id)
+        }
         return CommandResult(ok = true, id = row?.id)
     }
 
