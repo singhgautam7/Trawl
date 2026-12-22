@@ -61,6 +61,11 @@ abstract class DownloadDao {
     @Query("SELECT kind, COUNT(*) AS n FROM download WHERE removeAt IS NULL AND state != 'REMOVED' GROUP BY kind")
     abstract fun kindCounts(): Flow<List<KindCount>>
 
+    @Query("SELECT * FROM download ORDER BY id") abstract suspend fun all(): List<Download>
+    /** Names of the other rows holding a name in [folderUri]. [except] 0 leaves none out. */
+    @Query("SELECT finalName FROM download WHERE folderUri = :folderUri AND activeName IS NOT NULL AND id != :except")
+    abstract suspend fun activeNames(folderUri: String, except: Long): List<String>
+
     // Names. activeName is unique, so two racing inserts can never share a name.
     @Query("SELECT COUNT(*) FROM download WHERE activeName = :key") abstract suspend fun nameTaken(key: String): Int
     @Query("UPDATE download SET activeName = NULL WHERE id = :id") abstract suspend fun releaseName(id: Long)
@@ -112,6 +117,10 @@ abstract class DownloadDao {
     @Query("SELECT * FROM download_cookie WHERE downloadId = :id") abstract suspend fun cookies(id: Long): List<DownloadCookie>
     @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun putCredential(c: Credential)
     @Query("SELECT * FROM credential WHERE downloadId = :id") abstract suspend fun credentialFor(id: Long): Credential?
+    @Query("DELETE FROM download_header WHERE downloadId = :id") abstract suspend fun deleteHeaders(id: Long)
+    @Query("DELETE FROM download_cookie WHERE downloadId = :id") abstract suspend fun deleteCookies(id: Long)
+    /** Credentials have no foreign key, so they are removed with their download by hand. */
+    @Query("DELETE FROM credential WHERE downloadId = :id") abstract suspend fun deleteCredential(id: Long)
     @Query("SELECT * FROM credential WHERE host = :host") abstract suspend fun credentialForHost(host: String): Credential?
 }
 
