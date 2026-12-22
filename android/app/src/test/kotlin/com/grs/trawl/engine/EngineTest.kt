@@ -124,6 +124,35 @@ class EngineTest {
         assertEquals(res.sha, sha("r.bin"))
     }
 
+    @Test fun `commands racing the dispatcher lose no pause, no remove and no slot`() {
+        settings.set("dl.maxConcurrent", 1)
+        srv.add("/s.bin", Res(2_000_000)).also { it.onBody = { _, _ -> Thread.sleep(5) } }
+        val res = srv.add("/after.bin", Res(100_000))
+        boot()
+        repeat(30) { round ->
+            val d = add("/s.bin")
+            val threads = (0..2).map { t ->
+                Thread {
+                    val random = java.util.Random(round * 10L + t)
+                    repeat(40) {
+                        runBlocking { if (random.nextBoolean()) engine.pause(d.id) else engine.start(d.id) }
+                        if (random.nextInt(4) == 0) Thread.sleep(1)
+                    }
+                }.also { it.start() }
+            }
+            threads.forEach { it.join() }
+            runBlocking { engine.pause(d.id) }
+            runBlocking { delay(20) }
+            assertEquals("round $round: a paused row stays paused", State.PAUSED, state(d.id))
+            // Resume and remove at once: the launch and the remove cross.
+            runBlocking { engine.start(d.id); if (round % 2 == 0) delay(1); engine.remove(d.id, undo = 0) }
+            until("round $round: the removed row goes", 3000) { engine.row(d.id) == null }
+        }
+        val after = add("/after.bin")
+        awaitState(after.id, State.COMPLETED, 5000)
+        assertEquals(res.sha, sha("after.bin"))
+    }
+
     @Test fun `names are reserved - the same name twice becomes name (1)`() {
         srv.add("/dup.bin", Res(100_000))
         boot()
