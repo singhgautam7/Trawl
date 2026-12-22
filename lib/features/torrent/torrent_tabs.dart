@@ -16,7 +16,7 @@ import '../../shared/widgets/part_map.dart';
 import '../../shared/widgets/timed_snackbar.dart';
 import '../../shared/widgets/trawl_app_bar.dart';
 import '../../shared/widgets/trawl_ink_well.dart';
-import '../../shared/widgets/trawl_segmented_control.dart';
+import '../../shared/widgets/trawl_chips.dart';
 import '../add/kit.dart';
 import '../details/details_actions.dart';
 import '../details/details_widgets.dart';
@@ -133,16 +133,19 @@ class _TorrentTabsState extends ConsumerState<TorrentTabs> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.only(bottom: TrawlSpace.lg),
-            // Each tab as wide as its word; they scroll when large text needs it.
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: TrawlSegmentedControl<TorrentTab>(
-                values: TorrentTab.values,
-                labels: const ['Files', 'Peers', 'Trackers', 'Info'],
-                selected: _tab,
-                compact: true,
-                onSelected: (t) => setState(() => _tab = t),
-              ),
+            // Chips wrap with large text, so all four stay on screen.
+            child: Wrap(
+              spacing: TrawlSpace.sm,
+              runSpacing: TrawlSpace.sm,
+              children: [
+                for (final (tab, label) in const [
+                  (TorrentTab.files, 'Files'),
+                  (TorrentTab.peers, 'Peers'),
+                  (TorrentTab.trackers, 'Trackers'),
+                  (TorrentTab.info, 'Info'),
+                ])
+                  TrawlChip(label: label, selected: _tab == tab, showCheck: false, onTap: () => setState(() => _tab = tab)),
+              ],
             ),
           ),
         ),
@@ -289,21 +292,24 @@ class _TorrentTabsState extends ConsumerState<TorrentTabs> {
     final buttons = SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.only(top: TrawlSpace.lg),
-        child: Wrap(
-          spacing: TrawlSpace.sm,
-          runSpacing: TrawlSpace.sm,
-          children: [
-            AppButton(
-              label: 'Add trackers',
-              icon: Icons.add_rounded,
-              height: TrawlSpace.tapTarget,
-              onPressed: () async {
-                if (await addTrackers(context, ref, id) && mounted) ref.read(torrentDetailsProvider(id).notifier).refresh();
-              },
-            ),
-            AppButton(label: 'Reannounce', type: AppButtonType.outline, height: TrawlSpace.tapTarget, onPressed: () => _run(context, ref, id, api.reannounce(id))),
-          ],
-        ),
+        child: buttonRow([
+          AppButton(
+            label: 'Add trackers',
+            icon: Icons.add_rounded,
+            height: TrawlSpace.tapTarget,
+            fitLabel: true,
+            onPressed: () async {
+              if (await addTrackers(context, ref, id) && mounted) ref.read(torrentDetailsProvider(id).notifier).refresh();
+            },
+          ),
+          AppButton(
+            label: 'Reannounce',
+            type: AppButtonType.outline,
+            height: TrawlSpace.tapTarget,
+            fitLabel: true,
+            onPressed: () => _run(context, ref, id, api.reannounce(id)),
+          ),
+        ]),
       ),
     );
     if (d.trackers.isEmpty) return [_words('No trackers.'), buttons];
