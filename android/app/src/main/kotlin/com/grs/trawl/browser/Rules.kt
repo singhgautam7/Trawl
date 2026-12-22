@@ -1,5 +1,6 @@
 package com.grs.trawl.browser
 
+import androidx.webkit.UserAgentMetadata
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.concurrent.ConcurrentHashMap
 
@@ -345,4 +346,13 @@ class RuleSet {
             "ping" to ReqType.PING, "other" to ReqType.OTHER, "object" to ReqType.OTHER,
         )
     }
+}
+
+/** Client hints that say the same as [agent]: no WebView, and a computer when it names one. */
+internal fun hintsFor(agent: String, own: UserAgentMetadata): UserAgentMetadata {
+    val b = UserAgentMetadata.Builder(own)
+    val brands = own.brandVersionList.filterNot { it.brand == "Android WebView" }
+    if (brands.isNotEmpty()) b.setBrandVersionList(brands)
+    if ("Android" !in agent) b.setMobile(false).setPlatform("Linux").setPlatformVersion("").setModel("")
+    return b.build()
 }

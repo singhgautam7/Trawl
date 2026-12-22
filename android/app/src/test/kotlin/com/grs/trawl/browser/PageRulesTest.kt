@@ -1,5 +1,6 @@
 package com.grs.trawl.browser
 
+import androidx.webkit.UserAgentMetadata
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -62,5 +63,19 @@ class PageRulesTest {
         assertFalse(opensUnasked("ask", tapped = true, namesComponent = false))
         assertFalse(opensUnasked("allow", tapped = false, namesComponent = false))
         assertFalse(opensUnasked("allow", tapped = true, namesComponent = true))
+    }
+
+    @Test fun `client hints say the same as the user agent`() {
+        fun brand(name: String) = UserAgentMetadata.BrandVersion.Builder().setBrand(name).setMajorVersion("159").setFullVersion("159.0.1.2").build()
+        val own = UserAgentMetadata.Builder().setBrandVersionList(listOf(brand("Android WebView"), brand("Chromium")))
+            .setFullVersion("159.0.1.2").setPlatform("Android").setPlatformVersion("17.0.0").setModel("Phone").setMobile(true).build()
+
+        val phone = hintsFor("Mozilla/5.0 (Linux; Android 17; Phone) Chrome/159.0.1.2 Mobile Safari/537.36", own)
+        assertEquals(listOf("Chromium"), phone.brandVersionList.map { it.brand })
+        assertEquals("159.0.1.2", phone.brandVersionList.single().fullVersion)
+        assertEquals(listOf("Android", "17.0.0", "Phone", true), listOf(phone.platform, phone.platformVersion, phone.model, phone.isMobile))
+
+        val computer = hintsFor("Mozilla/5.0 (X11; Linux x86_64) Chrome/159.0.0.0 Safari/537.36", own)
+        assertEquals(listOf("Linux", "", false), listOf(computer.platform, computer.model, computer.isMobile))
     }
 }

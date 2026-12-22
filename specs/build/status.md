@@ -39,6 +39,7 @@ What is left is testing, and these small gaps:
 - OnePlus and Oppo phones swap in their own keyboard for passwords, and it missed the request to close, which left a black screen after a page sign-in. `PasswordFocus` asks once more; put it around any new password field.
 - `enableSuggestions: false` on a text field makes Android treat it as a password, and OnePlus then opens its secure keyboard. Never use it outside passwords.
 - Seen on the phone on 22 Dec 2026, second round: browser bars, Reload, pull to refresh, last tab, address keyboard, engine logos, wallpaper row, selection, Open folder, Share link (up to Android's share sheet), Undo at 6 seconds. 14 HTTP downloads matched their source by SHA-256, one of them paused, resumed and killed on the way. Removing with "Also delete the file" left nothing on the phone or in MediaStore.
+- The user agent and the client hints must agree (`Browser.identify`, `hintsFor`), or "verify you are human" checks loop. Overriding the user agent alone empties the hints and leaves "Android WebView" in them. Seen consistent on the phone, mobile and desktop; passing a real check still needs the person's tap.
 - `DownloadEngine.undoMs` must stay longer than the message with Undo (`timed_snackbar.dart`).
 - The parts tint on a torrent row is tested in `SwarmTest` but not yet seen on the phone. Whether the 8% tint is strong enough in light mode needs the person's eyes.
 - A kill just after an HTTP download creates its partial file can leave a stray `.trawlpart`.

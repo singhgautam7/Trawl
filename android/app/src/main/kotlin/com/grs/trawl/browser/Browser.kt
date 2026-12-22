@@ -310,9 +310,8 @@ class Browser private constructor(
             displayZoomControls = false
             useWideViewPort = true
             loadWithOverviewMode = true
-            userAgentString = userAgent(t)
         }
-        if (settings.bool("br.stripHeaders")) stripHeaders(web.settings)
+        identify(web.settings, userAgent(t))
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(web.settings, settings.string("br.darkMode") != "off")
         }
@@ -321,18 +320,19 @@ class Browser private constructor(
         manager.setAcceptThirdPartyCookies(web, !settings.bool("br.thirdPartyCookies"))
     }
 
-    /** Takes away what says "a WebView inside an app": X-Requested-With and the WebView client hint. */
-    @Suppress("DEPRECATION") // newer WebViews drop the header themselves
-    private fun stripHeaders(s: WebSettings) {
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+    /** WebView's own client hints, read before a user agent of ours empties them. */
+    private var ownHints: UserAgentMetadata? = null
+
+    /** The user agent and the client hints together: sites that check for robots turn away a browser whose two differ. */
+    @Suppress("DEPRECATION") // newer WebViews drop X-Requested-With themselves
+    private fun identify(s: WebSettings, agent: String) {
+        val hints = if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+            ownHints ?: WebSettingsCompat.getUserAgentMetadata(s).also { ownHints = it }
+        } else null
+        s.userAgentString = agent
+        if (hints != null) WebSettingsCompat.setUserAgentMetadata(s, hintsFor(agent, hints))
+        if (settings.bool("br.stripHeaders") && WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
             WebSettingsCompat.setRequestedWithHeaderOriginAllowList(s, emptySet())
-        }
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
-            val had = WebSettingsCompat.getUserAgentMetadata(s)
-            val brands = had.brandVersionList.filterNot { it.brand == "Android WebView" }
-            if (brands.isNotEmpty()) {
-                WebSettingsCompat.setUserAgentMetadata(s, UserAgentMetadata.Builder(had).setBrandVersionList(brands).build())
-            }
         }
     }
 
