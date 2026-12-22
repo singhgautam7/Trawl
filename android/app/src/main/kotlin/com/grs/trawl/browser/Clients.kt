@@ -59,6 +59,17 @@ internal fun Browser.intercept(t: Tab?, request: WebResourceRequest): WebResourc
     return null
 }
 
+/**
+ * Desktop mode lays the page out 980 wide, as other browsers do. WebView always obeys a page that asks for the
+ * phone's width, so the page's wish is rewritten. The user agent tells the mode: the script is added only once.
+ */
+private const val WIDE_PAGE = """(function(){
+if(self!==top||/Android|Mobile/.test(navigator.userAgent))return;
+function widen(){document.querySelectorAll('meta[name=viewport]').forEach(function(m){if(m.content!=='width=980')m.content='width=980'})}
+var o=new MutationObserver(widen);o.observe(document,{childList:true,subtree:true});
+addEventListener('load',function(){widen();o.disconnect()});
+})()"""
+
 private var finderScript: String? = null
 
 /** Gives a new WebView its clients and the one channel the page script may talk through. */
@@ -85,6 +96,10 @@ internal fun Browser.connect(web: WebView, t: Tab) {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(web, script, setOf("*"))
         }
+    }
+
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+        WebViewCompat.addDocumentStartJavaScript(web, WIDE_PAGE, setOf("*"))
     }
 
     if (!t.incognito) watchServiceWorkers(ServiceWorkerController.getInstance())
@@ -135,7 +150,7 @@ private class PageClient(private val browser: Browser, private val tab: Tab) : W
     override fun onPageFinished(view: WebView, url: String) {
         tab.loading = false
         hide(view)
-        if (browser.settings.bool("br.forceZoom")) view.evaluateJavascript(FORCE_ZOOM, null)
+        if (browser.settings.bool("br.forceZoom") && !browser.desktop(tab)) view.evaluateJavascript(FORCE_ZOOM, null)
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) && browser.settings.bool("br.media.detect")) {
             view.evaluateJavascript(browser.app.assets.open("finder.js").bufferedReader().use { it.readText() }, null)
         }

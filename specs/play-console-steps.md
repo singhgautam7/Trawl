@@ -2,6 +2,21 @@
 
 Checked on 22 December 2026 against Google's pages. Where a page did not answer something, it says so under "Not answered". Do the steps in order.
 
+## At a glance: every permission in the release build
+
+Read from the merged manifest on 22 December 2026. Only the first row needs a form that we know of.
+
+| Permission | Why Trawl has it | In Play Console |
+|---|---|---|
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Keeps a download going on Android 10 to 13 | **Declare it, with a video** (step 5) |
+| `SCHEDULE_EXACT_ALARM` | Starts the queue at the time the person set | No form found. Granted in Android's settings (step 7) |
+| `PACKAGE_USAGE_STATS` | Whole-phone data limit, only when turned on | No form found (step 9) |
+| `SYSTEM_ALERT_WINDOW` | Floating progress window, only when turned on | No form found (step 8) |
+| `RUN_USER_INITIATED_JOBS` | Downloads on Android 14 and up | No form found (step 6) |
+| `CAMERA`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, `ACCESS_COARSE_LOCATION` | A website in the browser asks for them | No form for these. Explain in the reviewer notes (step 10) |
+| `POST_NOTIFICATIONS` | Progress and results | Nothing |
+| `INTERNET`, `ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` | Downloading, and carrying on after a restart | Nothing |
+
 ## 1. Account and app
 
 1. Open [Play Console](https://play.google.com/console) and create the app: name "Trawl: Download Manager", language, App, Free.
@@ -25,7 +40,7 @@ Checked on 22 December 2026 against Google's pages. Where a page did not answer 
 [Android guide](https://developer.android.com/guide/practices/page-sizes). Apps targeting API 35 or higher must support 16 KB pages on 64-bit devices. From 1 February 2027, updates that do not will be blocked.
 
 1. Check the release APK or bundle: `zipalign -c -P 16 -v 4 app.apk`, and read each `.so` with `llvm-objdump -p lib.so | grep LOAD` (alignment must be `2**14`).
-2. Expected: the AGP and NDK 28 used here are aligned by default. The Flutter engine library is the main native file. Torrents are not in this build, so libtorrent4j is not checked here (see `specs/plan.md` section 12).
+2. Expected: the AGP and NDK 28 used here are aligned by default. The main native files are the Flutter engine and libtorrent4j. All were aligned to 16 KB when measured on arm64 (`specs/build/status.md`). Check the final bundle again.
 3. Test on a 16 KB emulator image: `adb shell getconf PAGE_SIZE` must print `16384`.
 
 ## 5. Foreground service declaration (dataSync)
@@ -66,7 +81,12 @@ Same [permissions policy](https://support.google.com/googleplay/android-develope
 
 Not answered: neither [permissions policy page](https://support.google.com/googleplay/android-developer/answer/9888170?hl=en) mentions `PACKAGE_USAGE_STATS`. It is a special permission the person grants on Android's usage access page. Trawl uses it only for the whole-phone data limit, when the person turns that on. Before release, search the console's App content list for a form that names it, and keep the use clear in the privacy policy (it is).
 
-## 10. Permissions Trawl does not request
+## 10. Camera, microphone and location, and permissions Trawl does not request
+
+Camera, microphone and approximate location are there only for websites in the browser. Trawl asks when a site asks, and never in the background. The [location page](https://support.google.com/googleplay/android-developer/answer/9799150?hl=en) wants a declaration for background location only, which Trawl doesn't have. The permissions policy page wasn't seen to name a form for camera or microphone. Reviewers may ask why a download manager has them, so the reviewer notes in step 13 say it.
+
+Not requested:
+
 
 - `MANAGE_EXTERNAL_STORAGE`: [policy](https://support.google.com/googleplay/android-developer/answer/9888170?hl=en) allows it only if the Storage Access Framework and other platform ways cannot support the core feature, and needs a declaration. Trawl uses MediaStore and a folder the person picks, which are enough, so it does not ask.
 - `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: Android's [Doze guide](https://developer.android.com/training/monitoring-device-state/doze-standby) says Play policy prohibits requesting a direct exemption unless the core function is harmed, and its table of acceptable cases lists messaging, safety, task automation and device companion apps, not download managers. It says most apps should send the person to the battery optimisation settings page instead. Trawl does that (D5). Not answered: the Play Console help page that lists the permitted cases was not found by search, so the wording above comes from Android's guide.
@@ -79,8 +99,9 @@ Not answered: neither [permissions policy page](https://support.google.com/googl
 - Apps may not block or interfere with another app's ads. Trawl blocks only inside its own browser. The page does not say whether blocking inside an app's own browser is allowed. Not answered. Keep it opt-in, off for other apps, and say so in the notes for reviewers.
 - Apps may not download executable code (dex, native files) from outside Google Play. Trawl downloads only what the person asks for and never runs it. Block lists are text.
 - Do not offer a proxy for third parties. Trawl's private DNS is the person's own choice and is not a proxy.
-- A WebView with a JavaScript interface must not load untrusted pages. Trawl's browser opens any page, so the grabber must not expose a JavaScript interface to page code, or must restrict it to verified content. Check this in review before release.
+- A WebView with a JavaScript interface must not load untrusted pages. Trawl has none (`addJavascriptInterface` is not used). Its page script can only send text about the links it found, through a message listener, and pages can't call anything in the app.
 - Protected (DRM) media is refused. State that in the reviewer notes.
+- [Intellectual property](https://support.google.com/googleplay/android-developer/answer/9888072?hl=en): apps may not encourage copyright infringement, and saving streams without permission is one of its examples. It doesn't mention torrents or download managers. So the listing, screenshots and demo video must show only files that are free to share (Debian, Blender films), and never name a video site.
 
 ## 12. App content forms
 
@@ -95,7 +116,7 @@ Not answered: neither [permissions policy page](https://support.google.com/googl
 1. Paste the texts from `specs/playstore.md`.
 2. Upload the icon, feature graphic and screenshots.
 3. Release to closed testing first (step 1), then production.
-4. Reviewer notes: Trawl is a download manager. It downloads only what the person chooses. It has no accounts, no ads and no analytics. Protected media is refused. Blocking is only inside the in-app browser.
+4. Reviewer notes: Trawl is a download manager. It downloads only what the person chooses. It has no accounts, no ads and no analytics. Protected media is refused and there is no support for specific video sites. Blocking is only inside the in-app browser. Camera, microphone and approximate location are used only when a website the person opens in the in-app browser asks for them, and only after they allow it. Torrents start only when the person adds one.
 
 ## Not answered, in short
 

@@ -1,6 +1,6 @@
 # Play Store listing
 
-Counts were checked with a script on 22 December 2026. Torrents are not in the app yet (D7), so nothing here promises them.
+Counts were checked with a script on 22 December 2026. Torrents ship in the first release (D20).
 
 ## Title (23 of 30)
 
@@ -10,7 +10,7 @@ Trawl: Download Manager
 
 Fast, private downloads. Resume, queue, schedule. No ads, no account.
 
-## Full description (1783 of 4000)
+## Full description (1991 of 4000)
 
 ```text
 Trawl is a download manager for Android. Give it a link, or open a web page, and it brings the files home. It is fast, it picks up where it left off, and it keeps everything on your phone.
@@ -35,10 +35,16 @@ FIND FILES ON ANY PAGE
 STREAMS
 - Saves HLS and DASH streams and joins their parts into one MP4 where the sound and picture allow it
 
+TORRENTS
+- Opens magnet links and .torrent files, and lets you pick which files to get
+- You decide whether and how long to share
+
 YOUR FILES, YOUR FOLDERS
 - Pick any folder, or use Downloads
 - Sort by type, rename, open, share and clean up
 - Backup and restore your list when you ask
+
+Download only what you have the right to. Protected (DRM) media is refused.
 
 PRIVATE BY DESIGN
 - No account, no ads, no analytics
@@ -92,6 +98,12 @@ Source: [Data safety help](https://support.google.com/googleplay/android-develop
 | Can people ask for data to be deleted? | Not applicable. All data is on the phone and is removed by clearing data or uninstalling |
 | Privacy policy | Required. Link the hosted `PRIVACY_POLICY.md` |
 | Data types (all 14 groups) | None collected, none shared |
+
+Notes on single answers (checked against the help page on 22 December 2026):
+
+- **The browser.** Data a page collects needs declaring only when the app controls that page. People browse the open web in Trawl, so it doesn't.
+- **Camera, microphone, approximate location.** Android's permissions exist only so a website can ask. The site gets the data, not the developer. Answer No, and explain it in the reviewer notes.
+- **Torrents.** Trackers and other people sharing the same torrent see the phone's network address. It goes to them, not to the developer, and only after the person adds a torrent. The page has no example for this; `PRIVACY_POLICY.md` says it plainly.
 
 Open points before release:
 

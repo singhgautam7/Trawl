@@ -40,7 +40,9 @@ What is left is testing, and these small gaps:
 - `enableSuggestions: false` on a text field makes Android treat it as a password, and OnePlus then opens its secure keyboard. Never use it outside passwords.
 - Seen on the phone on 22 Dec 2026, second round: browser bars, Reload, pull to refresh, last tab, address keyboard, engine logos, wallpaper row, selection, Open folder, Share link (up to Android's share sheet), Undo at 6 seconds. 14 HTTP downloads matched their source by SHA-256, one of them paused, resumed and killed on the way. Removing with "Also delete the file" left nothing on the phone or in MediaStore.
 - The user agent and the client hints are set together (`Browser.identify`, `hintsFor`), since overriding the user agent alone empties the hints.
-- "Verify you are human" (Cloudflare) loops while Desktop site is on for that site: a WebView can't pass for a computer. In phone mode it passed on the phone without a tap, each time after its `cf_clearance` cookie was deleted. When testing this, print the user agent that was sent, and don't enable `Runtime` over DevTools: the check looks for it.
+- Desktop site matches Chrome's desktop mode on the phone (22 Dec 2026): page 980 wide (`WIDE_PAGE`), client hints with x86, 64 bit and form factor Desktop. Before, the page stayed at phone width and the hints said Mobile.
+- "Verify you are human" (Cloudflare): passed on the phone in phone mode without a tap, each time after its `cf_clearance` cookie was deleted. In desktop mode it still shows the box; whether a tap now gets through needs the person. When testing, print the user agent that was sent, and don't enable `Runtime` over DevTools: the check looks for it.
+- `br.stripHeaders` (Remove identifying headers) does nothing on WebView 159: `X-Requested-With` is still sent with the switch on.
 - `DownloadEngine.undoMs` must stay longer than the message with Undo (`timed_snackbar.dart`).
 - The parts tint on a torrent row is tested in `SwarmTest` but not yet seen on the phone. Whether the 8% tint is strong enough in light mode needs the person's eyes.
 - A kill just after an HTTP download creates its partial file can leave a stray `.trawlpart`.

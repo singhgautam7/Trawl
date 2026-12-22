@@ -75,7 +75,8 @@ class PageRulesTest {
         assertEquals("159.0.1.2", phone.brandVersionList.single().fullVersion)
         assertEquals(listOf("Android", "17.0.0", "Phone", true), listOf(phone.platform, phone.platformVersion, phone.model, phone.isMobile))
 
-        val computer = hintsFor("Mozilla/5.0 (X11; Linux x86_64) Chrome/159.0.0.0 Safari/537.36", own)
+        val computer = hintsFor("Mozilla/5.0 (X11; Linux x86_64) Chrome/159.0.0.0 Safari/537.36", own, formFactors = false) // needs a real WebView
         assertEquals(listOf("Linux", "", false), listOf(computer.platform, computer.model, computer.isMobile))
+        assertEquals(listOf("x86", 64), listOf(computer.architecture, computer.bitness))
     }
 }

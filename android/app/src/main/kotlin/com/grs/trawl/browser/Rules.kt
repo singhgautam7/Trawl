@@ -349,10 +349,13 @@ class RuleSet {
 }
 
 /** Client hints that say the same as [agent]: no WebView, and a computer when it names one. */
-internal fun hintsFor(agent: String, own: UserAgentMetadata): UserAgentMetadata {
+internal fun hintsFor(agent: String, own: UserAgentMetadata, formFactors: Boolean = true): UserAgentMetadata {
     val b = UserAgentMetadata.Builder(own)
     val brands = own.brandVersionList.filterNot { it.brand == "Android WebView" }
     if (brands.isNotEmpty()) b.setBrandVersionList(brands)
-    if ("Android" !in agent) b.setMobile(false).setPlatform("Linux").setPlatformVersion("").setModel("")
+    if ("Android" !in agent) {
+        b.setMobile(false).setPlatform("Linux").setPlatformVersion("").setModel("").setArchitecture("x86").setBitness(64)
+        if (formFactors) b.setFormFactors(listOf(UserAgentMetadata.FORM_FACTOR_DESKTOP))
+    }
     return b.build()
 }

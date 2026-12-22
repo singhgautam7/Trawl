@@ -280,11 +280,12 @@ class Browser private constructor(
     private fun cookieManager(t: Tab): CookieManager =
         if (t.incognito && profiles) ProfileStore.getInstance().getOrCreateProfile(privateProfile).cookieManager else cookies
 
+    internal fun desktop(t: Tab) = data.rule(t.pageHost, t.incognito)?.desktop ?: (settings.string("br.userAgent") == "desktop")
+
     private fun userAgent(t: Tab): String {
         val normal = WebSettings.getDefaultUserAgent(app).replace("; wv", "").replace(" Version/4.0", "")
         val choice = settings.string("br.userAgent")
-        val desktop = data.rule(t.pageHost, t.incognito)?.desktop ?: (choice == "desktop")
-        if (desktop) {
+        if (desktop(t)) {
             val chrome = Regex("Chrome/(\\d+)").find(normal)?.groupValues?.get(1) ?: "140"
             return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chrome.0.0.0 Safari/537.36"
         }
@@ -330,7 +331,9 @@ class Browser private constructor(
             ownHints ?: WebSettingsCompat.getUserAgentMetadata(s).also { ownHints = it }
         } else null
         s.userAgentString = agent
-        if (hints != null) WebSettingsCompat.setUserAgentMetadata(s, hintsFor(agent, hints))
+        if (hints != null) WebSettingsCompat.setUserAgentMetadata(
+            s, hintsFor(agent, hints, WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA_FORM_FACTORS)),
+        )
         if (settings.bool("br.stripHeaders") && WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
             WebSettingsCompat.setRequestedWithHeaderOriginAllowList(s, emptySet())
         }
@@ -528,7 +531,7 @@ class Browser private constructor(
             secure = t.error == null && t.url.startsWith("https://"),
             foundCount = if (settings.bool("br.media.badge")) listed(t).size.toLong() else 0,
             blockedCount = t.blocked.get().toLong(), bookmarked = t.bookmarked,
-            desktop = data.rule(t.pageHost, t.incognito)?.desktop ?: (settings.string("br.userAgent") == "desktop"),
+            desktop = desktop(t),
             blocking = blocker.on(t.pageHost, t.incognito), tabCount = tabs.size.toLong(), incognito = t.incognito,
             errorCode = t.error,
         )
