@@ -66,7 +66,7 @@ class WelcomeStep extends StatelessWidget {
                 ),
                 Semantics(header: true, child: Text('Bring any file in', style: tt.headlineLarge)),
                 const SizedBox(height: TrawlSpace.md),
-                Text('Trawl is one app for all your downloads.', style: tt.bodyLarge!.copyWith(color: cs.onSurfaceVariant)),
+                Text('Trawl is your all-in-one downloader.', style: tt.bodyLarge!.copyWith(color: cs.onSurfaceVariant)),
                 const SizedBox(height: TrawlSpace.lg),
                 for (final (icon, text) in _points)
                   Padding(
