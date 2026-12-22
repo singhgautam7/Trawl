@@ -87,7 +87,7 @@ class EngineTest {
         assertEquals(1L, store.stats.values.sumOf { it[1] })
     }
 
-    @Test fun `clean up takes old finished entries, and failed ones only when asked, and no file`() {
+    @Test fun `clean up takes old finished entries, and failed ones only when asked, and no finished file`() {
         srv.add("/f.bin", Res(100_000))
         boot()
         val done = add("/f.bin")
@@ -109,6 +109,7 @@ class EngineTest {
         settings.set("dl.cleanupFailed", true)
         runBlocking { engine.cleanUp() }
         assertEquals(emptyList<Long>(), engine.snapshot().map { it.id })
+        assertNotNull(files.result("f.bin"))
     }
 
     @Test fun `the log is written only when on, and without the query`() {

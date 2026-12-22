@@ -495,7 +495,7 @@ class DownloadEngine(
 
     /**
      * `dl.cleanupDays`: finished entries (and failed ones with `dl.cleanupFailed`) older than that leave the list.
-     * No file is touched. [keep] spares a row, for a torrent that is sharing.
+     * A finished file stays; the unfinished part of a failed one goes, as when it is removed by hand. [keep] spares a row, for a torrent that is sharing.
      */
     suspend fun cleanUp(keep: (Download) -> Boolean = { false }) {
         val days = settings.long("dl.cleanupDays")
@@ -509,7 +509,6 @@ class DownloadEngine(
                 else -> null
             } ?: continue
             if (ended >= oldest || keep(d)) continue
-            edit(d.id) { it.copy(fileUri = null) } // so that nothing is deleted with the row
             remove(d.id, deleteFile = false, undo = 0)
         }
     }
