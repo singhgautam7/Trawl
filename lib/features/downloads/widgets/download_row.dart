@@ -9,6 +9,7 @@ import '../../../app/routes.dart';
 import '../../../core/channel/api.g.dart' hide FileKind;
 import '../../../core/data/downloads.dart';
 import '../../../core/data/visibility.dart';
+import '../../../core/motion/motion.dart';
 import '../../../core/settings/settings_store.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/animated_amount.dart';
@@ -21,14 +22,15 @@ import '../../details/fix_sheet.dart';
 import '../downloads_commands.dart';
 import '../downloads_state.dart';
 import 'item_sheet.dart';
+import 'row_motion.dart';
 import 'row_text.dart';
 
-export 'row_text.dart' show RowButton, RowText, RowTone, barMode, buttonFor, rowSummary, rowText, toneKind, toneOfKind;
+export 'row_text.dart' show RowButton, RowText, RowTone, barMode, buttonFor, rowDetail, rowSummary, rowText, toneKind, toneOfKind;
 
 /// One download in a list (board R1): tile, name, bar, words, and one button.
 /// Home and Downloads use it. It selects its own row by id, so a progress event
 /// rebuilds only [_RowBar] and [_RowWords], never this widget.
-class DownloadRow extends ConsumerWidget {
+class DownloadRow extends ConsumerStatefulWidget {
   const DownloadRow({super.key, required this.id});
 
   final int id;
@@ -40,14 +42,27 @@ class DownloadRow extends ConsumerWidget {
   static const double minHeight = 96;
   static const double selectMinHeight = 72;
 
+  /// Space above the tile and the title, the same in every state.
+  static const double top = 14;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DownloadRow> createState() => _DownloadRowState();
+}
+
+class _DownloadRowState extends ConsumerState<DownloadRow> {
+  /// Keeps drawing a removed row while it leaves the list.
+  DlRow? _last;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = widget.id;
     assert(() {
-      debugBuilds++;
+      DownloadRow.debugBuilds++;
       return true;
     }());
-    final r = ref.watch(rowProvider(id));
+    final r = ref.watch(rowProvider(id)) ?? _last;
     if (r == null) return const SizedBox.shrink();
+    _last = r;
     final selecting = ref.watch(selectingProvider);
     final selected = selecting && ref.watch(selectedIdsProvider.select((s) => s.contains(id)));
     final lines = (ref.watch(settingProvider('ui.nameLines')) as int?) ?? 2;
@@ -71,7 +86,12 @@ class DownloadRow extends ConsumerWidget {
         onLongPress: selecting ? null : startSelecting,
         child: selecting
             ? _SelectBody(row: r, selected: selected, lines: lines)
-            : _RowBody(row: r, lines: lines, compact: compact),
+            : _RowBody(
+                row: r,
+                lines: lines,
+                compact: compact,
+                stays: () => tabMatches(ref.read(listQueryProvider).tab, ref.read(rowProvider(id)) ?? r),
+              ),
       ),
     );
   }
@@ -121,64 +141,124 @@ Color _tone(BuildContext context, RowTone t) {
 }
 
 class _RowBody extends StatelessWidget {
-  const _RowBody({required this.row, required this.lines, required this.compact});
+  const _RowBody({required this.row, required this.lines, required this.compact, required this.stays});
   final DlRow row;
   final int lines;
   final bool compact;
 
+  /// Whether a finished row stays in this list.
+  final bool Function() stays;
+
   @override
   Widget build(BuildContext context) {
     final mode = barMode(row);
+    final top = compact ? TrawlSpace.sm : DownloadRow.top;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: DownloadRow.minHeight),
-      child: IntrinsicHeight(
-        child: Padding(
-          padding: const EdgeInsets.only(left: TrawlSpace.lg, right: TrawlSpace.xs),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: TrawlSpace.md,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: Align(alignment: Alignment.topCenter, child: FileTypeTile(kind: toneKind(row))),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: compact ? TrawlSpace.sm : TrawlSpace.md),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 6,
-                    children: [
-                      Text(row.name, maxLines: lines, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall),
-                      if (mode != null) _RowBar(row: row, mode: mode),
-                      _RowWords(row: row),
-                    ],
-                  ),
+      child: Padding(
+        padding: const EdgeInsets.only(left: TrawlSpace.lg, right: TrawlSpace.xs),
+        // Everything hangs from the top, so nothing moves when the state changes.
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: TrawlSpace.md,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(top: top, bottom: top),
+              child: _Tile(row: row, stays: stays),
+            ),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(top: top, bottom: compact ? TrawlSpace.sm : TrawlSpace.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(row.name, maxLines: lines, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall),
+                    BarSlot(
+                      child: mode == null
+                          ? null
+                          : Padding(padding: const EdgeInsets.only(top: _gap), child: _RowBar(row: row, mode: mode)),
+                    ),
+                    Padding(padding: const EdgeInsets.only(top: _gap), child: _RowWords(row: row)),
+                  ],
                 ),
               ),
-              SizedBox(
-                width: 56,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: TrawlSpace.xs),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      AppIconButton(
-                        icon: Icons.more_vert_rounded,
-                        semanticLabel: 'More actions',
-                        size: 36,
-                        onPressed: () => showItemSheet(context, row.id),
-                      ),
-                      _StateAction(row: row),
-                    ],
-                  ),
+            ),
+            SizedBox(
+              width: 56,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: TrawlSpace.xs),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppIconButton(
+                      icon: Icons.more_vert_rounded,
+                      semanticLabel: 'More actions',
+                      size: 36,
+                      onPressed: () => showItemSheet(context, row.id),
+                    ),
+                    _StateAction(row: row),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+}
+
+const double _gap = 6;
+
+/// The tile. A download that finishes here gets one light haptic and a check, which
+/// stays while the row leaves, or gives way to the type again where the row stays.
+class _Tile extends StatefulWidget {
+  const _Tile({required this.row, required this.stays});
+  final DlRow row;
+  final bool Function() stays;
+
+  @override
+  State<_Tile> createState() => _TileState();
+}
+
+class _TileState extends State<_Tile> {
+  bool _check = false;
+  Timer? _hold;
+
+  @override
+  void didUpdateWidget(_Tile old) {
+    super.didUpdateWidget(old);
+    if (old.row.state == widget.row.state) return;
+    _hold?.cancel();
+    _check = false;
+    if (widget.row.state != DlState.completed || !rowOnScreen(context)) return;
+    TrawlHaptics.confirm(); // at most one per 50 ms, so rows finishing together buzz once
+    if (TrawlMotion.levelOf(context) == MotionLevel.off) return;
+    _check = true;
+    _hold = Timer(finishHold, () {
+      if (widget.stays()) setState(() => _check = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _hold?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final level = TrawlMotion.levelOf(context);
+    final expressive = level == MotionLevel.expressive;
+    return RowSwap(
+      tag: _check,
+      duration: switch (level) {
+        MotionLevel.expressive => TrawlMotion.defaultCurve.settle,
+        MotionLevel.subtle => TrawlMotion.fxFast,
+        MotionLevel.off => null,
+      },
+      grow: expressive,
+      child: FileTypeTile(kind: toneKind(widget.row), icon: _check ? Icons.check_rounded : null),
     );
   }
 }
@@ -199,6 +279,7 @@ class _SelectBody extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: TrawlSpace.lg, vertical: TrawlSpace.sm),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             spacing: TrawlSpace.md,
             children: [
               if (selected)
@@ -240,10 +321,21 @@ class _RowBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ref.watch(progressProvider(row.id));
     final pct = p?.percent ?? row.percent;
-    return DownloadBar(
-      mode: mode,
-      value: pct < 0 ? null : (pct / 1000).clamp(0.0, 1.0),
-      semanticLabel: 'Progress of ${row.name}',
+    final level = TrawlMotion.levelOf(context);
+    // A new mode fades over the old one: the colour changes, a paused wave settles, and a
+    // merge starts its own bar from zero.
+    return RowSwap(
+      tag: mode,
+      duration: switch (level) {
+        MotionLevel.expressive => TrawlMotion.fxDefault,
+        MotionLevel.subtle => mode == DownloadBarMode.fail || mode == DownloadBarMode.merge ? TrawlMotion.fxDefault : TrawlMotion.fxFast,
+        MotionLevel.off => mode == DownloadBarMode.wait || mode == DownloadBarMode.down ? TrawlMotion.fxInstant : null,
+      },
+      child: DownloadBar(
+        mode: mode,
+        value: pct < 0 ? null : (pct / 1000).clamp(0.0, 1.0),
+        semanticLabel: 'Progress of ${row.name}',
+      ),
     );
   }
 }
@@ -294,28 +386,62 @@ class _RowWordsState extends ConsumerState<_RowWords> {
     if (widget.short) {
       return Text(t.text.replaceAll('\n', ' · '), style: style.copyWith(color: color), maxLines: 1, overflow: TextOverflow.ellipsis);
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(t.text, style: style.copyWith(color: color)),
-        if (t.speed != null)
-          AnimatedValueText(
-            value: p.speed.toDouble(),
-            text: t.speed!,
-            style: style.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600),
-          ),
-      ],
+    final quiet = r.state == DlState.completed || r.state == DlState.queued || r.state == DlState.scheduled;
+    final detail = quiet ? rowDetail(r, p) : null;
+    final level = TrawlMotion.levelOf(context);
+    return RowSwap(
+      tag: r.state,
+      duration: level == MotionLevel.off ? null : TrawlMotion.fxFast,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (detail != null) ...[
+            for (final (i, line) in detail.indexed)
+              // The site is cut short rather than wrapped.
+              (r.state == DlState.completed ? i == 0 : i == 1)
+                  ? Text(line, style: style.copyWith(color: color), maxLines: 1, overflow: TextOverflow.ellipsis)
+                  : Text(line, style: style.copyWith(color: color)),
+          ] else
+            Text(t.text, style: style.copyWith(color: color)),
+          if (t.speed != null)
+            AnimatedValueText(
+              value: p.speed.toDouble(),
+              text: t.speed!,
+              style: style.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600),
+            ),
+        ],
+      ),
     );
   }
 }
 
 /// The state button. Pause, Resume, Fix and Open are the shared [StateButton].
-class _StateAction extends ConsumerWidget {
+class _StateAction extends StatefulWidget {
   const _StateAction({required this.row});
   final DlRow row;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  State<_StateAction> createState() => _StateActionState();
+}
+
+class _StateActionState extends State<_StateAction> {
+  /// The row has just come to need Fix.
+  bool _slide = false;
+
+  @override
+  void didUpdateWidget(_StateAction old) {
+    super.didUpdateWidget(old);
+    final fix = buttonFor(widget.row) == RowButton.fix;
+    if (!fix) {
+      _slide = false;
+    } else if (buttonFor(old.row) != RowButton.fix) {
+      _slide = TrawlMotion.levelOf(context) != MotionLevel.off && rowOnScreen(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final row = widget.row;
     final id = row.id;
     final cmd = DownloadCommands(context);
     Widget tonal(IconData icon, String label, VoidCallback onTap) => AppIconButton(
@@ -325,7 +451,7 @@ class _StateAction extends ConsumerWidget {
       animateColor: true,
       onPressed: onTap,
     );
-    return switch (buttonFor(row)) {
+    final button = switch (buttonFor(row)) {
       RowButton.none => const SizedBox(height: TrawlSpace.tapTarget),
       RowButton.cancel => AppIconButton(
         icon: Icons.close_rounded,
@@ -340,5 +466,18 @@ class _StateAction extends ConsumerWidget {
       RowButton.retryNow => tonal(Icons.refresh_rounded, 'Retry now', () => cmd.start([id])),
       RowButton.retry => tonal(Icons.refresh_rounded, 'Retry', () => cmd.fix(id, FixAction.retry)),
     };
+    if (!_slide) return button;
+    // Fix slides in from 16 dp away; at Subtle it only fades.
+    final subtle = TrawlMotion.levelOf(context) == MotionLevel.subtle;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 1, end: 0),
+      duration: subtle ? TrawlMotion.fxFast : TrawlMotion.defaultCurve.settle,
+      curve: subtle ? TrawlMotion.curveEffects : TrawlMotion.defaultCurve,
+      child: button,
+      builder: (context, away, child) => Opacity(
+        opacity: (1 - away).clamp(0.0, 1.0),
+        child: Transform.translate(offset: Offset(subtle ? 0 : away * TrawlSpace.lg, 0), child: child),
+      ),
+    );
   }
 }

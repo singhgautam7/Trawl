@@ -160,6 +160,18 @@ RowText rowText(DlRow r, DlProgress p, {bool bits = false, String progress = 'bo
   }
 }
 
+/// The quiet lines of a row with no bar (finished, queued, scheduled), so it doesn't
+/// look empty: one or two, never an empty one. What isn't known is left out.
+List<String> rowDetail(DlRow r, DlProgress p, {DateTime? now}) {
+  if (r.state != DlState.completed) return [rowText(r, p, now: now).text, if (r.host.isNotEmpty) r.host];
+  final size = formatBytes(r.totalBytes < 0 ? p.doneBytes : r.totalBytes);
+  final at = r.completedAt;
+  return [
+    r.host.isEmpty ? size : '$size · ${r.host}',
+    if (at != null) 'Downloaded ${formatDate(at, now: now).replaceFirst('Today', 'today')}',
+  ];
+}
+
 /// "3.7 of 5.9 GB · 8.4 MB/s" for a sheet header.
 String rowSummary(DlRow r, {bool bits = false}) {
   final base = r.state == DlState.completed
